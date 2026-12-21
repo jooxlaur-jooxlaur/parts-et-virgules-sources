@@ -1,0 +1,10 @@
+const { chromium } = require('playwright');
+(async () => { const b = await chromium.launch();
+  const c = await b.newContext({viewport:{width:414, height:720}, hasTouch:true, isMobile:true}); const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e.stack || e)));
+  await p.goto('file:///home/user/jeu-fractions/parts-et-virgules.html?test'); await p.waitForTimeout(400); await p.screenshot({path:'shots/v3-1.png'});
+  await p.evaluate(() => { __P.scene(4, 6); }); await p.waitForTimeout(900); await p.screenshot({path:'shots/v3-2.png'});
+  await p.evaluate(() => { __P.fenOutil('unites', 'ici'); __P.range(); }); await p.waitForTimeout(400); await p.screenshot({path:'shots/v3-3.png'});
+  await p.evaluate(() => { __P.FE.etat = 'haut'; __P.range(); }); await p.waitForTimeout(300); await p.screenshot({path:'shots/v3-4.png'});
+  await p.evaluate(() => { __P.fenOutil('tableau', 'ici'); __P.range(); }); await p.waitForTimeout(300); await p.screenshot({path:'shots/v3-5.png'});
+  await p.evaluate(() => { __P.fermeOutil('tableau'); __P.fermeOutil('unites'); __P.scene(1, 0); }); await p.waitForTimeout(700);
+  console.log(await p.evaluate(() => [...document.querySelectorAll('#points *')].length + ' pts; page 4/6 ask=' + document.getElementById('ask').textContent)); console.log(errs.length ? errs : 'aucune erreur'); await b.close(); })();

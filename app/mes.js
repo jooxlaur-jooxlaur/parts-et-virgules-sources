@@ -1,0 +1,4 @@
+const { chromium } = require('playwright');
+(async () => { const b = await chromium.launch(); for(const W of [414, 375, 360]){ const c = await b.newContext({viewport:{width:W, height:720}, hasTouch:true, isMobile:true}); const p = await c.newPage();
+  await p.goto('file:///home/user/jeu-fractions/parts-et-virgules.html?test'); await p.waitForTimeout(300); await p.evaluate(() => { __P.scene(4, 1); }); await p.waitForTimeout(500);
+  console.log(W, await p.evaluate(() => { const K = document.getElementById('lieDock'); return JSON.stringify({K:K.clientWidth, b:[...K.children].map(x => Math.round(x.getBoundingClientRect().width) + (x.querySelector('span') ? ':' + x.querySelector('span').textContent : '')), sc:__P.CH.map(C => C.scenes.length).join()}); })); await c.close(); } await b.close(); })();

@@ -1,0 +1,13 @@
+const { chromium } = require('playwright');
+(async () => { const b = await chromium.launch(); const shots = [];
+  const c = await b.newContext({viewport:{width:414, height:720}, hasTouch:true, deviceScaleFactor:1}), p = await c.newPage(); p.on('pageerror', e => console.log('ERR', String(e)));
+  const T = async (sel, fx, fy) => { const r = await p.locator(sel).first().boundingBox(); await p.touchscreen.tap(r.x + r.width*(fx || .5), r.y + r.height*(fy || .5)); };
+  const sh = async n => { await p.waitForTimeout(450); await p.screenshot({path:`av/${n}.png`}); shots.push(`av/${n}.png`); };
+  await p.goto('file:///home/user/jeu-fractions/parts-et-virgules.html?test&intro'); await p.waitForTimeout(1300); await sh('1-intro');
+  await p.locator('#aideEssai').tap(); await sh('2-tour1'); await p.locator('#aideSuiv').tap(); await sh('3-tour2'); await p.locator('#aideSuiv').tap(); await sh('4-tour3');
+  await p.locator('#aideFin').tap(); await p.waitForTimeout(200);
+  await p.evaluate(() => { __P.scene(1, 1); }); await p.waitForTimeout(500); await p.locator('#tete .aideB').tap(); await sh('5-page-aide');
+  await T('#regler'); await sh('6-regler'); await T('#scene', .5, .3); await sh('7-dessin'); await T('#ans button'); await sh('8-reponse');
+  await p.locator('#aideTourB').tap(); await sh('9-tour-page'); for(let i = 0; i < 4; i++) await p.locator('#aideSuiv').tap(); await sh('10-tour-page5');
+  console.log('regl ouvert ?', await p.evaluate(() => !document.getElementById('regl').hidden), '· réponse donnée ?', await p.evaluate(() => !!document.getElementById('note').textContent));
+  console.log(shots.join(' ')); await b.close(); })();

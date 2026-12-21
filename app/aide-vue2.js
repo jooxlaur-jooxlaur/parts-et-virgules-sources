@@ -1,0 +1,15 @@
+const { chromium, devices } = require('playwright');
+const U = 'file:///home/user/jeu-fractions/parts-et-virgules.html?test';
+(async () => { const b = await chromium.launch(); const D = process.argv[2] || 'av2';
+  const vue = async (nom, vp, touch, f, url) => { const c = await b.newContext({viewport:vp, hasTouch:touch, deviceScaleFactor:1}); const p = await c.newPage(); p.on('pageerror', e => console.log('ERR', nom, e.message));
+    await p.goto(url || U); await p.waitForTimeout(700); const att = ms => p.waitForTimeout(ms), sh = async s => { await att(450); await p.screenshot({path:`${D}/${nom}-${s}.png`}); };
+    const touche = async sel => { const r = await p.evaluate(sel => { const e = document.querySelector(sel); if(!e) return null; const q = e.getBoundingClientRect(); return {x:q.left + q.width/2, y:q.top + q.height/2}; }, sel); if(!r){ console.log('absent', nom, sel); return; } if(touch) await p.touchscreen.tap(r.x, r.y); else await p.mouse.click(r.x, r.y); };
+    await f(p, sh, touche, att); await c.close(); };
+  const T = {width:414, height:720}, PC = {width:1280, height:800};
+  await vue('intro', T, true, async (p, sh, touche) => { await sh('1'); await touche('#aideIntro button:last-child'); await sh('2-montre'); await touche('#aideSuiv'); await sh('3'); }, U + '&intro');
+  await vue('page', T, true, async (p, sh, touche, att) => { await p.evaluate(() => { __P.scene(1, 1); }); await att(500); await touche('#tete .aideB'); await sh('1-zones'); await touche('#scene'); await sh('2-dessin'); await touche('#ans button'); await sh('3-reponse'); await touche('#points button:last-child'); await sh('4-defi'); await touche('#voix'); await sh('5-voix'); });
+  await vue('outil', T, true, async (p, sh, touche, att) => { await p.evaluate(() => { __P.scene(4, 1); __P.fenOutil('carre', 'ici'); __P.range(); }); await att(600); await touche('.frang .aideB'); await sh('1-zones'); await touche('.fen .ovisu'); await sh('2-dessin'); await touche('.fen .octl .st button'); await sh('3-regle'); await p.evaluate(() => __P.aide.tour()); await sh('4-tour'); await touche('#aideSuiv'); await touche('#aideSuiv'); await sh('5-tour3'); });
+  await vue('tiroir', T, true, async (p, sh, touche, att) => { await p.evaluate(() => { __P.scene(1, 1); }); await att(400); await touche('#play .ouvreBoite'); await att(400); await touche('#tiroir .aideB'); await sh('1'); await touche('#tiroir .outil, #tiroir li button, #tiroirCorps button'); await sh('2'); });
+  await vue('pc', PC, false, async (p, sh, touche, att) => { await p.evaluate(() => { __P.scene(4, 1); __P.fenOutil('parts', 'ici'); __P.fenOutil('droite', 'ici'); __P.range(); }); await att(700); await touche('#tete .aideB'); await sh('1-zones'); await touche('.fen .ovisu'); await sh('2'); await p.evaluate(() => __P.aide.tour()); await sh('3-tour'); });
+  await vue('lect', T, true, async (p, sh, touche, att) => { await sh('0-accueil'); await touche('#lectB'); await sh('1-accueil-lect'); await p.evaluate(() => { __P.scene(10, 4); }); await sh('2-page'); await p.evaluate(() => { __P.scene(18, 5); }); await sh('3-page'); });
+  await b.close(); })();

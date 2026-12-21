@@ -1,0 +1,22 @@
+
+/* ═════════ la mise en lignes : une phrase par ligne, on coupe là où on respire, les petits mots restent collés ═════════ */
+/* « !important » : une vieille règle du genre « .chap span{display:block} » attrapait aussi ces morceaux et mettait chaque mot collé sur sa ligne */
+.ph{display:block !important} .gr{display:inline-block !important;max-width:100%;vertical-align:baseline} .nc{display:inline !important;white-space:nowrap}
+.ph,.gr,.nc{font-size:inherit !important;font-weight:inherit !important;color:inherit !important}
+#note .gr{text-wrap:balance}
+#note{text-wrap:pretty} #note .ph + .ph{margin-top:.12em}
+#lieMot span,.vcap,#ans button,#aideTxt,#vif,.tout .tnom,.chap,.fnom,#aideDis,#home .but,#home .pied{text-wrap:balance} .otxt,#finListe,#tliste small{text-wrap:pretty}
+@media (max-width:379.9px){ .fong:only-child .fnom{font-size:13px;padding:0 4px 0 8px} }
+/* si une phrase par ligne ne tient pas dans l'écran, les phrases se suivent (les coupes aux virgules restent) */
+#play.fil #ask .ph,#play.fil #note .ph,#play.fil #ask .gr,#play.fil #note .gr{display:inline !important} #play.fil #note .ph + .ph{margin-top:0}
+/* encore trop haut : une petite flèche dit qu'il y a une suite à faire défiler */
+#plusBas{display:none} #milieu.suite > #plusBas{display:flex;flex:none;position:sticky;bottom:0;z-index:3;height:34px;margin-top:-44px;align-items:flex-end;justify-content:center;padding-bottom:2px;pointer-events:none;background:linear-gradient(to bottom,transparent,var(--fond) 60%)}
+#plusBas path{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+/* recoller : les paquets essayés ; celui qui coince est en pointillés, avec une croix */
+.paq rect{fill:none;stroke:var(--encre);stroke-width:2.5;opacity:.5} .paq rect.non{stroke-width:4.5;stroke-dasharray:10 7;opacity:1} .paq .croix{fill:none;stroke:var(--encre);stroke-width:5.5;stroke-linecap:round}
+.reserve{fill:none;stroke:none;pointer-events:none}
+/* dans un bouton de réponse étroit, « 10 entiers » reste ensemble s'il tient, sinon il passe sur deux lignes (jamais hors du bouton) */
+#ans button .nc{display:inline-block !important;max-width:100%;white-space:normal}
+
+/* page trop haute sur un téléphone : la grande fraction du milieu (et la chaîne « ÷ 2 = ») rapetisse un peu avant que le texte ne sorte de l'écran */
+@media (max-width:600px){ #play:has(#scene.petit) #vif.gros{font-size:20px} #play:has(#scene.petit) #vif.gros .fois{font-size:23px;margin-top:2px} }

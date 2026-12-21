@@ -1,0 +1,5 @@
+const { chromium } = require('playwright');
+(async () => { const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 414, height: 640 } });
+  await p.goto('file:///home/user/jeu-fractions/parts-et-virgules.html?test&lent'); await p.waitForFunction(() => window.__P && window.__P.CH); await p.evaluate(() => { __P.scene(2, 6); }); await p.waitForTimeout(1200);
+  const m = () => p.evaluate(() => { const M = document.getElementById('milieu'), sv = document.getElementById('scene'); return `déborde ${M.scrollHeight - M.clientHeight} dessin ${Math.round(sv.getBoundingClientRect().height)} maxH "${sv.style.maxHeight}" ${sv.className.baseVal} cadre:${document.getElementById('cadre').className} ask ${document.getElementById('ask').offsetHeight} vif ${document.getElementById('vif').offsetHeight} outils ${document.getElementById('outils').offsetHeight} ans ${document.getElementById('ans').offsetHeight}`; });
+  console.log(await m()); await p.evaluate(() => __P.lie.serre()); console.log(await m()); await p.screenshot({ path: 'ch3e/dbg.png' }); await b.close(); })();

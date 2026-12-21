@@ -1,0 +1,5 @@
+const { chromium } = require('playwright');
+(async () => { const b = await chromium.launch(); const p = await (await b.newContext({viewport:{width:414,height:720}, deviceScaleFactor:1})).newPage(); await p.goto('file:///home/user/jeu-fractions/parts-et-virgules.html?test'); await p.waitForTimeout(500);
+  await p.screenshot({path:'pl11/h1.png'}); await p.evaluate(() => window.scrollTo(0, 99999)); await p.evaluate(() => { const h = document.getElementById('home'); h.scrollTop = 99999; document.scrollingElement.scrollTop = 99999; }); await p.waitForTimeout(200); await p.screenshot({path:'pl11/h2.png'});
+  console.log(await p.evaluate(() => { const vis = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }; return [...document.querySelectorAll('#home button, #home a, #home [role=button], #home input, #home select, #home summary')].filter(vis).map(e => (e.id ? '#' + e.id : '.' + e.className) + ' «' + e.textContent.trim().slice(0, 30) + '»').join('\n'); }));
+  await b.close(); })();

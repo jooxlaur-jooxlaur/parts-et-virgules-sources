@@ -1,0 +1,20 @@
+// Coup d'œil des 12 chapitres de calcul : les paires les plus longues tiennent-elles dans les cartes ? (petit téléphone 375×667)
+const { chromium } = require('playwright');
+(async () => { const b = await chromium.launch(); const errs = [], dos = process.argv[2] || 'ol1'; require('fs').mkdirSync(dos, {recursive:true}); let rate = 0;
+  for(const ci of (process.argv[3] ? process.argv[3].split(",").map(Number) : [6, 7, 8, 10, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23])){ const c = await b.newContext({viewport:{width:375, height:667}, hasTouch:true, isMobile:true, deviceScaleFactor:1}), p = await c.newPage(); p.on('pageerror', e => errs.push(ci + ' ' + e));
+    await p.goto('file:///home/user/jeu-fractions/parts-et-virgules.html?test'); await p.waitForTimeout(300);
+    const n = await p.evaluate(ci => { const C = __P.CH[ci], o = __P.PONTS[C.id][1].oeil, L = sp => JSON.stringify(sp.txt || sp.lignes || sp.type).length, lg = q => L(q.g) + L(q.d), tri = v => o.paires.filter(q => !!q.pareil === v).sort((a, c) => lg(c) - lg(a));
+      const vu = {}, uniq = L => { const R = []; for(const q of L){ const k = JSON.stringify(q.g); if(vu[k] || R.length >= 5) continue; vu[k] = 1; R.push(q); } return R; }; o.paires = uniq(tri(true)).concat(uniq(tri(false))); return C.scenes.length; }, ci);
+    await p.evaluate(([ci, i]) => { __P.jouer(ci, i); }, [ci, n - 1]); await p.waitForTimeout(400); await p.locator('#next').click(); await p.waitForTimeout(200);
+    for(let i = 0; i < 10; i++){ await p.waitForFunction(i => __P.S().q === i && __P.S().bon !== undefined && document.querySelectorAll("#ans button:not([disabled])").length === 2, i, {timeout:5000}).catch(async e => { console.log("BLOQUÉ", ci, i, await p.evaluate(() => JSON.stringify({q:__P.S().q, bon:__P.S().bon, ans:document.getElementById("ans").innerHTML.slice(0, 300), ask:document.getElementById("ask").textContent, vif:document.getElementById("vif").textContent}))); throw e; }); await p.waitForTimeout(80);
+      const m = await p.evaluate(() => { const sv = __P.S().svg, R = sv.getBoundingClientRect(), k = 340/R.width, out = [];
+        const cartes = [...sv.querySelectorAll('.ocarte')].map(r => r.getBoundingClientRect());
+        sv.querySelectorAll('text, line.pbarre').forEach(t => { const r = t.getBoundingClientRect(); if(!r.width) return; const ca = cartes.find(q => r.left + r.width/2 >= q.left && r.left + r.width/2 <= q.right); if(ca && (r.left < ca.left + 2 || r.right > ca.right - 2)) out.push((t.textContent || 'barre') + ' déborde de ' + Math.round(Math.max(ca.left - r.left, r.right - ca.right)*k)); });
+        const de = document.documentElement; return {out, cartes:cartes.length, deb:de.scrollHeight - de.clientHeight, petit:Math.min(...[...sv.querySelectorAll('.ocarte ~ * text, text.pecrit')].map(t => parseFloat(getComputedStyle(t).fontSize)*R.width/340).filter(x => x > 0))}; });
+      if(m.out.length || m.deb > 2 || m.cartes !== 2 || m.petit < 11){ rate++; console.log('RATÉ', ci, i, JSON.stringify(m)); }
+      if(i < 10) await p.screenshot({path:`${dos}/c${ci}-q${i}.png`});
+      const bon = await p.evaluate(() => __P.S().bon); await p.locator(`#ans button[data-v="${bon === 'p' ? 'n' : 'p'}"]`).click(); }
+    await p.waitForFunction(() => __P.S().q === 'fin', null, {timeout:5000}); await p.waitForTimeout(150); await p.screenshot({path:`${dos}/c${ci}-fin.png`});
+    const f = await p.evaluate(() => { const de = document.documentElement, sv = __P.S().svg, R = sv.getBoundingClientRect(); return {deb:de.scrollHeight - de.clientHeight, hors:[...sv.querySelectorAll('text')].filter(t => { const r = t.getBoundingClientRect(); return r.width && (r.left < R.left - 1 || r.right > R.right + 1); }).map(t => t.textContent)}; });
+    if(f.deb > 2 || f.hors.length){ rate++; console.log('RATÉ fin', ci, JSON.stringify(f)); } console.log(ci, 'vu'); await c.close(); }
+  console.log('ratés', rate, 'erreurs', errs.length, errs.slice(0, 4)); await b.close(); })().catch(e => { console.log('ÉCHEC', e.message); process.exit(1); });

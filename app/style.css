@@ -1,0 +1,41 @@
+
+/* le glisse-nombre : les colonnes restent, les chiffres glissent */
+.gcol{fill:var(--carte);stroke:var(--trait2);stroke-width:1.5} .gcol.dec{fill:#FBF3E4}
+.gch{font-family:var(--corps);font-weight:700;font-size:38px;fill:var(--encre);text-anchor:middle;transition:transform .35s cubic-bezier(.3,1.3,.5,1);font-variant-numeric:tabular-nums;pointer-events:none}
+.gch.gz{fill:var(--doux);opacity:.55;transition:none}
+.gvirg{stroke:var(--haut);stroke-width:4;stroke-linecap:round}
+@media (prefers-reduced-motion: reduce){ .gch{transition:none} }
+/* l'accueil : continuer, réviser, les parties */
+#vite{display:flex;flex-direction:column;gap:10px} #vite:empty{display:none}
+.chap.go{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 8px 16px -8px rgba(36,69,181,.6)} .chap.go span{color:#DCE4FB} .chap.go .num{background:rgba(255,255,255,.18);color:#fff} .chap.go::after{color:#fff}
+.chap.rev{background:var(--infofond);border-color:var(--infobord)} .chap.rev .num{background:#fff;color:var(--haut)}
+.partie{margin:14px 0 0;font-size:15px;font-weight:600;color:var(--doux);letter-spacing:.02em;text-transform:uppercase}
+.partie small{font-weight:400;text-transform:none;letter-spacing:0;margin-left:6px}
+#home #proch{margin:-4px 0 0}
+#finListe li.rappel{background:transparent;border:0;box-shadow:none;padding:0 4px;color:var(--doux);font-size:16px}
+#finListe li.revl{display:flex;align-items:center;gap:10px;flex-wrap:wrap} #finListe li.revl .m{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-weight:700;background:var(--okfond);color:var(--ok)} #finListe li.revl.non .m{background:var(--infofond);color:var(--haut)}
+#finListe li.revl small{flex-basis:100%;color:var(--doux);font-size:15px;margin-left:40px}
+#play.revision #points,#play.revision #prec,#play.revision #suiv,#play.revision #regler,#play.revision #refaire{visibility:hidden}
+/* une opération posée */
+.pch{font-family:var(--corps);font-weight:700;fill:var(--encre);text-anchor:middle;font-variant-numeric:tabular-nums} .pch.pv{fill:var(--haut)} .pch.gz{fill:var(--doux);opacity:.55} .pch.res{fill:var(--accent)} .ptrait{stroke:var(--encre);stroke-width:3;stroke-linecap:round}
+.pglisse{transition:transform .25s cubic-bezier(.3,1.3,.5,1)} @media (prefers-reduced-motion: reduce){ .pglisse{transition:none} }
+/* le rectangle des produits : une part d'une part */
+.rc{fill:var(--carte);stroke:#BDB5A3;stroke-width:1.2} .rc.ca{fill:var(--prisdoux)} .rc.cb{fill:#CFE0F7} .rc.deux{fill:var(--haut);stroke:var(--carte)} #scene.touche .rc{cursor:pointer}
+.rcadre{fill:none;stroke:var(--encre);stroke-width:2.5} .racc{fill:none;stroke-width:4;stroke-linecap:round} .racc.h{stroke:var(--haut)} .racc.b{stroke:var(--bas)}
+.ruban{fill:var(--pris);stroke:var(--haut);stroke-width:1.5}
+/* le tableau de proportion, la ligne des négatifs */
+.tcn{fill:#EFE8D8;stroke:var(--trait2);stroke-width:1.5} .tcc{fill:var(--carte);stroke:var(--trait2);stroke-width:1.5} .tcc.fin{fill:var(--accentdoux);stroke:var(--accent)}
+.zero{stroke:var(--bas);stroke-width:5;stroke-linecap:round}
+
+sup.ex{font-size:.78em;font-weight:700;line-height:0;vertical-align:.5em;margin-left:.04em}
+/* les outils, suite */
+.champ{display:inline-flex;align-items:center;gap:6px;background:var(--carte);border:1.5px solid var(--trait);border-radius:12px;padding:0 8px 0 10px;min-height:40px}
+.champ small{font-size:13px;color:var(--doux);white-space:nowrap}
+.champ input{width:4.6em;min-width:0;border:0;background:transparent;font-family:inherit;font-size:18px;font-weight:700;color:var(--encre);padding:6px 2px;text-align:right;font-variant-numeric:tabular-nums;border-radius:8px}
+.champ input:focus{outline:none} .champ:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px var(--accentdoux)}
+.recol.mini{width:auto;display:inline-flex;flex-wrap:nowrap;gap:6px} .recol.mini button{min-height:40px;min-width:64px;font-size:15.5px;border-radius:12px;box-shadow:none;border-color:var(--trait)}
+.part.ote .corps{fill:var(--prisdoux);stroke-dasharray:5 4;opacity:.5}
+.ovisu svg.touche .rc{cursor:pointer}
+.st button{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.rayon{margin:10px 2px -2px;font-size:13.5px;font-weight:600;color:var(--doux);text-transform:uppercase;letter-spacing:.02em} .rayon:first-child{margin-top:2px}
+@media (pointer:coarse){ .octl .st button{width:44px;height:44px} .octl .seg button,.octl .pt,.octl .champ,.octl .recol.mini button{min-height:44px} }

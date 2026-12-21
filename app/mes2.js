@@ -1,0 +1,5 @@
+const { chromium } = require('playwright');
+(async () => { const b = await chromium.launch(); const p = await b.newPage(); await p.goto('file:///home/user/jeu-fractions/parts-et-virgules.html?test'); await p.waitForTimeout(600);
+  await p.evaluate(() => { __P.jouer(7, __P.CH[7].scenes.length - 1); }); await p.waitForTimeout(500);
+  console.log(JSON.stringify(await p.evaluate(() => { const sv = __P.S().svg, out = {}; for(const c of ['0', '1', '4', '8', ',', ' ', '×', '+', '−', '÷', '=', '≈', 'a', 'e', 'p', 'k', 'g', '€', '%', ':', '(', '√', '³', '⁻', 'L', 'h', 'm', 'r', 'o', 'u', 's', 't', 'd', 'n']){ const t = document.createElementNS('http://www.w3.org/2000/svg', 'text'); t.setAttribute('class', 'etiq pecrit'); t.setAttribute('font-size', 100); t.setAttribute('x', 100); t.setAttribute('y', 100); t.textContent = 'x' + c + 'x'; sv.append(t); const w = t.getComputedTextLength(); t.textContent = 'xx'; out[c] = +((w - t.getComputedTextLength())/100).toFixed(3); t.remove(); } return out; })));
+  await b.close(); })();

@@ -1,0 +1,112 @@
+
+/* ───────── les outils : la feuille du téléphone, le tiroir, les petits dessins des boutons ───────── */
+body.feuille #bureau{display:flex;flex-direction:column;gap:0;padding:0;overflow:hidden}
+body.feuille.fcote #bureau{flex-direction:row}
+body.feuille #fenLecon{flex:1;min-height:0;min-width:0}
+body.plein #fenLecon{display:none}
+#feuille{flex:none;display:flex;flex-direction:column;min-height:0;min-width:0;max-height:100%;background:var(--carte);border-top:1.5px solid var(--trait2);border-radius:18px 18px 0 0;box-shadow:0 -10px 26px -8px rgba(30,34,48,.22);position:relative;z-index:5;overflow:hidden;padding-bottom:env(safe-area-inset-bottom)}
+#feuille[hidden]{display:none}
+#feuille[data-etat="haut"]{flex:1;border-radius:0;border-top:0;box-shadow:none}
+#feuille[data-etat="bas"] .fpage{display:none}
+body.fcote #feuille{border-top:0;border-left:1.5px solid var(--trait2);border-radius:18px 0 0 18px;box-shadow:-10px 0 26px -8px rgba(30,34,48,.22);padding-bottom:0;height:auto}
+body.fcote #feuille[data-etat="mi"]{width:50%}
+body.fcote #feuille[data-etat="haut"]{border-radius:0;border-left:0}
+.fhead{flex:none;user-select:none;-webkit-user-select:none}
+body.feuille:not(.fcote) .fhead{touch-action:none;cursor:grab}
+#feuille.tire .fhead{cursor:grabbing}
+.fpoig{display:block;width:100%;height:20px;border:0;background:transparent;padding:0;cursor:inherit}
+.fpoig i{display:block;width:46px;height:5px;border-radius:3px;background:var(--trait2);margin:8px auto 0}
+body.fcote .fpoig{display:none}
+.frang{display:flex;align-items:center;gap:6px;padding:0 8px 8px}
+body.fcote .frang{padding-top:8px}
+.fongs{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;touch-action:pan-x;scrollbar-width:none} .fongs::-webkit-scrollbar{display:none}
+.fong{flex:0 1 auto;min-width:74px;display:flex;align-items:center;min-height:42px;border-radius:12px;border:1.5px solid var(--trait);background:var(--fond)}
+.fong.on{border-color:var(--accent);background:var(--accentdoux)}
+.fong:only-child{flex:1;min-width:0}
+.fnom{flex:1;min-width:0;border:0;background:transparent;font:inherit;font-size:14.5px;font-weight:600;padding:0 11px;min-height:42px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:178px;color:var(--encre);text-align:left}
+.fong:only-child .fnom{max-width:none}
+.fong.on .fnom{padding-right:2px}
+.fx{flex:none;border:0;background:transparent;width:38px;height:42px;display:grid;place-items:center;color:var(--doux);padding:0}
+.fx .ic{width:18px;height:18px}
+.fb{flex:none;width:44px;height:42px;border-radius:12px;border:1.5px solid var(--trait);background:var(--carte);display:grid;place-items:center;padding:0;color:var(--encre)}
+.fb:disabled{opacity:.3}
+.fpage{flex:1;min-height:0;display:flex;flex-direction:column;border-top:1.5px solid var(--trait)}
+#feuille .fen{flex:1;min-height:0;border:0;border-radius:0;box-shadow:none;background:var(--carte)}
+#feuille .fen[hidden]{display:none}
+#feuille .fbar{display:none}
+body.fcote .fhaut .ic,body.fcote .fbas .ic{transform:rotate(-90deg)}
+body.fcote #feuille[data-etat="bas"] .frang{flex-direction:column;padding:8px 6px}
+body.fcote #feuille[data-etat="bas"] .fongs,body.fcote #feuille[data-etat="bas"] .fbas{display:none}
+.fen.suivi .ob{animation:suivi .9s ease-out}
+@keyframes suivi{from{box-shadow:inset 0 0 0 4px var(--accent)}to{box-shadow:inset 0 0 0 4px transparent}}
+@media (prefers-reduced-motion:reduce){.fen.suivi .ob{animation:none}}
+/* les barres des fenêtres (grand écran) */
+.fbar button .ic{width:20px;height:20px}
+.fbar .ferme .ic{width:17px;height:17px}
+/* le tiroir : on touche un outil, il s'ouvre. Le texte ne se coupe plus. */
+#tliste > *{flex:none}
+.tout .va{color:var(--trait2);width:18px;height:18px}
+.tout.la{border-color:var(--ok)}
+.tout.reco{border-color:var(--accent);background:var(--accentdoux)}
+.tout small{white-space:normal;overflow-wrap:anywhere}
+.ttete b .ic,.pilule .ic,#tablebar button .ic{margin-right:8px}
+.tpied .lienb{display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:600;min-height:44px}
+.tpied .lienb[aria-pressed="true"]{border-color:var(--accent);background:var(--accentdoux)}
+.tpied .lienb .ic{width:20px;height:20px}
+#tete > button .ic{width:21px;height:21px}
+#nav button .ic{width:19px;height:19px;vertical-align:-.28em}
+.octl button .ic{width:18px;height:18px;vertical-align:-.22em}
+.chap .num .ic{width:20px;height:20px;vertical-align:-.25em}
+/* la leçon dans un petit bout d'écran (les outils ouverts sur un téléphone) : on garde l'essentiel */
+@container fen (max-width:559.9px) and (max-height:440px){
+  /* à l'étroit, la barre du haut reste (quitter, pages, aide, voix) : en plus fin, jamais cachée */
+  #play #tete{height:40px;gap:6px}
+  #play #tete > button,#play #tete > .aideB{width:36px;height:36px}
+  #play #nav{padding-bottom:6px} #play #nav .fl{height:36px;width:38px} #play #nav .mid{min-height:36px} #play #nav .mid .mot{display:none}
+  #play #ans button{min-height:44px} #play #ans{gap:7px}
+  #play #ask{position:sticky;bottom:0;z-index:2;background:var(--fond);padding:6px 0 2px;box-shadow:0 -8px 8px -6px var(--fond)}
+}
+/* la bouteille (un objet de plus, comme la tablette et la pizza) */
+.bouteille .corps{fill:#DCEBF3}
+.bouteille .verre{fill:none;stroke:var(--encre);stroke-width:2.6;stroke-linejoin:round;pointer-events:none}
+.bouteille .bouchon{fill:var(--encre);pointer-events:none}
+/* le tableau : un chiffre qu'on touche, le carreau vu en grand pour les millièmes */
+.ttab td[data-k]{cursor:pointer;user-select:none;-webkit-user-select:none} .ttab td.mi{color:var(--mil)}
+.zoomM .zsrc{fill:none;stroke:var(--mil);stroke-width:2} .zoomM .zm{fill:var(--carte);stroke:var(--trait2);stroke-width:.8} .zoomM .zm.pris{fill:var(--mil)} .zoomM .zcadre{fill:none;stroke:var(--encre);stroke-width:2}
+.st small.lm{color:var(--mil)}
+/* changer d'unité */
+.ucol{fill:var(--carte);stroke:var(--trait2);stroke-width:1.5} .ucol.de{stroke:var(--encre);stroke-width:2.4} .ucol.vers{fill:var(--accentdoux);stroke:var(--accent);stroke-width:2.6}
+.etiq.uv{fill:var(--accent)} .ucase{fill:var(--carte);stroke:var(--trait2);stroke-width:1.2} .ucase.hors{stroke-dasharray:3 3;fill:none} .etiq.uvirg{fill:var(--haut)}
+/* la ligne d'état d'un outil : il suit la leçon, il ne peut pas, ou l'élève l'a changé */
+.fsuit{flex:none;display:flex;align-items:center;gap:6px;min-height:30px;padding:3px 10px;font-size:13px;line-height:1.2;color:var(--doux);background:var(--fond);border-bottom:1.5px solid var(--trait)}
+.fsuit[hidden]{display:none}
+.fsuit .ic{width:16px;height:16px;flex:none}
+.fsuit span{flex:1;min-width:0}
+.fsuit[data-e="oui"]{color:var(--accent);background:var(--accentdoux)}
+.fsuit[data-e="moi"]{color:var(--encre)}
+.fsuit button{flex:none;min-height:30px;border-radius:10px;border:1.5px solid var(--accent);background:var(--carte);color:var(--accent);font-size:13px;font-weight:600;padding:0 10px;white-space:nowrap}
+
+/* ───────── la leçon à côté des outils (ordinateur, tablette) : elle garde une colonne entière, de haut en bas ───────── */
+body.multi.lfixe #bureau{grid-template-columns:var(--gtc)}
+body.multi.lfixe #fenLecon{grid-column:var(--lcol,1);grid-row:1 / span var(--rangs,1);position:sticky;top:0;align-self:start;height:var(--hl,100%)}
+
+/* ───────── rien ne se coupe, rien ne se cache (audit de mise en page) ───────── */
+/* barre trop étroite pour les mots : les boutons gardent leur dessin (leur nom reste lu par l'aide et les lecteurs d'écran) */
+@container fen (max-width:349.9px){ #nav .mid .mot{display:none} #nav .mid{min-height:42px} }
+/* onglets des outils : le nom reste entier, la rangée glisse */
+.fong{flex:0 0 auto} .fnom{max-width:none}
+.fong:only-child{flex:1 1 auto} .fong:only-child .fnom{white-space:normal;line-height:1.15;overflow:visible;text-overflow:clip}
+/* fenêtre large mais basse : le dessin part du haut (il ne passe plus sous les boutons), et la page défile s'il le faut */
+@container fen (min-width: 820px) and (min-height: 430px) and (max-height: 599.9px){ #cadre{align-self:start} }
+/* dans un outil : un sélecteur plus large que sa place passe à la ligne au lieu d'être coupé */
+.seg{max-width:100%;flex-wrap:wrap} .seg button{flex:1 1 auto}
+/* outil en deux colonnes : la colonne du texte ne passe jamais sous la largeur de son tableau ; c'est le dessin qui cède */
+@container fen (min-aspect-ratio: 13/10) and (min-width: 450px){ .ob{grid-template-columns:minmax(0,1.25fr) minmax(min-content,1fr)} }
+@container fen (min-aspect-ratio: 13/10) and (min-width: 450px) and (max-width: 519.9px){ .ob{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(150px,1fr) auto auto} .ovisu{grid-row:auto} .otxt{align-self:auto} }
+/* le titre d'une fenêtre : sur deux lignes s'il le faut, jamais coupé */
+.fbar b{white-space:normal;line-height:1.12;max-height:38px;font-size:15.5px;text-wrap:balance}
+/* la liste « choisir les vues » : posée sur la leçon entière (plus sur le seul cadre du dessin), elle tient toujours à l'écran */
+#lieChoix{left:8px;right:8px;bottom:8px;max-height:calc(100% - 16px);min-height:0}
+@container fen (min-width: 820px) and (min-height: 430px){ #lieChoix{left:auto;width:290px;bottom:12px;right:12px} }
+@container fen (min-width: 560px) and (max-height: 429.9px){ #lieChoix{left:auto;width:290px;bottom:6px;right:6px} }
+.ttab th{padding:2px 3px}

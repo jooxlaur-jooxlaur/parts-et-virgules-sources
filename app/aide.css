@@ -1,0 +1,54 @@
+
+/* ═════════ l'aide : le bouton « ? », les zones, l'anneau, la bulle ═════════ */
+.aideB{flex:none;width:42px;height:42px;border-radius:50%;border:1.5px solid var(--accent);background:var(--accentdoux);color:var(--accent);font:700 22px/1 var(--corps);display:grid;place-items:center;padding:0;cursor:pointer;box-shadow:var(--ombre)}
+.aideB[aria-pressed=true]{background:var(--accent);color:#fff}
+.aideB.coin{position:absolute;top:18px;right:16px;z-index:2}
+#home,#fin{position:relative}
+#home h1,#fin h2{padding-right:52px}
+#tete > .aideB,#tablebar .aideB,#tiroir .ttete .aideB{border-radius:50%;font-size:21px;background:var(--accentdoux);border-color:var(--accent);color:var(--accent);padding:0;min-height:0;width:42px;height:42px}
+#tete > .aideB[aria-pressed=true],#tablebar .aideB[aria-pressed=true],#tiroir .ttete .aideB[aria-pressed=true]{background:var(--accent);color:#fff}
+.frang .aideB,.gtete .aideB{width:38px;height:38px;font-size:19px}
+#lectB b{font-weight:700;margin-right:6px;color:var(--accent)}
+#lectB[aria-pressed=true]{background:var(--accentdoux);border-color:var(--accent)}
+#home .ouvreBoite + #lectB{margin-top:-4px}
+html.lectFacile #ask,html.lectFacile #note,html.lectFacile .chap,html.lectFacile #aideTxt,html.lectFacile #finListe,html.lectFacile .otxt,html.lectFacile .tout,html.lectFacile #vif{letter-spacing:.045em;word-spacing:.14em}
+html.lectFacile #note,html.lectFacile #aideTxt,html.lectFacile #finListe{line-height:1.5}
+#aideUI{position:fixed;inset:0;z-index:9000;pointer-events:none;font-family:var(--corps)}
+#aideUI[hidden]{display:none}
+#aideZones i{position:absolute;left:0;top:0;border:1.5px dashed rgba(36,69,181,.42);border-radius:12px;box-sizing:border-box}
+#aideAnneau{position:absolute;left:0;top:0;border:3px solid var(--pris);border-radius:14px;box-sizing:border-box;box-shadow:0 0 0 4px rgba(249,139,46,.25);transition:transform .32s cubic-bezier(.3,.8,.3,1),width .32s,height .32s}
+#aideBulle{position:absolute;left:0;top:0;box-sizing:border-box;width:max-content;min-width:200px;background:var(--encre);color:#fff;border-radius:16px;padding:12px 14px 13px;box-shadow:var(--ombrehaut);pointer-events:auto;transition:transform .32s cubic-bezier(.3,.8,.3,1)}
+#aideBulle[hidden],#aideAnneau[hidden],#aideBarre[hidden],#aidePas[hidden],#aideIntro[hidden]{display:none}
+#aideNom{display:block;font-size:17px;font-weight:700;color:#FFD9A8;margin-bottom:3px}
+#aideTxt{margin:0;font-size:17px;line-height:1.38;font-weight:400}
+#aideFleche{position:absolute;top:-6px;width:14px;height:14px;background:var(--encre);transform:rotate(45deg);border-radius:3px}
+#aideBulle.sur #aideFleche{top:auto;bottom:-6px}
+#aideBulle.dans #aideFleche{display:none}
+#aidePas,#aideIntro{display:flex;align-items:center;gap:8px;margin-top:10px}
+#aideNum{flex:1;font-size:14px;color:#C9CEDC;text-align:center}
+#aideBulle button{min-height:40px;border-radius:11px;border:1.5px solid rgba(255,255,255,.35);background:transparent;color:#fff;font:600 16px var(--corps);padding:4px 14px;cursor:pointer}
+#aideBulle button:disabled{opacity:.35}
+#aideSuiv,#aideOk{background:#fff;color:var(--encre);border-color:#fff}
+#aideIntro{justify-content:flex-end}
+html.aide body{box-sizing:border-box;padding-bottom:calc(58px + env(safe-area-inset-bottom))}
+html.aide #tiroir{bottom:calc(58px + env(safe-area-inset-bottom))}
+#aideBarre{position:absolute;left:0;right:0;bottom:0;height:calc(58px + env(safe-area-inset-bottom));padding:0 10px env(safe-area-inset-bottom) 12px;display:flex;align-items:center;gap:8px;box-sizing:border-box;background:var(--accent);color:#fff;box-shadow:0 -6px 18px -8px rgba(23,32,51,.35);pointer-events:auto;font-size:15.5px;font-weight:600}
+#aideBarre .aidePt{flex:none;width:26px;height:26px;border-radius:50%;background:#fff;color:var(--accent);display:grid;place-items:center;font-size:17px}
+#aideDis{flex:1;min-width:0;line-height:1.2}
+#aideBarre button{flex:none;min-height:36px;border-radius:999px;border:1.5px solid rgba(255,255,255,.55);background:transparent;color:#fff;font:600 15px var(--corps);padding:2px 12px;cursor:pointer}
+#aideFin{background:#fff;color:var(--accent);border-color:#fff}
+html.aide body{cursor:help}
+html.aideIntro .aideB{animation:aidePouls 1.3s ease-in-out 3}
+@keyframes aidePouls{50%{box-shadow:0 0 0 9px rgba(36,69,181,.22)}}
+@media (max-width:400px){ #aideBarre{font-size:14px;gap:6px} #aideBarre button{padding:2px 10px;font-size:14px} }
+@media (prefers-reduced-motion:reduce){ #aideAnneau,#aideBulle{transition:none} html.aideIntro .aideB{animation:none} }
+
+/* en mode aide, un bouton éteint laisse passer le toucher : l'aide le retrouve et l'explique */
+html.aide button:disabled,html.aide input:disabled{pointer-events:none}
+html.lectFacile #ans button{letter-spacing:.02em;word-spacing:.06em}
+/* sans mémoire sur l'appareil : le bouton de l'accueil porte son nom */
+.aideB.mot{width:auto;display:inline-flex;align-items:center;gap:6px;padding:0 13px 0 11px;border-radius:21px}
+.aideB.mot span{font-size:15px;font-weight:600}
+html.sansMemoire #home h1{padding-right:96px}
+@media (max-width:400px){html.sansMemoire #home h1{font-size:28px}}
+#aideZones i.survol{border:2px solid rgba(36,69,181,.75);background:rgba(36,69,181,.06)}

@@ -1,0 +1,10 @@
+const { chromium } = require('playwright');
+(async () => { const b = await chromium.launch(); const p = await b.newPage({viewport:{width:1280,height:800}}); p.on('pageerror', e => console.log('ERR', e.message));
+  await p.goto('file:///home/user/jeu-fractions/parts-et-virgules.html?test'); await p.waitForTimeout(600);
+  await p.evaluate(() => { __P.scene(4, 1); __P.fenOutil('parts', 'ici'); __P.fenOutil('droite', 'ici'); __P.range(); }); await p.waitForTimeout(700);
+  await p.evaluate(() => aideBascule(true)); await p.waitForTimeout(900); const n = () => p.evaluate(() => document.querySelectorAll('#aideZones i').length);
+  console.log('au repos :', await n(), 'trait ·', await p.locator('#aideDis').textContent());
+  await p.mouse.move(640, 300); await p.waitForTimeout(300); console.log('souris sur le dessin de l’outil :', await n()); await p.screenshot({path:'survol-1.png'});
+  await p.mouse.move(516, 700); await p.waitForTimeout(300); console.log('souris sur un − :', await n()); await p.mouse.click(516, 700); await p.waitForTimeout(500); await p.screenshot({path:'survol-2.png'});
+  console.log('bulle :', await p.locator('#aideNom').textContent(), '|', await p.locator('#aideTxt').textContent());
+  await b.close(); })();

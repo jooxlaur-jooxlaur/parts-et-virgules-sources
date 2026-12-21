@@ -1,0 +1,182 @@
+
+/* ───────── les vues liées, dans le tableau quadrillé de la leçon ───────── */
+.ic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:inline-block;vertical-align:-.3em}
+#cadre{display:flex;flex-direction:column;position:relative}
+#cadre > #scene{flex:none}
+#lie{display:flex;flex-direction:column;gap:6px;padding:0 8px 8px;min-width:0}
+#lie.ouvert{border-top:1.5px dashed var(--trait2);padding-top:6px;margin-top:2px}
+#lieMot{display:flex;align-items:center;justify-content:center;gap:8px;min-height:24px;font-size:13.5px;color:var(--doux);text-align:center;line-height:1.2}
+.vretour{display:inline-flex;align-items:center;gap:4px;min-height:32px;border-radius:10px;border:1.5px solid var(--accent);background:var(--accentdoux);color:var(--accent);font-size:13.5px;font-weight:600;padding:0 10px 0 6px}
+.vretour .ic{width:18px;height:18px}
+#lieVues{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px}
+#lieVues:empty{display:none}
+.vue{position:relative;min-width:0;background:rgba(255,252,245,.9);border:1.5px solid var(--trait);border-radius:12px;padding:2px 4px 4px;overflow:hidden;display:flex;flex-direction:column}
+.vue.bande{grid-column:1 / -1}
+.vnom{display:block;font-size:11.5px;font-weight:600;color:var(--doux);padding:1px 4px 0;line-height:1.3}
+.vcorps{min-width:0;flex:1}
+.vcorps svg{display:block;width:100%;height:auto;max-height:118px;margin:0 auto;overflow:visible;user-select:none;-webkit-user-select:none}
+.vcorps svg.drag,.vcorps svg.peint{touch-action:none}
+.vcorps svg.drag{cursor:ew-resize} .vcorps svg.peint,.vcorps svg.touche .part{cursor:pointer}
+.vmot{font-family:var(--corps);font-weight:600;fill:var(--encre);text-anchor:middle} .vmot.doux{fill:var(--doux);font-weight:500} .vmot.g{text-anchor:start;fill:var(--doux)}
+.vpied{display:flex;align-items:center;gap:4px;min-height:36px}
+.vcap{flex:1;min-width:0;text-align:center;font-size:12.5px;font-weight:600;line-height:1.15;color:var(--encre)}
+.vpas{flex:none;width:38px;height:34px;border-radius:10px;border:1.5px solid var(--trait2);background:var(--carte);color:var(--accent);display:grid;place-items:center;padding:0;box-shadow:var(--ombre);-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.vpas:disabled{opacity:.3}
+.vrang{display:flex;align-items:flex-end;gap:6px} .vrang .vcorps{flex:1}
+.vc{fill:var(--carte);stroke:#BDB5A3;stroke-width:.7} .vc.pris{fill:var(--pris);stroke:#D9793A} .vc.la{fill:#B98B6B;stroke:#8E6344} .vc.ent{fill:var(--choco);stroke:#5E3920}
+.vcadre{fill:none;stroke:var(--encre);stroke-width:2;pointer-events:none}
+.vfil{stroke:var(--haut);stroke-width:1.5}
+.vverre{fill:rgba(255,255,255,.35);stroke:var(--encre);stroke-width:2.2;stroke-linejoin:round} .veau{fill:var(--pris)} .veau.la{fill:#C6DCE6} .vgrad{stroke:var(--encre);stroke-width:1.4;opacity:.7}
+.vtab{display:flex;flex-direction:column;gap:2px;align-items:center;font-variant-numeric:tabular-nums;padding:0 0 2px}
+.vtr{display:flex;align-items:center;justify-content:center;gap:0;width:100%}
+.vtr > span,.vtr > button{flex:1 1 0;min-width:0;max-width:76px}
+.vth span{font-size:10.5px;font-weight:600;color:var(--doux);text-align:center;white-space:nowrap;letter-spacing:-.2px}
+.vth .di{color:var(--haut)} .vth .ce{color:var(--cent)} .vth .mi{color:var(--mil)}
+.vtr .vg{flex:0 0 12px;text-align:center;font-size:24px;font-weight:700;line-height:1}
+.vcel{height:36px;border:1.5px solid var(--encre);margin-left:-1.5px;background:var(--carte);font-size:21px;font-weight:700;display:grid;place-items:center;padding:0;border-radius:0}
+.vcel.u{margin-left:0;border-radius:8px} .vcel.di{color:var(--haut);border-radius:8px 0 0 8px;margin-left:0} .vcel.ce{color:var(--cent)} .vcel.mi{color:var(--mil)} .vtr .vcel:last-of-type{border-radius:0 8px 8px 0} .vtr .vcel.di:last-of-type{border-radius:8px}
+.vcel.zero{color:var(--trait2)}
+button.vcel.sel{background:var(--accentdoux);box-shadow:inset 0 0 0 2px var(--accent);position:relative;z-index:1}
+.vsuite{flex:0 0 16px !important;font-size:18px;font-weight:700;color:var(--doux);text-align:center} .vunite{flex:0 0 auto !important;font-size:14px;font-weight:600;color:var(--doux);padding-left:6px}
+.vecr{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px 8px;min-height:40px;font-size:19px;font-weight:600;padding:2px 4px}
+.vecr .fr{font-size:.9em} .vecr i{font-style:normal;color:var(--doux)} .vecr i.sig{font-size:1.25em;font-weight:700;color:var(--ok)} .vecr span{font-size:.8em;font-weight:500} .vecr small{font-size:13px;color:var(--doux);font-weight:500} .vecr .vsep{flex-basis:100%;height:0}
+.vvoile{position:absolute;inset:0;display:none;place-items:center;border-radius:10px;background:repeating-linear-gradient(135deg,#FFFCF5 0 9px,#F1EADB 9px 18px);font-size:34px;font-weight:700;color:var(--trait2)}
+#lie.voile .vvoile{display:grid}
+#lieDock{display:flex;align-items:stretch;gap:4px;flex-wrap:wrap}
+.dv{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:48px;height:50px;border-radius:12px;border:1.5px solid var(--trait2);background:var(--carte);color:var(--encre);padding:2px 4px;box-shadow:var(--ombre)}
+.dv span{display:block;font-size:12px;line-height:1.15;font-weight:600;white-space:nowrap}
+.dv .ic{width:21px;height:21px;color:var(--doux)} .dv[aria-pressed="true"] .ic{color:inherit}
+#lieCache{align-self:center;flex:none;margin:0 0 7px;display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:0 11px 0 8px;border-radius:18px;border:1.5px dashed var(--accent);background:var(--carte);color:var(--accent);font-size:13px;font-weight:600;box-shadow:var(--ombre)}
+#lieCache[hidden]{display:none} #lieCache b{font-weight:700;border-left:1.5px solid var(--trait2);padding-left:8px;margin-left:3px} #lieCache .ic{width:18px;height:18px}
+.dv[aria-pressed="true"]{background:var(--accentdoux);border-color:var(--accent);color:var(--accent)}
+.dv.outil{border-style:dashed;box-shadow:none;background:transparent}
+.dv.outil[aria-pressed="true"]{border-style:solid}
+.dsep{flex:1}
+@container fen (max-width:399.9px){ #lieDock{gap:3px} .dv{min-width:44px;padding:2px 3px} .dv span{font-size:11px} }
+#lieChoix{position:absolute;left:8px;right:8px;bottom:62px;max-height:calc(100% - 70px);min-height:200px;overflow-y:auto;z-index:6;background:var(--fond);border:1.5px solid var(--trait2);border-radius:16px;padding:10px;box-shadow:var(--ombrehaut);display:flex;flex-direction:column;gap:6px}
+#lieChoix > b{font-size:16px;font-weight:600;padding:0 2px 2px}
+#lieChoix .tout{min-height:44px;padding:4px 10px} #lieChoix .tout .ic{color:var(--doux)}
+#lieChoix .cpied{display:flex;gap:8px;margin-top:4px} #lieChoix .cpied button{flex:1;min-height:42px;border-radius:12px;border:1.5px solid var(--trait2);background:var(--carte);font-size:15px;font-weight:600}
+#lieChoix .cpied button.agir{background:var(--accent);border-color:var(--accent);color:#fff} #lieChoix .cpied button:disabled{opacity:.35}
+#cadre.serre .vcorps svg{max-height:70px} #cadre.serre .vnom,#cadre.serre #lieMot.calme{display:none} #cadre.serre .vpied{min-height:30px} #cadre.serre .vpas{height:30px} #cadre.serre .vcel{height:32px;font-size:19px}
+#cadre.serre .dv{height:38px} #cadre.serre .dv span{display:none} #cadre.serre #lie{gap:4px;padding-bottom:6px} #cadre.serre .vue.seule .vcap{padding:0;font-size:14px}
+.vfil.doux{stroke:var(--trait2)}
+@container fen (min-width: 560px){ #lieVues{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))} }
+@container fen (min-width: 820px) and (min-height: 430px){
+  #cadre{flex-direction:row;align-items:stretch}
+  #cadre > #scene{flex:1;min-width:0;align-self:center}
+  #lie{flex:none;width:clamp(220px,25cqw,268px);padding:8px;justify-content:center;border-left:1.5px dashed var(--trait2)}
+  #lie.ouvert{border-top:0;margin-top:0;padding-top:8px}
+  #lie:not(.ouvert){width:auto;border-left:0} #lie:not(.ouvert) #lieDock{flex-direction:column} #lie:not(.ouvert) .dsep{display:none}
+  #lieVues{grid-template-columns:minmax(0,1fr)}
+  .vrang{flex-wrap:wrap;justify-content:space-between} .vrang .vcorps{flex:1 0 100%;order:-1}
+  .vth span{font-size:9.5px;letter-spacing:-.3px}
+  #lieChoix{left:auto;width:290px;bottom:12px;right:12px}
+}
+@media (pointer:coarse){ .vpas{width:42px;height:38px} .vcel{height:40px} }
+/* une seule vue ouverte sous le dessin : elle s'allonge (le dessin à gauche, les mots et les boutons à droite) */
+.vue.seule{grid-column:1 / -1;display:grid;grid-template-columns:minmax(0,188px) minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:8px;align-items:center}
+.vue.seule .vcorps{grid-row:1 / 3;grid-column:1}
+.vue.seule .vnom{grid-column:2;align-self:end;font-size:12.5px;text-align:center}
+.vue.seule .vpied{grid-column:2;align-self:start;flex-wrap:wrap;justify-content:center;gap:6px 16px}
+.vue.seule .vcap{flex-basis:100%;order:-1;font-size:15.5px;padding:2px 0 4px}
+.vue.seule .vpas{width:56px;height:40px}
+/* quand des vues sont ouvertes sur un grand écran : le tableau quadrillé prend plus de place */
+@container fen (min-width: 820px) and (min-height: 430px){
+  #play:has(#lie.ouvert){grid-template-columns:minmax(0,1.7fr) minmax(300px,.75fr);max-width:1320px}
+}
+/* tablette debout (ou fenêtre moyenne) : une colonne, mais plus large */
+@container fen (min-width: 600px) and (max-width: 819.9px) and (min-height: 430px){
+  #play{max-width:700px}
+  #ask{font-size:24px}
+}
+/* téléphone couché : le dessin à gauche, la question et les réponses à droite */
+@container fen (min-width: 560px) and (max-height: 429.9px){
+  #play{max-width:none;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);grid-template-rows:auto auto auto auto auto minmax(0,1fr);column-gap:14px;padding:0 12px 6px;overflow-y:auto}
+  #tete{grid-column:1;grid-row:1;height:46px} #tete > button{width:38px;height:38px}
+  #nav{grid-column:2;grid-row:1;padding:4px 0;align-self:center} #nav button{min-height:36px} #nav .fl{height:38px;width:38px} #nav .mid{min-height:38px} #nav .mid .mot{display:none}
+  #milieu{display:contents}
+  #cadre{grid-column:1;grid-row:2 / 7;align-self:start;flex-direction:row;align-items:stretch}
+  #cadre > #scene{flex:1;min-width:0;align-self:center}
+  #scene,#scene.petit{max-height:calc(100cqh - 66px)}
+  #lie{flex:none;width:clamp(200px,24cqw,240px);padding:6px;justify-content:center;border-left:1.5px dashed var(--trait2);gap:4px}
+  #lie.ouvert{border-top:0;margin-top:0;padding-top:6px}
+  #lie:not(.ouvert){width:auto;border-left:0} #lie:not(.ouvert) #lieDock{flex-direction:column} #lie:not(.ouvert) .dsep{display:none}
+  #lieVues{grid-template-columns:minmax(0,1fr)} #lieMot{font-size:12px;min-height:0}
+  .vrang{flex-wrap:wrap;justify-content:space-between} .vrang .vcorps{flex:1 0 100%;order:-1}
+  .vth span{font-size:9.5px;letter-spacing:-.3px} .dv{height:42px;min-width:46px}
+  #vif,#ask,#note,#bas{grid-column:2}
+  #vif{grid-row:2;text-align:left} #ask{grid-row:3;font-size:20px} #note{grid-row:4;margin-top:8px;font-size:17px;padding:8px 10px} #bas{grid-row:5;padding-top:10px}
+  #ans button{min-height:48px;font-size:18px} #next{min-height:48px}
+  #regl{left:auto;right:8px;bottom:6px;width:min(400px,50%);max-height:90%;border-bottom:1.5px solid var(--trait2);border-radius:18px}
+}
+/* pendant un pari, sur téléphone : les vues se replient en une ligne (la question passe avant) */
+#lie.voile:not(.cote) #lieVues{display:none}
+/* une seule vue à la fois quand la place manque : dans la barre, les autres vues ouvertes attendent */
+.dv.att{border-color:var(--accent);border-style:solid;color:var(--accent)} .dv.att::after{content:"";position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.dv{position:relative} .dv.nepeut{opacity:.45}
+/* une vue qui ne sait pas dessiner ce nombre : elle propose une autre vue */
+.vautre{align-self:center;display:inline-flex;align-items:center;gap:6px;min-height:36px;margin:2px 0 4px;padding:0 12px 0 8px;border-radius:10px;border:1.5px solid var(--accent);background:var(--accentdoux);color:var(--accent);font-size:13.5px;font-weight:600}
+.vautre .ic{width:18px;height:18px}
+.vue.rien .vpied,.vue.rien .vcorps{display:none} .vue.rien{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 10px} .vrien{margin:0;font-size:14px;color:var(--doux);text-align:center}
+/* tout juste la place : la réponse déjà donnée (et juste) s'efface, l'explication la remplace */
+/* page trop pleine après une bonne réponse : on garde ta réponse, en petit (une pastille), le reste s'efface */
+#ans.court.vu:not(:has(.pasbon)){display:flex;justify-content:center}
+#ans.court.vu:not(:has(.pasbon)) button:not(.bon){display:none}
+#ans.court.vu:not(:has(.pasbon)) button.bon{min-height:32px;padding:2px 16px;font-size:16px;border-radius:999px;box-shadow:none;flex:0 1 auto}
+#ans.court.vu:not(:has(.pasbon)) button.bon .fr{font-size:1em}
+/* ───────── fenêtres adaptatives : la vue glisse, grandit, s'ouvre en grand ───────── */
+.vroul{min-width:0} .vcorps{--vh:104px} #cadre.serre .vcorps{--vh:70px}
+.vcorps.roule{position:relative}
+.vroul.glisse{overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-x;cursor:grab}
+.vroul.glisse::-webkit-scrollbar{display:none} .vroul.glisse.tire{cursor:grabbing}
+.vcorps .vroul.glisse svg.long{width:auto;height:var(--vh);max-height:none;max-width:none;margin:0;touch-action:pan-x}
+.vcorps .vroul.glisse.tient{overflow:hidden;cursor:auto} .vcorps .vroul.glisse.tient svg.long{width:100%;height:auto}
+.vroul.glisse.v{overflow-x:hidden;overflow-y:auto;max-height:var(--vh);touch-action:pan-y}
+.vcorps .vroul.glisse.v svg.long{width:100%;height:auto;touch-action:pan-y}
+.vroul.glisse.pg{-webkit-mask-image:linear-gradient(90deg,transparent,#000 26px);mask-image:linear-gradient(90deg,transparent,#000 26px)}
+.vroul.glisse.pd{-webkit-mask-image:linear-gradient(270deg,transparent,#000 26px);mask-image:linear-gradient(270deg,transparent,#000 26px)}
+.vroul.glisse.pg.pd{-webkit-mask-image:linear-gradient(90deg,transparent,#000 26px,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(90deg,transparent,#000 26px,#000 calc(100% - 26px),transparent)}
+.vroul.glisse.v.pg{-webkit-mask-image:linear-gradient(180deg,transparent,#000 20px);mask-image:linear-gradient(180deg,transparent,#000 20px)}
+.vroul.glisse.v.pd{-webkit-mask-image:linear-gradient(0deg,transparent,#000 20px);mask-image:linear-gradient(0deg,transparent,#000 20px)}
+.vroul.glisse.v.pg.pd{-webkit-mask-image:linear-gradient(180deg,transparent,#000 20px,#000 calc(100% - 20px),transparent);mask-image:linear-gradient(180deg,transparent,#000 20px,#000 calc(100% - 20px),transparent)}
+.vfl{position:absolute;top:50%;transform:translateY(-50%);width:26px;height:44px;border-radius:10px;border:1.5px solid var(--trait2);background:rgba(255,252,245,.95);color:var(--accent);display:grid;place-items:center;padding:0;box-shadow:var(--ombre);z-index:2}
+.vfl.g{left:0} .vfl.d{right:0} .vfl .ic{width:18px;height:18px} .vfl[hidden]{display:none}
+.vcorps.rv .vfl{left:50%;right:auto;top:auto;transform:translateX(-50%) rotate(90deg)} .vcorps.rv .vfl.g{top:-9px} .vcorps.rv .vfl.d{bottom:-9px}
+#cadre.serre .vfl{height:36px}
+/* le bouton « en grand », dans le coin de la carte */
+.vzoom{position:absolute;top:1px;right:1px;width:32px;height:32px;border-radius:10px;border:0;background:rgba(255,252,245,.8);color:var(--doux);display:grid;place-items:center;padding:0;z-index:3}
+.vzoom .ic{width:17px;height:17px} .vzoom[hidden]{display:none}
+@media (hover:hover){ .vzoom:hover{color:var(--accent);background:var(--accentdoux)} }
+/* il reste de la place sous le dessin : une vue par ligne, plus haute */
+#cadre.grand #lie:not(.cote) #lieVues{grid-template-columns:minmax(0,1fr)}
+#cadre.grand #lie:not(.cote) .vcorps{--vh:150px} #cadre.grand #lie:not(.cote) .vcorps svg{max-height:170px}
+#cadre.grand #lie:not(.cote) .vue.seule{display:flex}
+#cadre.grand #lie:not(.cote) .vue.seule .vpied{flex-wrap:nowrap;justify-content:initial;gap:4px} #cadre.grand #lie:not(.cote) .vue.seule .vcap{flex-basis:auto;order:0;font-size:15px;padding:0}
+#cadre.grand #lie:not(.cote) .vue.seule .vnom{text-align:left}
+#cadre.grand #lie.cote{width:clamp(260px,30cqw,340px)} #cadre.grand #lie.cote .vcorps{--vh:150px} #cadre.grand #lie.cote .vcorps svg{max-height:178px}
+/* la vue en grand */
+#vGrand{position:absolute;inset:0;z-index:9;display:grid;place-items:center;padding:10px;background:rgba(60,45,30,.4)}
+.gcarte{width:min(100%,720px);max-height:100%;overflow:auto;background:var(--fond);border:1.5px solid var(--trait2);border-radius:18px;box-shadow:var(--ombrehaut);padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px}
+.gtete{display:flex;align-items:center;gap:8px;font-size:17px} .gtete b{flex:1;font-weight:600} .gtete > .ic{color:var(--doux)}
+.gx{display:inline-flex;align-items:center;gap:4px;min-height:42px;padding:0 12px 0 8px;border-radius:12px;border:1.5px solid var(--trait2);background:var(--carte);font-size:15px;font-weight:600;color:var(--encre)}
+.gx .ic{width:18px;height:18px}
+.vcorps.gcorps{flex:none;--vh:min(42vh,240px);background-color:var(--carte);background-image:linear-gradient(var(--grille) 1px,transparent 1px),linear-gradient(90deg,var(--grille) 1px,transparent 1px);background-size:20px 20px;border:1.5px solid var(--trait);border-radius:14px;padding:10px 8px}
+.vcorps.gcorps svg{max-height:min(46vh,300px)}
+.vcorps.gcorps .vroul.glisse.v{max-height:min(46vh,300px)}
+#vGrand .vpied{min-height:50px;gap:10px} #vGrand .vcap{font-size:17px} #vGrand .vpas{width:62px;height:46px}
+@container fen (max-height: 429.9px){ .vcorps.gcorps{--vh:min(50vh,170px)} .vcorps.gcorps svg{max-height:min(52vh,180px)} #vGrand{padding:4px} .gcarte{padding:6px 10px 8px;gap:4px} }
+/* une seule vue : le bouton « en grand » se range à côté du nom ; sur un écran serré, la légende lui laisse la place */
+.vue.seule .vnom{min-height:26px;display:flex;align-items:center;justify-content:flex-start;padding:0 32px 0 2px;text-align:left}
+.vue.seule .vzoom{width:30px;height:28px}
+#cadre.serre .vue.seule .vcap{padding:0 28px 2px 0;text-align:left;font-size:13.5px} #cadre.serre .vue.seule .vpas{width:46px;height:32px} #cadre.serre .vue.seule .vpied{gap:4px 8px;justify-content:flex-start}
+#cadre.serre #lieMot{min-height:0;font-size:12.5px} #cadre.serre .vretour{min-height:28px}
+#cadre.grand #lie:not(.cote) .vue.seule .vnom{padding-right:34px}
+#cadre.serre .vue:not(.seule):not(.bande) .vcorps{margin-right:26px} #cadre.serre .vue:not(.seule) .vzoom{width:28px;height:30px;background:transparent}
+
+/* le tableau ouvert sous le dessin montre déjà les mêmes chiffres : l'explication ne les redit pas */
+#note.double .lect{display:none}
+
+/* page trop pleine après une réponse fausse : les réponses restent toutes là (la tienne et la bonne), mais en plus fin */
+#ans.court.vu:has(.pasbon) button{min-height:42px;padding:3px 8px}
+#ans.court.vu:has(.pasbon) button .fr{font-size:1em}

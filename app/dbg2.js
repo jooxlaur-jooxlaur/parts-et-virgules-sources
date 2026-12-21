@@ -1,0 +1,10 @@
+const { chromium } = require('playwright');
+(async () => { const b = await chromium.launch(); const c = await b.newContext({viewport:{width:414, height:720}, hasTouch:true, isMobile:true}); const p = await c.newPage(); p.on('pageerror', e => console.log('ERR', e));
+  await p.goto('file:///home/user/jeu-fractions/parts-et-virgules.html?test'); await p.waitForTimeout(300);
+  await p.evaluate(() => { __P.scene(4, 1); __P.fenOutil('tableau', 'ici'); __P.range(); ['pointerdown', 'pointerup', 'pointercancel', 'click'].forEach(t => addEventListener(t, e => console.log(t, e.target.className || e.target.tagName, Math.round(e.clientY)), true)); }); await p.waitForTimeout(400);
+  p.on('console', m => console.log('  ·', m.text()));
+  const st = () => p.evaluate(() => __P.FE.etat + ' h=' + document.getElementById('feuille').offsetHeight);
+  const cdp = await c.newCDPSession(p), tire = async (dy) => { const r = await p.evaluate(() => { const r = document.querySelector('.fpoig').getBoundingClientRect(); return {x:r.left + r.width/2, y:r.top + r.height/2}; });
+      await cdp.send('Input.dispatchTouchEvent', {type:'touchStart', touchPoints:[{x:r.x, y:r.y}]}); for(let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', {type:'touchMove', touchPoints:[{x:r.x, y:r.y + dy*i/8}]}); await cdp.send('Input.dispatchTouchEvent', {type:'touchEnd', touchPoints:[]}); await p.waitForTimeout(250); };
+  await tire(-200); console.log(await st()); await p.waitForTimeout(1500); await p.locator('.fpoig').tap(); await p.waitForTimeout(200); console.log('après tap', await st());
+  await b.close(); })();

@@ -1,0 +1,29 @@
+/* ───────── les ponts : « Refais-le ici » et « Coup d'œil » ───────── */
+.ptag{font-family:var(--corps);font-size:13px;font-weight:600;fill:var(--doux);text-anchor:start;letter-spacing:.3px} .ptag.toi{fill:var(--accent)}
+.psep{stroke:var(--trait2,#BDB5A3);stroke-width:1.5;stroke-dasharray:5 5}
+.prang{fill:var(--doux)} .pattend{opacity:.35}
+.plisse{fill:var(--pris);pointer-events:none}
+.pnum{fill:var(--doux);stroke-width:3px;pointer-events:none} .pnum.on{fill:var(--encre)}
+.pc{fill:var(--carte);stroke:#BDB5A3;stroke-width:.7} .pc.pris{fill:var(--pris);stroke:#D9793A} .pcadre{fill:none;stroke:var(--encre);stroke-width:2.5;stroke-linejoin:round;pointer-events:none}
+.pcar .pc{cursor:pointer}
+.pecrit{fill:var(--encre)} .pbarre{stroke:var(--encre);stroke-width:3;stroke-linecap:round}
+.pl-axe{stroke:var(--encre);stroke-width:3;stroke-linecap:round} .pl-pris{stroke:var(--pris);stroke-width:9;stroke-linecap:round}
+.pl-trait{stroke:var(--encre);stroke-width:2;stroke-linecap:round} .pl-trait.gros{stroke-width:3.5}
+.pl-curseur{fill:var(--haut);stroke:var(--carte);stroke-width:2.5} .pl-curseur.actif{stroke-width:3.5;filter:drop-shadow(0 2px 3px rgba(0,0,0,.25));cursor:grab} .pligne.fige .pl-curseur{filter:none;cursor:default}
+.ptete{fill:var(--doux);font-weight:600;stroke-width:3px} .ptete.fh{fill:var(--haut)} .ptete.fc{fill:var(--cent)}
+.pbt rect{fill:var(--carte);stroke:var(--trait2,#BDB5A3);stroke-width:1.5} .pbt text{fill:var(--accent);stroke:none} .pbt,.pcel{cursor:pointer}
+.pcel rect{fill:#fff;stroke:var(--encre);stroke-width:2.5} .pcel text{stroke:none}
+.ptab.fige .pbt{display:none} .ptab.fige .pcel{cursor:default}
+.ocarte{fill:rgba(255,252,245,.92);stroke:var(--trait);stroke-width:1.5}
+.overd{stroke-width:6px} .overd.ok{fill:var(--ok)} .overd.ko{fill:var(--doux)}
+#ask .pfin{color:var(--ok);font-weight:700}
+
+.colle{white-space:nowrap}
+
+/* les 4 chapitres ajoutés : la hausse d'un prix, en violet */
+.barre .part.pris.ajout .corps{fill:var(--cent)} .etiq.fc{fill:var(--cent)}
+.chaine .axe{stroke:var(--pris);stroke-width:3;stroke-linecap:round}
+.pacc{fill:none;stroke:var(--doux);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round} .etiq.pdans{stroke-width:0;fill:var(--encre)}
+
+/* le trait qui descend de la tablette jusqu au point de la droite : les deux s arretent au meme endroit */
+.pmeme line{stroke:var(--haut);stroke-width:2.5;stroke-dasharray:6 5;stroke-linecap:round} .pmeme text{fill:var(--haut)}

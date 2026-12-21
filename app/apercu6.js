@@ -1,0 +1,17 @@
+const { chromium } = require('playwright');
+const U = 'file:///home/user/jeu-fractions/parts-et-virgules.html?test';
+(async () => { const b = await chromium.launch(); const D = 'ap6';
+  const vue = async (nom, vp, touch, f, url) => { const c = await b.newContext({viewport:vp, hasTouch:touch, deviceScaleFactor:2}); const p = await c.newPage(); p.on('pageerror', e => console.log('ERR', nom, e.message));
+    await p.goto(url || U); await p.waitForTimeout(800); const att = ms => p.waitForTimeout(ms), sh = async s => { await att(500); await p.screenshot({path:`${D}/${nom}${s ? '-' + s : ''}.png`}); };
+    const touche = async sel => { const r = await p.evaluate(sel => { const e = document.querySelector(sel); if(!e) return null; const q = e.getBoundingClientRect(); return {x:q.left + q.width/2, y:q.top + q.height/2}; }, sel); if(!r){ console.log('absent', nom, sel); return; } if(touch) await p.touchscreen.tap(r.x, r.y); else await p.mouse.click(r.x, r.y); };
+    await f(p, sh, touche, att); await c.close(); };
+  const T = {width:414, height:720}, PC = {width:1280, height:800}, ch = (p, id) => p.evaluate(id => __P.CH.findIndex(c => c.id === id), id);
+  await vue('a1-intro', T, true, async (p, sh) => { await sh(); }, U + '&intro');
+  await vue('a2-page', T, true, async (p, sh, touche, att) => { await p.evaluate(() => { __P.scene(1, 1); }); await att(500); await touche('#tete .aideB'); await att(300); await touche('#regler'); await sh(); });
+  await vue('a3-outil', T, true, async (p, sh, touche, att) => { await p.evaluate(() => { __P.scene(4, 1); __P.fenOutil('carre', 'ici'); __P.range(); }); await att(600); await touche('.frang .aideB'); await att(300); await touche('.fen .ovisu'); await sh(); });
+  await vue('a4-tour', T, true, async (p, sh, touche, att) => { await p.evaluate(() => { __P.scene(1, 1); }); await att(500); await touche('#tete .aideB'); await att(300); await p.evaluate(() => __P.aide.tour()); await att(300); for(let k = 0; k < 6; k++){ await touche('#aideSuiv'); await att(250); } await sh(); });
+  await vue('a5-pc', PC, false, async (p, sh, touche, att) => { await p.evaluate(() => { __P.scene(4, 1); __P.fenOutil('parts', 'ici'); __P.fenOutil('droite', 'ici'); __P.range(); }); await att(700); await touche('#tete .aideB'); await att(300); await p.mouse.click(1050, 300); await sh(); });
+  for(const [id, i, n] of [['mixte', 2, 'b1'], ['evolution', 3, 'b2'], ['fracneg', 1, 'b3'], ['cache', 2, 'b4']]) await vue(n + '-' + id, T, true, async (p, sh, touche, att) => { const ci = await ch(p, id); await p.evaluate(([ci, i]) => { __P.scene(ci, i); }, [ci, i]); await att(900); await sh(); });
+  await vue('b5-vie', T, true, async (p, sh, touche, att) => { const ci = await ch(p, 'vie'); await p.evaluate(ci => { window.__vie = V => V.slice(60, 68); __P.jouer(ci, 0); }, ci); await att(500); await touche('#next'); await att(600); await sh(); });
+  await vue('b6-lect', T, true, async (p, sh, touche, att) => { await touche('#lectB'); await att(200); await p.evaluate(() => { __P.scene(18, 5); }); await att(700); await sh(); });
+  await b.close(); })();
