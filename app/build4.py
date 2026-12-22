@@ -4,6 +4,7 @@ import sys, os
 ICI = os.path.dirname(os.path.abspath(__file__))
 SRC = '/home/user/jeu-fractions/sauvegardes/parts-et-virgules-21-chapitres-18-outils.html'
 DST = '/home/user/jeu-fractions/parts-et-virgules.html'
+DST = os.environ.get('PV_DST', DST)
 t = open(SRC, encoding='utf-8').read()
 n = 0
 def rep(old, new):
@@ -402,6 +403,8 @@ rep(r"""if(!$('note').textContent){ if(d > 6 && $('play').classList.contains('fi
 rep(r"""if(hTexte() >= h1){ if(!p0) sv.classList.remove('petit'); P.classList.remove('fil'); serre0(); } } suiteBas(); };""",
     r"""if(hTexte() >= h1){ if(!p0) sv.classList.remove('petit'); P.classList.remove('fil'); cede = true; serre0(); } } suiteBas(); };""")
 rep(r"""P.classList.remove('fil'); trop = false; serre0();""", r"""P.classList.remove('fil'); trop = false; cede = false; serre0();""")
+
+exec(lis('sect14.py'))
 
 open(DST, 'w', encoding='utf-8').write(t)
 print(n, 'remplacements,', len(t.encode('utf-8')), 'octets')

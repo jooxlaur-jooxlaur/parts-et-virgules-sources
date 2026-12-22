@@ -1,0 +1,9 @@
+/* 15. aides du moteur */
+.sg{display:inline-block;margin:0 .25em;font-weight:700}
+.trou{display:inline-block;min-width:1.3em;margin:0 .25em;border:2px dashed var(--trait2);border-radius:8px;text-align:center;color:var(--doux)}
+.saut{fill:none;stroke:var(--encre);stroke-width:2} .saut.ok{stroke:var(--ok);fill:var(--okfond);stroke-width:2.5}
+#outils.deux{display:grid;grid-template-columns:1fr 1fr;gap:8px} #outils.deux .compteur{gap:6px} #outils.deux .compteur .rond{width:48px;height:48px;font-size:26px} #outils.deux .compteur .cval{min-width:64px} #outils.deux .compteur .pareil output{color:var(--ok)}
+#vif.gros .sg{font-size:1.5em;margin:0 .1em 0 0;vertical-align:.25em} #vif.gros .trou{font-size:1.2em;margin:0 .5em 0 0;vertical-align:.3em}
+#ans button .gsg{font-size:1.5em;line-height:1}
+.badge{fill:var(--carte);stroke:var(--encre);stroke-width:2}
+#ans button.second{min-height:48px}

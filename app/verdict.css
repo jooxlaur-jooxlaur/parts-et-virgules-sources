@@ -1,0 +1,22 @@
+
+/* ───────── le verdict : on sait toujours si on a eu bon (mot + signe + couleur) ───────── */
+#note.neutre{background:var(--carte);border-color:var(--trait2)}
+#note.ko{background:var(--infofond);border-color:var(--infobord)}
+.verd{display:flex;align-items:center;gap:8px;font-weight:700;margin-bottom:3px}
+.verd .vico{display:inline-grid;place-items:center;flex:none;width:1.45em;height:1.45em;border-radius:50%;color:#fff;font-size:.86em;line-height:1}
+.verd.ok{color:var(--ok)} .verd.ok .vico{background:var(--ok)}
+.verd.ko{color:#7A4E00} .verd.ko .vico{background:#9A6400}
+#note.vieux{opacity:.5}
+/* ma réponse reste à l'écran, avec son étiquette ; la bonne aussi */
+#ans.vu button.pasbon::before,#ans.vu.faux button.bon::before,#ans.vu:not(.faux) button.bon::before{display:block;font-size:12px;font-weight:700;letter-spacing:.02em;line-height:1.15;margin-bottom:1px}
+#ans.vu button.pasbon::before{content:"✗ ta réponse";color:#7A4E00}
+#ans.vu.faux button.bon::before{content:"✓ la bonne";color:var(--ok)}
+#ans.vu:not(.faux) button.bon::before{content:"✓ ta réponse";color:var(--ok)}
+#ans button.pasbon{border-color:#9A6400;color:var(--encre);background:var(--infofond)}
+#ans.long.vu button.pasbon{display:block}
+#ans.court.vu:not(:has(.pasbon)) button.bon::before{display:inline;margin:0 .4em 0 0;content:"✓"}
+/* le petit signe qui dit « juste » après un geste réussi */
+#flash{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:6;padding:6px 16px;border-radius:999px;background:var(--ok);color:#fff;font-weight:700;font-size:18px;box-shadow:0 4px 14px rgba(0,0,0,.18);pointer-events:none;animation:flashin .18s ease-out}
+@keyframes flashin{from{opacity:0;transform:translate(-50%,-6px)}to{opacity:1;transform:translate(-50%,0)}}
+@media (prefers-reduced-motion:reduce){#flash{animation:none}}
+#ans button.second{background:var(--carte);color:var(--accent);border:1.5px solid var(--accent);box-shadow:none}
