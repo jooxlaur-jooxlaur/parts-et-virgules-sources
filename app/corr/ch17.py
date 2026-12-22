@@ -9,7 +9,7 @@ bloc("PLUS.push({id:'diviser'", "VIE.push({ico:'🥤', q:'Une bouteille de 1 L. 
 """)
 # ───────── le pont et le Coup d'œil (A17-29 à A17-37) ─────────
 bloc("  diviser:[pont([\n", "  proportion:[pont([\n", r"""  diviser:[pont([
-    {tag:'Le calcul', ex:V(E(['4 ÷', [2, 3]], 12, 3), Bv(0, 3), Bv(0, 3), Bv(0, 3), Bv(0, 3)), cible:{type:'droite', libre:true, U:4, labs:['0', '1', '2', '3', '4']}, sol:{n:3, k:12}, exact:true, nom:' ',
+    {tag:'Le calcul', ex:V(E(['4 ÷', [2, 3]], 12, 3), Bv(3, 3), Bv(3, 3), Bv(3, 3), Bv(3, 3)), cible:{type:'droite', libre:true, U:4, labs:['0', '1', '2', '3', '4']}, sol:{n:3, k:12}, exact:true, nom:' ',
       exactMot:'Tu es bien à 4. Mais on veut des tiers : 3 pas entre 0 et 1.', dis:'Combien de fois 2 tiers dans 4 ? Coupe la droite en tiers, avec +. Puis glisse le point orange jusqu’à 4.',
       get aide1(){ return c17_aide(3, 12, 'Des tiers', '4'); }, get aide2(){ return c17_aide(3, 12, 'Des tiers', '4'); },
       phrases:[{q:'De 0 à 4, tu as fait', opts:['12 pas d’un tiers', '4 pas d’un tiers', '7 pas d’un tiers'], non:{1:'4, ce sont les unités. 3 tiers par unité : 3, 6, 9, 12.', 2:'On n’ajoute pas 4 et 3. 3 tiers par unité : 3, 6, 9, 12.'}},

@@ -119,7 +119,7 @@ function c12_billet(x, y, v){ const g = s('g', {class:'c12billet', transform:`tr
     return {g, sp, num(){}}; }; }
 { const avant = oeilPourquoi; oeilPourquoi = p => p.d && p.d.c12 ? (p.pareil ? 'C’était pareil. ' : 'Ce n’était pas pareil. ') + p.d.c12 : avant(p); }
 /* le pont : deux mots plus clairs sous le compteur (« nombre de parts » au lieu de « 1 parts », « morceaux » au lieu de « pas entre 0 et 1 ») */
-const c12_pont = T => { const f0 = pont(T), f = async S => { c12_css(); const c0 = S.compteur, n0 = S.note; S.compteur = o => c0.call(S, Object.assign({}, o, {mot:o.mot === 'parts' ? 'nombre de parts' : /^pas entre/.test(o.mot || '') ? 'morceaux égaux' : o.mot}));
+const c12_pont = T => { const f0 = pont(T), f = async S => { c12_css(); const c0 = S.compteur, n0 = S.note; S.compteur = o => c0.call(S, Object.assign({}, o, {mot:o.mot === 'parts' ? 'nombre de parts' : /^pas entre/.test(o.mot || '') ? 'nombre de morceaux' : o.mot}));
     try { return await f0(S); } finally { S.compteur = c0; S.note = n0; } }; return Object.assign(f, {id:'pont', pont:T}); };
 /* le Coup d'œil : à la fin, toutes les paires ratées sont nommées (le moteur en dessine 3) */
 const c12_oeil = o => { const f0 = oeil(o), f = async S => { c12_css(); const n0 = S.note, rate = []; const N = new Map(o.paires.map(p => ['Regarde. ' + oeilPourquoi(p), p.nom]));

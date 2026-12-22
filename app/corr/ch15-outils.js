@@ -48,14 +48,14 @@ function c15_duo(S, f1, f2, o){ o = o || {}; c15_seul(S); const sv = S.svg, X = 
   const D = {R, meme, n1:() => R[0].n, n2:() => R[1].n, H,
     set(n1, n2){ [n1, n2].forEach((n, i) => { R[i].juste = n % R[i].b === 0; R[i].n = n; }); maj(); return D; }, mode(m){ R.forEach(q => { q.mode = m; }); maj(); return D; },
     montre(i){ R[i].cache = false; dessine(R[i]); return D; }, cache(){ R.forEach(q => { q.cache = true; }); maj(); },
-    numerote(i){ const q = R[i]; if(sans || !q.juste) return; q.num.textContent = ''; q.F.parts.forEach((p, j) => { if(p.classList.contains('pris') && p.w > 9) q.num.append(tx(p.cx, p.cy + 6, j + 1, 'numero', Math.min(18, p.w*(j > 8 ? .56 : .68)))); }); },
+    numerote(i){ const q = R[i]; if(sans || !q.juste) return; q.num.textContent = ''; q.F.parts.forEach((p, j) => { if(p.classList.contains('pris') && p.w > 11.5) q.num.append(tx(p.cx, p.cy + 6, j + 1, 'numero', Math.min(18, p.w*(j > 8 ? .56 : .68)))); }); },
     voir(){ sans = false; R.forEach(q => { q.mode = ''; }); maj(); },
     /* la 3e tablette, vide : les morceaux des deux autres viennent s'y ranger */
     total(){ const n = R[0].n; R.forEach(q => { q.liste.textContent = ''; q.mode = ''; q.num.textContent = ''; }); cadre(S, 0, 262); T = c15_barre(S, {x:X, y:YT, w:W, h:H}, '.'.repeat(n)); T.pos = 0; T.nom = s('g'); sv.append(tx(X, YT - 11, 'En tout', 'etiq g', 16), T.nom); T.nom.append(tx(XN - 27, YT + 30, '=', 'etiq', 20), fsvg(XN, YT + 20, '?', n, 21)); return T; },
     async verse(i){ const q = R[i], L = q.F.parts.filter(p => p.classList.contains('pris') && !p.classList.contains('c15parti')); q.num.textContent = '';
       for(const p of L){ const but = T.parts[T.pos++], v = s('g', {class:'c15vol'}, s('rect', {x:p.x0 + 1.5, y:q.y, width:Math.max(1, p.w - 3), height:H, rx:Math.min(7, p.w/3), style:`fill:var(--${i ? 'cent' : 'pris'})`})); v.style.pointerEvents = 'none'; sv.append(v); p.classList.add('c15parti'); await S.wait(30); bouge(v, but.x0 - p.x0, YT - q.y); await S.wait(360); v.remove(); but.classList.remove('c15vide'); prendre(but, true); but.classList.toggle('c15vi', !!i); }
       q.F.parts.forEach(p => { p.classList.add('pris', 'c15parti'); }); },
-    nomme(A){ T.nom.textContent = ''; T.nom.append(tx(XN - 27, YT + 30, '=', 'etiq', 20), fsvg(XN, YT + 20, A, R[0].n, 21)); T.parts.forEach((p, j) => { if(p.classList.contains('pris') && p.w > 9) sv.append(tx(p.cx, p.cy + 6, j + 1, 'numero', Math.min(18, p.w*(j > 8 ? .56 : .68)))); }); },
+    nomme(A){ T.nom.textContent = ''; T.nom.append(tx(XN - 27, YT + 30, '=', 'etiq', 20), fsvg(XN, YT + 20, A, R[0].n, 21)); T.parts.forEach((p, j) => { if(p.classList.contains('pris') && p.w > 11.5) sv.append(tx(p.cx, p.cy + 6, j + 1, 'numero', Math.min(18, p.w*(j > 8 ? .56 : .68)))); }); },
     /* il touche une tablette : tous ses morceaux descendent, un par un */
     tape(i){ sv.classList.add('touche'); return new Promise(res => { let fait = false; R[i].F.g.addEventListener('click', async () => { if(fait) return; fait = true; sv.classList.remove('touche'); try { await D.verse(i); } catch(e){ return; } res(); }); }); },
     /* enlever : chaque toucher sur la tablette orange fait partir une part */
@@ -99,13 +99,13 @@ async function c15_tout(S, f1, f2, o){ const [a, b] = f1, [c, d] = f2, op = o.op
         q.num.append(tx(p.cx, g ? q.y + D.H + 26 : q.y - 13, plu(Math.abs(A1 - A2), 'part') + ' de plus', 'etiq', 16)); },
       oui:`${A1} ${PL(n)} contre ${A2} ${PL(n)}. Les mêmes parts : ${Math.max(A1, A2)}, c’est plus que ${Math.min(A1, A2)}.`}); return D; }
   if(op === '+'){ const t = A1 + A2, Q = {q:`${fr(A1, n)} + ${fr(A2, n)}, ça fait…`, opts:[fr(t, n), fr(t, 2*n), fr(a + c, b + d)], apres:() => { D.nomme(t); },
-      oui:`${A1} ${PL(n)} + ${A2} ${PL(n)} : ${t} ${PL(n)}.`, non:r => r === 'x1' ? `Les parts n’ont pas changé de taille : ce sont toujours des ${PL(n)}. Le bas reste ${n}. ${A1} + ${A2} = ${t} : ${frp(t, n, '.')}` : `Tu as ajouté les hauts et les bas du départ. Mais ce n’étaient pas les mêmes parts. Avec des ${PL(n)} : ${A1} + ${A2} = ${t}.`};
+      oui:`${plu(A1, PART[n])} + ${plu(A2, PART[n])} : ${plu(t, PART[n])}.`, non:r => r === 'x1' ? `Les parts n’ont pas changé de taille : ce sont toujours des ${PL(n)}. Le bas reste ${n}. ${A1} + ${A2} = ${t} : ${frp(t, n, '.')}` : `Tu as ajouté les hauts et les bas du départ. Mais ce n’étaient pas les mêmes parts. Avec des ${PL(n)} : ${A1} + ${A2} = ${t}.`};
     if(o.sans){ Q.apres = async () => { D.voir(); D.total(); await D.verse(0); await D.verse(1); D.nomme(t); }; await quest(S, Q); }
     else { D.total(); S.ask('Rassemble. Touche la tablette du haut : ses morceaux descendent.'); await D.tape(0); S.ask('Et maintenant, celle du bas.'); await D.tape(1); await quest(S, Q); }
     S.ask(chaine('+', t)); S.note((o.fin ? o.fin + ' ' : '') + `Vérifie : le total est plus gros que ${F1}, et plus gros que ${frp(c, d, '.')} C’est possible.`); await S.suite(); return D; }
   const t = A1 - A2; D.numerote(1); S.ask(`Enlève ${plu(A2, PART[n] || 'part')}. Touche la tablette orange : une part s’en va à chaque fois.`);
   await D.enleve(A2, k => S.ask(k < A2 ? `${k} de moins. Encore ${A2 - k}.` : 'Voilà.', true));
-  await quest(S, {q:`${fr(A1, n)} − ${frp(A2, n, '.')} Il reste…`, opts:trois(fr(t, n), fr(A1, n), a > c && b !== d ? fr(a - c, Math.abs(b - d)) : fr(t, 2*n), fr(t + 1, n)), apres:() => D.numerote(0), oui:`${A1} ${PL(n)} − ${A2} ${PL(n)} : il reste ${plu(t, PART[n])}.`,
+  await quest(S, {q:`${fr(A1, n)} − ${frp(A2, n, '.')} Il reste…`, opts:trois(fr(t, n), fr(A1, n), a > c && b !== d ? fr(a - c, Math.abs(b - d)) : fr(t, 2*n), fr(t + 1, n)), apres:() => D.numerote(0), oui:`${plu(A1, PART[n])} − ${plu(A2, PART[n])} : il reste ${plu(t, PART[n])}.`,
     non:r => r === 'x1' ? `${fr(A1, n)}, c’était avant d’enlever. ${A1} − ${A2} = ${t} : ${frp(t, n, '.')}` : `On n’enlève pas les bas : les parts gardent leur taille. Ce sont des ${PL(n)}. ${A1} − ${A2} = ${t} : ${frp(t, n, '.')}`});
   S.ask(chaine('−', t)); S.note((o.fin ? o.fin + ' ' : '') + `Vérifie : il reste moins que ${frp(a, b, '.')} C’est possible.`); await S.suite(); return D; }
 

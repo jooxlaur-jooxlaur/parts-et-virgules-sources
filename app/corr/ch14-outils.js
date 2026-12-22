@@ -95,8 +95,8 @@ function c14_grille(S, o){ const sv = S.svg, plus = o.s !== '−', nu = o.res !=
       if(k[0] === 'c') return v === '' ? `Il manque la petite case, en haut des ${nom(i)}. 10 ${nom(i + 1)} font 1 ${un(i)} : retiens 1.` : `Dans la petite case, on écrit seulement le 1 qu’on retient.`;
       if(v === '') return `La case des ${nom(i)} est vide.`; const w = +v, t = T[i], b = B[i];
       if(plus){ const r = ret[i]; if(t + b + r > 9 && w === 1 && bon[i] !== 1) return `Le 1, c’est la rangée pleine : elle part à gauche. Ici, écris les ${nom(i)} qui restent.`; if(r && w === (t + b) % 10) return `${nomCol(i)} : ${t} + ${b}, oui. Mais tu as oublié le 1 retenu.`; if(!r && w === (t + b + 1) % 10 && T[i + 1] !== undefined) return `${nomCol(i)} : tu as écrit ${v}, c’est 1 de trop. Ici, rien n’est retenu. Recompte ${t} + ${b}.`; return `${nomCol(i)} : tu as écrit ${v}. Recompte ${t} + ${b}${r ? ', et encore le 1 retenu' : ''}.`; }
-      const h1 = haut(i), manque = K[i] || h1 >= b ? '' : `En haut ${h1}, et il faut enlever ${b} : pas assez. Casse 1 ${un(i - 1)}, avec le bouton.`;
-      if(manque) return `${nomCol(i)} : ` + (w === b - h1 ? `tu as fait ${b} − ${h1}. C’est à l’envers. ` : '') + manque;
+      const h1 = haut(i), manque = K[i] || h1 >= b ? '' : `${h1} en haut, c’est trop peu pour enlever ${b}. Casse 1 ${un(i - 1)}.`;
+      if(manque) return `${nomCol(i)} : ` + (w === b - h1 ? `${b} − ${h1}, c’est à l’envers. ` : '') + manque;
       if(h1 - b > 9) return `${nomCol(i)} : pas besoin de casser ici. ${h1 - 10} suffit pour enlever ${b}. Touche « Recoller ».`;
       if(h1 !== t && w === t - b) return `${nomCol(i)} : tu as cassé 1 ${un(i)}. En haut, il reste ${h1}, pas ${t}.`; if(w === t + b) return `${nomCol(i)} : ici, on enlève. ${h1} − ${b}.`; return `${nomCol(i)} : tu as écrit ${v}. Recompte ${h1} − ${b}.`; },
     guide(){ if(o.guide) return o.guide(V); const k = casseOubli() || faux1(), i = +k.slice(1);

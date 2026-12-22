@@ -20,16 +20,16 @@ const c16_li = (b, n) => Array.from({length:n}, (_, i) => b*(i + 1)).join(', ');
 /* une quantité trouvée : elle est donnée aux vues (droite, tablette…), seulement une fois que l'élève a répondu */
 const c16_pub = (S, a, b, u) => { S.svg.querySelectorAll('.c16pub').forEach(x => x.remove()); const g = s('g', {class:'pubq c16pub'}); g.__q = () => ({a, b, u}); S.svg.append(g); lie.sale(); };
 /* un pari : rien n'est jugé, c'est le geste qui répondra */
-async function c16_pari(S, q, list){ S.ask(q); $('ans').textContent = ''; $('ans').className = ''; S.bon = 'p0'; lie.pari = true; lie.sale();
-  const r = await new Promise(res => { list.forEach((x, i) => { const b = h('button', {html:nb(x)}); b.dataset.v = 'p' + i; b.onclick = () => res(i); $('ans').append(b); }); if([...$('ans').children].some(x => x.textContent.length >= 11)) $('ans').classList.add('long'); lie.serre && lie.serre(); });
+async function c16_pari(S, q, list, ordre){ S.ask(q); $('ans').textContent = ''; $('ans').className = ''; S.bon = 'p0'; lie.pari = true; lie.sale();
+  const r = await new Promise(res => { (ordre || list.map((_, i) => i)).forEach(i => { const b = h('button', {html:nb(list[i])}); b.dataset.v = 'p' + i; b.onclick = () => res(i); $('ans').append(b); }); if([...$('ans').children].some(x => x.textContent.length >= 11)) $('ans').classList.add('long'); lie.serre && lie.serre(); });
   S.bon = undefined; lie.pari = false; lie.sale(); $('ans').textContent = ''; $('ans').className = ''; return r; }
 
 /* LA TABLETTE : b colonnes, d rangées. or(q) : cette colonne est à moi (orange clair). pris : les rangées que je prends (orange foncé).
-   demi : seules mes colonnes sont coupées en rangées. parti : le reste a été mangé. num : 'x' numérote les cases foncées, 'tout' toutes les cases.
+   demi : seules mes colonnes (ou celles de coupes) sont coupées en rangées. parti : le reste a été mangé. num : 'x' numérote les cases foncées, 'tout' toutes les cases.
    cumul : ce qu'on dit en comptant rangée par rangée (4, 8, 12). cad : le bloc entouré [rangées, colonnes]. haut, gauche : une fraction [a, b], ou un texte. */
 function c16_tab(S, o){ const T = Object.assign({x:52, y:58, w:240, h:168, b:1, a:0, d:1, num:'', cumul:null, cad:null, haut:null, gauche:null, clic:null, touche:null}, o), g = s('g'); T.pris = new Set(o.pris || []); if(!T.or) T.or = q => q < T.a; (o.dans || S.svg).append(g); T.g = g;
   T.maj = () => { g.textContent = ''; const cw = T.w/T.b, rh = T.h/T.d; let nx = 0;
-    for(let r = 0; r < T.d; r++) for(let q = 0; q < T.b; q++){ const A = T.or(q), seul = T.demi && !A; if(seul && r) continue; const X = A && (T.pris.has(r) || T.prisC && T.prisC(r, q)), hh = seul ? T.h : rh, x = T.x + q*cw, y = T.y + r*rh, cl = T.clic && T.clic(r, q);
+    for(let r = 0; r < T.d; r++) for(let q = 0; q < T.b; q++){ const A = T.or(q), seul = T.demi && !(T.coupes ? T.coupes.has(q) : A); if(seul && r) continue; const X = A && (T.pris.has(r) || T.prisC && T.prisC(r, q)), hh = seul ? T.h : rh, x = T.x + q*cw, y = T.y + r*rh, cl = T.clic && T.clic(r, q);
       const c = s('rect', {x, y, width:cw, height:hh, rx:T.blanc ? 0 : 4, class:'c16c' + (T.blanc ? ' blanc' : '') + (X ? ' x' : A ? ' a' : T.parti ? ' parti' : '') + (cl ? ' part' : '')}); if(T.touche || T.clic) c.addEventListener('click', () => T.touche && T.touche(r, q)); g.append(c);
       const z = Math.min(20, cw*.5, hh*.62); if(T.num === 'tout' || T.num === 'x' && X){ nx++; g.append(tx(x + cw/2, y + hh/2 + z*.36, nx, 'etiq ' + (X || !A && !T.parti && !T.blanc ? 'c16n' : 'c16k'), z)); } }
     if(T.blanc) g.append(s('rect', {x:T.x, y:T.y, width:T.w, height:T.h, rx:2, class:'c16bord'}));
@@ -42,12 +42,12 @@ function c16_tab(S, o){ const T = Object.assign({x:52, y:58, w:240, h:168, b:1, 
 function c16_tape(S, T, peut, fait, n){ S.svg.classList.add('touche'); return new Promise(res => { let k = 0; T.clic = peut; T.touche = (r, q) => { if(!peut(r, q)) return; k++; fait(r, q, k);
   if(k >= (n || 1)){ T.clic = T.touche = null; S.svg.classList.remove('touche'); T.maj(); res(); } else T.maj(); }; T.maj(); }); }
 /* un geste réglé par un compteur, puis validé */
-async function c16_regle(S, o){ let k = o.val || o.min; const cp = S.compteur({min:o.min, max:o.max, val:k, mot:o.mot, on:v => { k = v; o.on(v); }});
+async function c16_regle(S, o){ $('outils').hidden = false; let k = o.val || o.min; const cp = S.compteur({min:o.min, max:o.max, val:k, mot:o.mot, on:v => { k = v; o.on(v); }});
   const A = {k:() => k, ok:() => k === o.bon, gagne(){ cp.set(o.bon); }, rate(){ cp.set(o.faux); }, hasard(){ cp.set(o.min + Math.floor(Math.random()*(o.max - o.min + 1))); }, fige(){ cp.bloque(true); }}; S.at = A;
   await essaie(S, A, {but:o.but, nomme:() => o.nomme(k), indice:o.indice, montre:o.montre}); S.at = null; c16_net(); }
 
 /* une part d'une part : il coupe en rangées, il touche les rangées qu'il prend. but = [combien prendre, en combien couper] */
-function c16_colorie(S, [a, b], but, o){ o = o || {}; let libre = true; const T = c16_tab(S, {a, b, haut:[a, b]}); S.svg.classList.add('touche');
+function c16_colorie(S, [a, b], but, o){ o = o || {}; let libre = true; $('outils').hidden = false; const T = c16_tab(S, {a, b, haut:[a, b]}); S.svg.classList.add('touche');
   const maj = () => { T.gauche = o.sans ? null : [T.pris.size, T.d]; T.clic = T.touche = null; if(libre){ T.clic = (r, q) => T.or(q); T.touche = r => { T.pris.has(r) ? T.pris.delete(r) : T.pris.add(r); maj(); }; } T.maj(); };
   const cp = S.compteur({min:1, max:6, val:1, mot:'rangées', on:v => { T.d = v; T.pris.clear(); maj(); }}), [C, D] = but;
   const A = {T, c:() => T.pris.size, d:() => T.d, pose(d, c){ cp.set(d); T.pris = new Set(Array.from({length:c}, (_, i) => i)); maj(); }, ok:() => T.d === D && T.pris.size === C, gagne(){ A.pose(D, C); }, rate(){ A.pose(D, C > 1 ? C - 1 : 2); }, hasard(){ const d = 1 + Math.floor(Math.random()*6); A.pose(d, Math.floor(Math.random()*(d + 1))); },

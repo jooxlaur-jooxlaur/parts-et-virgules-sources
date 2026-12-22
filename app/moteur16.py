@@ -142,7 +142,7 @@ rep(r"""    if(rates.length) S.note('À revoir : ' + rates.slice(0, 3).map(x => 
 rep(r"""h('div', {class:'cval'}, out, h('small', null, o.mot || 'parts')), plus));
       const maj = () => { out.textContent = val;""",
     r"""h('div', {class:'cval'}, out, h('small', null, o.mot || 'parts')), plus));
-      const motC = o.mot || 'parts', motS = motC.replace(/^(\S+?)(eaux|s)(?=\s|$)/, (m, a, f) => /^(pas|fois|tas)$/.test(m) ? m : f === 'eaux' ? a + 'eau' : a), petitC = out.parentNode.querySelector('small');
+      const motC = o.mot || 'parts', motS = (() => { const W = motC.split(' '); for(let i = 0; i < W.length; i++){ if(/^(par|dans|de|du|des|d’\S*|à|au|aux|sur|en|pour|qui|que)$/.test(W[i])) break; if(/^(pas|fois|tas|plus|moins|tous)$/.test(W[i])) continue; W[i] = W[i].replace(/eaux$/, 'eau').replace(/aux$/, 'al').replace(/s$/, ''); } return W.join(' '); })(), petitC = out.parentNode.querySelector('small');
       const maj = () => { out.textContent = val; petitC.textContent = val <= 1 ? motS : motC;""")
 # le défi lancé seul (tests, raccourcis) est bien un défi : les explications d'erreur s'y affichent
 rep(r"""montre('play'); boutonVoix(); return defi(S, CH[ci].defi, CH[ci].seuil)""",
