@@ -76,6 +76,8 @@ const c11_essaieListe = (S, A, a, b, but) => { const q = Math.floor(a/b); return
   nomme:() => A.n() > q ? `${A.n()*b}, c’est plus que ${a}. Reviens d’un cran.` : `Tu es à ${A.n()*b}. Encore ${b} : ${A.n()*b + b}. Ça ne dépasse pas ${a}.`,
   indice:`Avance de ${b} en ${b} : ${c11_table(b, q + 1)}. Arrête-toi juste avant de dépasser ${a}.`, montre:`${c11_table(b, q)}. Après, ${q*b + b} : trop.`}); };
 
+/* au défi : la flèche de l'élève reste, en gris, avec « toi » du côté opposé à la bonne place */
+const c11_toi = (S, xx, xb, y) => { const c = xb > xx && xx > 45 ? -1 : xb < xx && xx < 295 ? 1 : xx < 170 ? 1 : -1; S.svg.append(s('g', {transform:`translate(${xx},0)`}, s('path', {d:`M0,${y - 14} l-11,-18 l22,0Z`, class:'c11gris'}), s('circle', {cx:0, cy:y - 43, r:13, class:'c11gris'})), tx(xx + c*30, y - 37, 'toi', 'etiq doux', 17)); };
 /* la ligne des nombres. o = {max, n, but, barre, depart, ici (où écrire la fraction lue)}. Les fractions s'y plantent en petits drapeaux (drapeau), la zone entre deux nombres se colorie (zone). */
 function c11_ligne(S, o){ c11_seul(S); const X0 = 26, W = 288, U = o.max, haut = !!o.barre, y = haut ? 176 : 122, pv = v => X0 + W*v/U, sv = S.svg, gz = s('g'), g = s('g', {class:'ligne'}), gt = s('g'), gs = s('g'), gf = s('g'), gb = s('g'), gi = s('g'), gp = s('g'); let n = o.n, i = o.depart || 0, libre = true, but = o.but, clair = false;
   sv.append(gz, g, gb, gs, gp, gf, gi); g.append(s('line', {x1:X0 - 8, y1:y, x2:X0 + W + 8, y2:y, class:'axe'}), gt); cadre(S, 0, y + (o.sous ? 88 : 48));
@@ -92,8 +94,8 @@ function c11_ligne(S, o){ c11_seul(S); const X0 = 26, W = 288, U = o.max, haut =
     sous(L, z){ gs.textContent = ''; L.forEach(([a, b, t]) => gs.append(t !== undefined ? tx(pv(a/b), y + 62, t, 'etiq doux', z || 17) : fsvg(pv(a/b), y + 62, a, b, z || 17))); return A; },
     points(L){ gp.textContent = ''; L.forEach(([a, b]) => gp.append(s('circle', {cx:pv(a/b), cy:y, r:n > 16 ? 3.6 : 5.5, class:'c11pt'}))); return A; },
     ok:() => i === but, gagne(){ A.pose(but); }, rate(){ A.pose(but > 1 ? but - 1 : but + 1); }, hasard(){ A.pose(Math.floor(Math.random()*(U*n + 1))); }, fige(){ libre = false; lie.sale(); },
-    /* au défi : sa place reste, en gris, sous la ligne ; la flèche va à la bonne */
-    corrige(){ const xx = pv(i/n); gs.append(s('path', {d:`M${xx},${y + 15} l-9,16 l18,0Z`, class:'c11gris'}), tx(xx, y + 56, 'toi', 'etiq doux', 16)); A.gagne(); }};
+    /* au défi : sa place reste, en gris ; la flèche va à la bonne */
+    corrige(){ const xx = pv(i/n); A.gagne(); c11_toi(S, xx, pv(i/n), y); }};
   S.at = A; return A; }
 
 /* chercher une fraction entre f1 et f2 : il recoupe la ligne lui-même (compteur), puis il glisse la flèche. Toute bonne place est acceptée. sauf : une place déjà trouvée. */
@@ -104,7 +106,7 @@ function c11_cherche(S, f1, f2, base, o){ o = o || {}; const v1 = f1[0]/f1[1], v
   ['moins', 'plus'].forEach(id => $(id).addEventListener('click', ecrit)); const pose = (i, k) => { set0(k); ecrit(); L.pose(i); };
   const bon = () => { for(let k = 2; k <= 4; k++) for(let i = 1; i < base*k; i++) if(dedans(i, base*k)) return [i, k]; };
   const A = Object.assign({}, L, {base, ok:() => dedans(L.i(), L.n()), gagne(){ pose(...bon()); }, rate(){ pose(Math.round(v1*base*2), 2); }, hasard(){ const k = 1 + Math.floor(Math.random()*4); pose(Math.floor(Math.random()*(base*k + 1)), k); }, fige(){ L.fige(); c.bloque(true); },
-    corrige(){ const xx = L.pv(L.i()/L.n()); S.svg.append(s('path', {d:`M${xx},137 l-8,14 l16,0Z`, class:'c11gris'}), tx(xx, 164, 'toi', 'etiq doux', 14)); A.gagne(); },
+    corrige(){ const xx = L.pv(L.i()/L.n()); A.gagne(); c11_toi(S, xx, L.pv(L.i()/L.n()), L.y); },
     ou:() => { const i = L.i(), n = L.n(), v = i/n, D = f => f[0] === f[1] ? '1' : fr(f[0], f[1]); if(n === base) return `Avec ${n} parts, aucun trait entre ${D(f1)} et ${D(f2)}. Recoupe d’abord, avec +.`;
       if(sauf && i*sauf[1] === sauf[0]*n) return `Là, c’est ${frp(i, n, '.')} Tu l’as déjà trouvée.`;
       return Math.abs(v - v1) < 1e-9 ? `Là, c’est ${fr(i, n)} : c’est ${D(f1)} tout juste. Va un peu plus loin.` : Math.abs(v - v2) < 1e-9 ? `Là, c’est ${fr(i, n)} : c’est déjà ${D(f2)}. Reviens un peu.` : `Là, c’est ${frp(i, n, '.')} ${v < v1 ? 'Trop à gauche.' : 'Trop à droite.'} Vise la zone orange.`; }}); S.at = A; return A; }
@@ -217,15 +219,15 @@ const CMX = [
 
   /* 7. À lui : une autre paire. Il choisit la coupe et la place. Puis il en trouve une deuxième. */
   sc([], async S => { const f1 = [1, 4], f2 = [1, 2]; let A = c11_cherche(S, f1, f2, 4);
-    await c11_essaieEntre(S, A, f1, f2, `Trouve une fraction entre ${fr(1, 4)} et ${frp(1, 2, '.')} Recoupe avec +, puis glisse la flèche.`); S.note(c11_bilan(A, f1, f2)); await S.suite(); const un = [A.i(), A.n()];
+    await c11_essaieEntre(S, A, f1, f2, `Trouve une fraction <span class="nw">entre ${fr(1, 4)} et ${frp(1, 2, '.')}</span> Recoupe avec +, puis glisse la flèche.`); S.note(c11_bilan(A, f1, f2)); await S.suite(); const un = [A.i(), A.n()];
     c11_vide(S); A = c11_cherche(S, f1, f2, 4, {sauf:un}); await c11_essaieEntre(S, A, f1, f2, `Tu as trouvé ${frp(un[0], un[1], '.')} Trouves-en une autre.`); S.note(c11_bilan(A, f1, f2)); await S.suite(); c11_net(); c11_outils();
     S.ask('Pour trouver une fraction entre deux autres :'); S.note('Je mets les mêmes parts. Rien entre les deux ? Je recoupe. Je prends un trait au milieu.'); await S.suite(); }),
 
   /* Trois autres paires : des tiers, une borne entière, et deux bas différents. Puis choisir sans ligne, en comparant aux deux bords. */
   sc([], async S => { let A;
-    for(const [f1, f2, base, but, fin] of [[[1, 3], [2, 3], 3, `Des tiers, maintenant. Trouve une fraction entre ${fr(1, 3)} et ${frp(2, 3, '.')}`, ` Le milieu, avec 6 parts, c’est ${c11_eg(fr(3, 6), frp(1, 2, '.'))}`],
+    for(const [f1, f2, base, but, fin] of [[[1, 3], [2, 3], 3, `Des tiers, maintenant. Trouve une fraction <span class="nw">entre ${fr(1, 3)} et ${frp(2, 3, '.')}</span>`, ` Le milieu, avec 6 parts, c’est ${c11_eg(fr(3, 6), frp(1, 2, '.'))}`],
       [[1, 2], [2, 2], 2, `Entre ${fr(1, 2)} et 1. Le 1, c’est toute la tablette. Trouve une fraction.`, ''],
-      [[1, 3], [1, 2], 6, `Trouve une fraction entre ${fr(1, 3)} et ${frp(1, 2, '.')} Mêmes parts pour les deux : 6.`, '']]){
+      [[1, 3], [1, 2], 6, `Trouve une fraction <span class="nw">entre ${fr(1, 3)} et ${frp(1, 2, '.')}</span> Mêmes parts pour les deux : 6.`, '']]){
       if(A) c11_vide(S); A = c11_cherche(S, f1, f2, base); await c11_essaieEntre(S, A, f1, f2, but); S.note(c11_bilan(A, f1, f2) + fin); await S.suite(); }
     c11_vide(S); const L = c11_ligne(S, {max:1, n:2, fixe:true, sous:true}); S.at = null; L.zone(.5, 1).drapeau(1, 2);
     await quest(S, {q:`Et sans recouper ? Laquelle est entre ${fr(1, 2)} et 1 ?`, opts:[{h:fr(5, 6), v:'b'}, {h:fr(1, 6), v:'x1'}, {h:fr(7, 6), v:'x2'}], apres:() => { L.coupe(6); L.sous([[1, 6], [3, 6], [5, 6]]).points([[5, 6]]); }, oui:`${fr(5, 6)} : plus que la moitié, et moins que 1. On regarde les deux bords.`,
@@ -277,7 +279,7 @@ const DMX = [
     return qcm(S, {q:`${frp(a, b, ',')} c’est…`, opts:[{h:String(q), v:'b'}, {h:c11_mix(q, 1, b), v:'x1'}, {h:`${a},${b}`, v:'x2'}], apres:() => c11_dessin(S, a, b), pq:`${q} fois ${b} : ${a}, pile. Pas de reste. C’est ${q}, un nombre entier.`}); }),
   QD('Et demi : virgule 5', 'trois', S => { const a = pick([5, 13, 15]), q = (a - 1)/2;
     return qcm(S, {q:`${fr(a, 2)} avec une virgule, c’est…`, opts:[{h:q + ',5', v:'b'}, {h:a + ',2', v:'x1'}, {h:q + ',2', v:'x2'}], apres:() => c11_dessin(S, a, 2), pq:`${a} demis : ${q} entiers et un demi. Un demi, c’est 5 dixièmes : 0,5. Donc ${q},5.`}); }),
-  QD('Une fraction entre deux autres', 'tiers', S => { const [f1, f2, b] = pick([[[1, 5], [2, 5], 5], [[3, 4], [4, 4], 4], [[2, 3], [3, 3], 3], [[2, 5], [3, 5], 5]]); return c11_place(S, c11_cherche(S, f1, f2, b), `Trouve une fraction entre ${c11_D(f1)} et ${c11_D(f2)}.`, `On recoupe avec +, puis on prend un trait dans la zone orange. En gris : ta place.`); }),
+  QD('Une fraction entre deux autres', 'tiers', S => { const [f1, f2, b] = pick([[[1, 5], [2, 5], 5], [[3, 4], [4, 4], 4], [[2, 3], [3, 3], 3], [[2, 5], [3, 5], 5]]); return c11_place(S, c11_cherche(S, f1, f2, b), `Trouve une fraction <span class="nw">entre ${c11_D(f1)} et ${c11_D(f2)}.</span>`, `On recoupe avec +, puis on prend un trait dans la zone orange. En gris : ta place.`); }),
   QD('Les entiers et le reste, dans la vie', 'vie2', S => { const Q = pick([
       {q:'Tu marches 9 quarts d’heure. C’est…', o:['2 heures et quart', '9 heures', '2 heures 9 minutes'], d:{forme:'horloge', U:3, b:4, plein:'1 heure', noms:['', '1 quart']}, a:9, pq:'4 quarts d’heure font 1 heure. 8 quarts : 2 heures. Il en reste 1.'},
       {q:'Il faut 5 demi-litres d’eau. C’est…', o:['2 litres et demi', '5 litres', '5,2 litres'], d:{forme:'bouteille', U:3, b:2, plein:'1 litre', noms:['', 'un demi']}, a:5, pq:'2 demi-litres font 1 litre. 4 : 2 litres. Il en reste 1 : un demi-litre.'},

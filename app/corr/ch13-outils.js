@@ -4,7 +4,7 @@
 const C13_CSS = `#scene.c13 .c13it{transition:transform .35s;pointer-events:none} #scene.c13 .c13b{fill:var(--carte);stroke:var(--trait2);stroke-width:2} #scene.c13 .c13g.pris .c13b{fill:#FFEBD8;stroke:var(--haut);stroke-width:3} #scene.c13.c13on .c13g{cursor:pointer}
 #scene.c13 .c13bon circle{fill:var(--choco)} #scene.c13 .c13it.pris circle{fill:var(--pris);stroke:var(--haut)} #scene.c13 .c13dix circle{fill:var(--choco)} #scene.c13 .c13dix text{fill:#fff;font-family:var(--corps);font-weight:700;text-anchor:middle}
 #scene.c13 .c13x{stroke:var(--encre);stroke-width:4;stroke-linecap:round} #scene.c13 .c13tag{fill:var(--haut)} #scene.c13 .c13tagt{font-family:var(--corps);font-weight:700;fill:#fff;text-anchor:middle} #scene.c13 .c13fl{fill:none;stroke:var(--doux);stroke-width:2.5;stroke-linecap:round}
-#scene.c13 .c13plat{fill:#F3ECDD;stroke:var(--trait2);stroke-width:1.5} #scene.c13 .c13libre .part{cursor:pointer}`;
+#scene.c13 .c13plat{fill:#F3ECDD;stroke:var(--trait2);stroke-width:1.5} #scene.c13 .c13libre .part{cursor:pointer} #scene.c13 .numero{transition:transform .6s cubic-bezier(.3,.7,.3,1)} #scene.c13 .numero.on,#scene.c13 .c13it.pris .c13t{fill:var(--encre)}`;
 const c13_seul = S => { if(!$('c13css')) document.head.append(h('style', {id:'c13css'}, C13_CSS)); S.svg.classList.add('c13', 'stable'); lie.moi = true; lie.sale(); };
 const c13_vide = (S, y0, y1) => { S.vide(); c13_seul(S); if(y1) cadre(S, y0, y1); };
 const c13_net = S => { $('note').textContent = ''; $('note').className = ''; $('ans').textContent = ''; $('ans').className = ''; $('outils').textContent = ''; $('outils').className = ''; $('outils').hidden = false; S.svg.classList.remove('petit'); S.svg.style.maxHeight = ''; };
@@ -38,6 +38,8 @@ function c13_tas(S, o){ const N = o.N, cy = o.cy || 122, gB = s('g'), gI = s('g'
     ok:() => N % g === 0 && pris.size*o.but[1] === o.but[0]*g, gagne(){ R.pose(o.but[1], o.but[0]); }, rate(){ R.pose(o.but[1], o.but[0] > 1 ? o.but[0] - 1 : 2); }, hasard(){ const G = 1 + Math.floor(Math.random()*8); R.pose(G, Math.floor(Math.random()*(G + 1))); }, fige(){ libre = false; S.svg.classList.remove('c13on'); if(c) c.bloque(true); }});
   R.draw(); if(o.cpt) c = S.compteur({min:1, max:Math.min(10, N), val:1, mot:'nombre de groupes', on:v => { g = v; pris.clear(); R.draw(); }});
   S.at = o.but ? R : null; return R; }
+/* les mêmes choses en rangées de 10, sans groupes : le dessin ne souffle pas la réponse */
+const c13_rang = (S, N, type) => { for(let q = 0; q < N; q++) S.svg.append(c13_chose(type).va(170 + (q % 10 - (Math.min(10, N) - 1)/2)*30.5, 60 + Math.floor(q/10)*36, .76)); };
 /* le geste « fais des groupes, prends-en ». Les groupes plus petits (2 sur 6 pour 1 sur 3) marchent : on les recolle sous ses yeux. */
 async function c13_groupes(S, o){ const [a, b] = o.but, R = c13_tas(S, Object.assign({cpt:true, touche:true}, o));
   await essaie(S, R, {but:o.dit, nomme:() => !R.juste() ? `${plu(R.g(), 'groupe')} : il y a un reste. Les groupes doivent être égaux.` : R.g() === 1 ? 'Il n’y a qu’un seul groupe. Touche + pour en faire d’autres.' : R.k() === 0 ? `Tu as fait ${R.g()} groupes. Maintenant, touche un groupe pour le prendre.` : `Là, tu prends ${fr(R.k(), R.g())}. Je veux ${frp(a, b, '.')}`,
@@ -58,9 +60,9 @@ async function c13_distribue(S, P, b, consigne){ let t = 0; while(P.reste() >= b
    D.cumul : le compte sous les parts prises. */
 function c13_bande(S, o){ const g = s('g'), x = o.x === undefined ? 20 : o.x, w = o.w || 300, H = o.h || 66, u = o.u || ' €', D = {g, n:1, val:null, pris:o.pris || 0, haut:o.haut || '', bas:'', cumul:0, u, o, clic:null}; S.svg.append(g);
   D.draw = () => { g.textContent = ''; const F = barre({x, y:o.y, w, h:H, n:D.n}); D.F = F; g.append(F.g); g.classList.toggle('c13libre', !!D.clic);
-    F.parts.forEach((q, i) => { prendre(q, i < D.pris); q.addEventListener('click', () => D.clic && D.clic(i)); if(D.val){ const t = String(D.val) + (q.w > 58 ? u : ''), l = tx(q.cx, q.cy + 6, t, 'numero', Math.max(10, Math.min(20, q.w*.86/(t.length*.58)))); l.style.pointerEvents = 'none'; g.append(l); }
+    F.parts.forEach((q, i) => { prendre(q, i < D.pris); q.addEventListener('click', () => D.clic && D.clic(i)); if(D.val){ const z = t => Math.min(20, (q.w - 14)/(t.length*.6)), long = D.val + u, t = z(long) >= 17.5 ? long : String(D.val), l = tx(q.cx, q.cy + 6, t, 'numero' + (i < D.pris ? ' on' : ''), Math.max(12, z(t))); l.style.pointerEvents = 'none'; g.append(l); }
       if(i < D.cumul) g.append(tx(q.cx, o.y + H + 20, D.val*(i + 1), 'etiq', D.n > 6 ? 13 : 17)); });
-    if(D.haut) g.append(s('path', {d:`M${x + 2},${o.y - 6} v-7 H${x + w - 2} v7`, class:'pacc'}), o.gauche ? tx(x, o.y - 20, D.haut, 'etiq g', 17) : tx(x + w/2, o.y - 20, D.haut, 'etiq', 17));
+    if(D.haut) g.append(s('path', {d:`M${x + 2},${o.y - 6} v-7 H${x + w - 2} v7`, class:'pacc'}), tx(x, o.y - 20, D.haut, 'etiq g', 17));
     if(D.bas) g.append(tx(170, o.y + H + (D.cumul ? 46 : 32), D.bas, 'etiq', 17)); return D; };
   return D.draw(); }
 /* geste 1 : en combien couper ? C'est lui qui choisit. */
@@ -94,7 +96,7 @@ async function c13_enleve(S, D, N, pc){ const b = D.n, r = N/b, y = D.o.y, H = D
 
 /* le pont : la bande juste au-dessus de la droite (même début, même fin). L'élève glisse la flèche. */
 async function c13_pontTour(S, T, t){ const {a, b, N} = T, r = N/b, bon = a*r, u = 280/N; c13_vide(S, 0, 236); S.vif(t ? 'Refais-le ici · un deuxième, avec d’autres nombres' : 'Refais-le ici');
-  const F = barre({x:30, y:46, w:280, h:52, n:b}); S.svg.append(F.g, s('path', {d:'M32,40 v-7 H308 v7', class:'pacc'}), tx(170, 24, c13_e(N), 'etiq', 17)); F.parts.forEach((q, i) => { prendre(q, i < a); if(T.vu) S.svg.append(tx(q.cx, q.cy + 6, c13_e(r), 'numero', 18)); });
+  const F = barre({x:30, y:46, w:280, h:52, n:b}); S.svg.append(F.g, s('path', {d:'M32,40 v-7 H308 v7', class:'pacc'}), tx(30, 24, 'En tout : ' + c13_e(N), 'etiq g', 17)); F.parts.forEach((q, i) => { prendre(q, i < a); if(T.vu) S.svg.append(tx(q.cx, q.cy + 6, c13_e(r), 'numero' + (i < a ? ' on' : ''), 18)); });
   const A = ligne(S, {max:1, n:N, but:bon, etiq:i => i === 0 || i === N ? c13_e(i) : '', lire:i => c13_e(i)}); S.at = A; S.at.rate = () => A.pose(r); $('vif').className = 'gros'; let aide = null;
   const parts = () => { if(aide) return; aide = s('g'); for(let i = 1; i < b; i++) aide.append(s('line', {x1:30 + 280*i/b, y1:100, x2:30 + 280*i/b, y2:172, class:'mi'}), tx(30 + 280*i/b, 194, r*i, 'etiq', 15)); S.svg.insertBefore(aide, S.svg.lastChild); };
   await essaie(S, A, {but:`${fr(a, b)} de ${N} €, c’est combien ? Touche la droite, ou glisse la flèche.`, nomme:() => { const i = A.i(); parts(); return i === r ? `${r} €, c’est un seul ${PART[b]}. Il en faut ${a}.` : i === 0 ? 'La flèche est encore à 0. Touche la droite.' : i === N ? `${N} €, c’est tout. Prends seulement ${a} parts sur ${b}.` : `Là, tu es à ${i} €. ${i < bon ? 'C’est trop peu' : 'C’est trop'}. La flèche doit être sous le bout de l’orange.`; },
@@ -106,5 +108,5 @@ const c13_pont = L => Object.assign(async S => { for(let t = 0; t < L.length; t+
 const c13_oeil = () => { const L = [[[1, 2], 10, 5, 2, '10 en 2 : 5.'], [[3, 4], 20, 15, 5, '20 en 4 : 5. Trois parts : 5, 10, 15.'], [[1, 4], 12, 3, 4, '12 en 4 : 3.'], [[2, 3], 9, 6, 3, '9 en 3 : 3. Deux parts : 3, 6.'], [[2, 5], 20, 8, 4, '20 en 5 : 4. Deux parts : 4, 8.'], [[1, 10], 50, 5, 10, '50 en 10 : 5.'], [[3, 4], 8, 6, 2, '8 en 4 : 2. Trois parts : 2, 4, 6.'], [[1, 3], 15, 5, 12, '15 en 3 : 5.'], [[1, 5], 20, 4, 15, '20 en 5 : 4.'], [[3, 5], 10, 6, 2, '10 en 5 : 2. Trois parts : 2, 4, 6.'], [[1, 4], 80, 20, 40, '8 en 4 : 2. Donc 80 en 4 : 20.'], [[2, 3], 90, 60, 30, '9 en 3 : 3. Donc 90 en 3 : 30. Deux parts : 30, 60.']];
   const f0 = oeil({q:'Le même nombre ?', intro:'Un calcul, un résultat. Le même nombre, ou pas ? Prends ton temps : partage, puis compte les parts.',
     paires:L.flatMap(([[a, b], N, bon, faux, pq]) => [bon, faux].map((x, i) => ({g:{type:'ecrit', txt:[[a, b], 'de ' + N], a:0, b:1}, d:{type:'ecrit', txt:String(x), a:0, b:1, pq:`${pq} ${fr(a, b)} de ${N}, c’est ${bon}.`}, pareil:!i, nom:`${a}/${b} de ${N} = ${bon}`})))});
-  return Object.assign(async S => { const n0 = S.note; S.note = (t, ...r) => { t = String(t); return n0.call(S, t.startsWith('Pour réussir') ? 'Le bas dit en combien on partage. Le haut dit combien de parts on prend. Pour revoir ça, reviens à la page des 12 bonbons. ' + t : t, ...r); }; try { return await f0(S); } finally { S.note = n0; } }, {id:'oeil', oeil:f0.oeil}); };
+  return Object.assign(async S => { const n0 = S.note; S.note = (t, ...r) => { t = String(t); return n0.call(S, t.startsWith('Pour réussir') ? 'Un doute ? Revois la page des 12 bonbons. ' + t : t, ...r); }; try { return await f0(S); } finally { S.note = n0; } }, {id:'oeil', oeil:f0.oeil}); };
 lexAjoute('pourboire', 'pourboires?', 'Un pourboire', 'Un peu d’argent en plus, laissé au serveur pour dire merci. On n’est pas obligé.');

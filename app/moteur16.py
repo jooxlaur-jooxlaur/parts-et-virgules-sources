@@ -133,3 +133,17 @@ rep(r"""  if(!ok && S.etape === 'defi') S.pourquoi = (o.non && o.non(r)) || o.pq
 # pont, phrases à finir : une fin fausse reçoit le même verdict que partout (« Ce n'est pas ça » + la raison)
 rep(r"""if(pq){ S.note(pq, true); await S.suite(); $('note').textContent = ''; $('note').className = ''; } else await S.suite(); }""",
     r"""S.note(/^(Regarde|Non|Pas |Presque)/.test(pq) ? pq : 'Regarde. ' + (pq || 'La bonne fin est écrite en vert.'), true); await S.suite(); $('note').textContent = ''; $('note').className = ''; }""")
+
+# défi raté : les idées à revoir, une par ligne (elles étaient collées par des points), jusqu'à 4, et le compte du reste
+rep(r"""    if(rates.length) S.note('À revoir : ' + rates.slice(0, 3).map(x => x.idee).join(' · ') + '.', true);""",
+    r"""    if(rates.length) S.note('À revoir :' + rates.slice(0, 4).map(x => `<span class="arv">${x.idee}</span>`).join('') + (rates.length > 4 ? `<span class="arv doux">et ${rates.length - 4} ${rates.length - 4 > 1 ? 'autres idées' : 'autre idée'}</span>` : ''), true);""")
+
+# compteur : « 1 part », pas « 1 parts » (le premier mot s'accorde avec le nombre)
+rep(r"""h('div', {class:'cval'}, out, h('small', null, o.mot || 'parts')), plus));
+      const maj = () => { out.textContent = val;""",
+    r"""h('div', {class:'cval'}, out, h('small', null, o.mot || 'parts')), plus));
+      const motC = o.mot || 'parts', motS = motC.replace(/^(\S+?)(eaux|s)(?=\s|$)/, (m, a, f) => /^(pas|fois|tas)$/.test(m) ? m : f === 'eaux' ? a + 'eau' : a), petitC = out.parentNode.querySelector('small');
+      const maj = () => { out.textContent = val; petitC.textContent = val <= 1 ? motS : motC;""")
+# le défi lancé seul (tests, raccourcis) est bien un défi : les explications d'erreur s'y affichent
+rep(r"""montre('play'); boutonVoix(); return defi(S, CH[ci].defi, CH[ci].seuil)""",
+    r"""montre('play'); boutonVoix(); S.etape = 'defi'; return defi(S, CH[ci].defi, CH[ci].seuil)""")

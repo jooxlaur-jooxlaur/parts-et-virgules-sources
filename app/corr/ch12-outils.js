@@ -61,7 +61,7 @@ function c12_touche(S, G, but, maj, max){ const Z = s('g'), N = 100/G.t; let lib
   const pose = n => { G.sel = new Set(Array.from({length:n}, (_, i) => i)); G.draw(); maj && maj(); }, k = () => G.sel.size;
   for(let i = 0; i < N; i++){ const B = G.boite(i), r = s('rect', {x:B.x, y:B.y, width:B.w, height:B.h, class:'c12zone', role:'button', tabindex:0, 'aria-label':'Groupe ' + (i + 1)}), f = () => { if(!libre) return; G.sel.has(i) ? G.sel.delete(i) : G.sel.add(i); G.draw(); maj && maj(); };
     r.addEventListener('click', f); r.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); S.svg.dispatchEvent(new Event('pointerdown')); f(); } }); Z.append(r); }
-  maj && maj(); const A = {k, ok:() => k() === but, gagne(){ pose(but); }, rate(){ pose(but > 1 ? but - 1 : but + 1); }, hasard(){ pose(Math.floor(Math.random()*(N + 1))); }, fige(){ libre = false; Z.remove(); }}; S.at = A; return A; }
+  maj && maj(); const A = {k, ok:() => k() === but, gagne(){ pose(but); }, rate(){ pose(but > 1 ? but - 1 : but + 1); }, hasard(){ pose(Math.floor(Math.random()*(N + 1))); }, fige(){ libre = false; Z.remove(); if(A.ok()) pose(but); /* les colonnes prises se rangent côte à côte */ }}; S.at = A; return A; }
 /* le carré réglé avec deux compteurs : les colonnes, puis les cases en plus */
 function c12_deuxCpt(S, but){ $('outils').classList.add('deux'); const G = c12_carre(S, {y:10}), lab = tx(170, 238, '', 'etiq', 18); S.svg.append(lab); cadre(S, 0, 250); let a = 0, b = 0;
   const maj = () => { G.n = 10*a + b; G.draw(); lab.textContent = `${plu(a, 'colonne')}, ${plu(b, 'case')} en plus`; }, D = Math.floor(but/10), C = but % 10;
@@ -102,8 +102,8 @@ async function c12_enleve(S, D, N, r){ for(let i = 1; i <= 5; i++){ await S.wait
 /* « Tu paies combien ? » : chaque mauvaise réponse a sa raison */
 async function c12_paie(S, D, N, pc){ const r = N*pc/100, bon = N - r, F = []; [r, N - pc, pc, N + r, N].forEach(x => { if(x > 0 && x !== bon && !F.includes(x)) F.push(x); });
   await c12_q(S, {q:`Prix de départ : ${N} €. On enlève la part orange : ${r} €. Tu paies…`, opts:[{h:c12_e(bon), v:'b'}, ...F.slice(0, 2).map(x => ({h:c12_e(x), v:'x' + x}))], anime:() => c12_enleve(S, D, N, r),
-    oui:`${N} − ${r} = ${bon}. Tu paies ${bon} €.`,
-    non:v => { const x = +v.slice(1); return (x === r ? `${r} €, c’est ce qu’on enlève. Toi, tu paies le reste.` : x === N - pc ? `Tu as enlevé ${pc} €. Mais ${pc} %, ce n’est pas ${pc} € : c’est ${C12_MOT[pc]} du prix, ${r} €.` : x === pc ? `${pc}, c’est le pourcentage. Ce ne sont pas des euros.` : x === N ? 'Ça, c’est le prix de départ. En soldes, on paie moins.' : 'Ça, c’est plus cher qu’au départ. En soldes, on paie moins.') + ` ${N} − ${r} = ${bon}. Tu paies ${bon} €.`; }}); }
+    oui:`<span class="nw">${N} − ${r} = ${bon}.</span> Tu paies ${bon} €.`,
+    non:v => { const x = +v.slice(1); return (x === r ? `${r} €, c’est ce qu’on enlève. Toi, tu paies le reste.` : x === N - pc ? `Tu as enlevé ${pc} €. Mais ${pc} %, ce n’est pas ${pc} € : c’est ${C12_MOT[pc]} du prix, ${r} €.` : x === pc ? `${pc}, c’est le pourcentage. Ce ne sont pas des euros.` : x === N ? 'Ça, c’est le prix de départ. En soldes, on paie moins.' : 'Ça, c’est plus cher qu’au départ. En soldes, on paie moins.') + ` <span class="nw">${N} − ${r} = ${bon}.</span> Tu paies ${bon} €.`; }}); }
 /* une étiquette de soldes */
 const c12_tag = (S, x, y, t) => { const g = s('g', null, s('rect', {x:x - 48, y:y - 24, width:96, height:36, rx:8, class:'c12tag'}), s('text', {x, y:y + 2, 'font-size':22, class:'c12tagt'})); g.lastChild.textContent = t; S.svg.append(g); return g; };
 /* un billet */
