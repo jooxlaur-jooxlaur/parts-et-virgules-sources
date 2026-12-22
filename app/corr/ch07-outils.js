@@ -76,10 +76,11 @@ const c07_pub = (S, q) => { let g = S.svg.querySelector('.c07q'); if(!g){ g = s(
 const c07_sansVues = () => { lie.moi = true; lie.sale(); };                             // le tableau se tait (il donnerait la réponse, ou il n'a rien à dire)
 const c07_vues = (S, q) => { lie.moi = false; c07_pub(S, q); };
 /* une phrase de plus, qui attend un bouton */
-async function c07_dis(S, html, label){ S.note(html, false, true); await S.suite(label); $('note').textContent = ''; $('note').className = ''; S.svg.classList.remove('petit'); S.svg.style.maxHeight = ''; }
+async function c07_dis(S, html, label, ask){ if(ask) S.ask(ask, true); S.note(html, false, true); await S.suite(label); $('note').textContent = ''; $('note').className = ''; S.svg.classList.remove('petit'); S.svg.style.maxHeight = ''; }
 /* une question au milieu d'une page ; après elle, le dessin reprend sa taille (le moteur le garde petit sinon) */
 /* o.anime : un dessin qui bouge pendant que la phrase s'affiche (on n'attend pas la fin du mouvement pour lire ; la page, elle, attend avant de continuer) */
 async function c07_q(S, o){ let P = null; const r = await quest(S, o.anime ? Object.assign({}, o, {apres:() => { P = Promise.resolve(o.anime()).catch(() => {}); }}) : o); if(P) await P; S.svg.classList.remove('petit'); S.svg.style.maxHeight = ''; return r; }
+const c07_som = t => `<span class="colle">${t}</span>`;                                // une somme reste sur une seule ligne
 const c07_quoi = S => S.svg.append(tx(170, 150, '?', 'etiq doux', 90));
 
 /* un poids */
@@ -91,10 +92,10 @@ function c07_poids(x, y, g, k){ k = k || 1; const T = C07_T[g], w = T.w*k, hh = 
 function c07_rangP(S, list, y, mot, cls){ const G = s('g'); if(list.length){ const W = list.reduce((t, g) => t + C07_T[g].w + 5, 0), k = Math.min(1.3, 300/W); let x = 170 - W*k/2; list.forEach(g => { const w = (C07_T[g].w + 5)*k; G.append(c07_poids(x + w/2, y, g, k)); x += w; }); }
   if(mot) G.append(tx(170, y + 20, mot, 'etiq' + (cls ? ' ' + cls : ''), 15)); S.svg.append(G); return G; }
 /* les poids rangés sur un plateau, par sorte : à gauche les 100 g, au milieu les 10 g, à droite les 1 g (comme les colonnes du tableau) */
-function c07_tas(zone, TY, n, PY, k, clic){ const cols = g => g === 1000 ? 2 : 3, larg = g => cols(g)*(C07_T[g].w*k + 4), tot = TY.reduce((t, g) => t + larg(g), 0) + 10*(TY.length - 1); let x = 170 - tot/2; zone.textContent = '';
-  TY.forEach(g => { const T = C07_T[g], w = T.w*k + 4, hh = T.h*k + 9*k; for(let i = 0; i < n[g]; i++){ const P = c07_poids(x + w*(i % cols(g) + .5), PY - 1 - Math.floor(i/cols(g))*hh, g, k); if(clic) P.addEventListener('click', () => clic(g)); zone.append(P); } x += larg(g) + 10; }); }
+function c07_tas(zone, TY, n, PY, k, clic){ const serre = TY.length > 3 ? 6 : 10, cols = g => g === 1000 ? 1 : 3, larg = g => cols(g)*(C07_T[g].w*k + 4), tot = TY.reduce((t, g) => t + larg(g), 0) + serre*(TY.length - 1); let x = 170 - tot/2; zone.textContent = '';
+  TY.forEach(g => { const T = C07_T[g], w = T.w*k + 4, hh = T.h*k + 9*k; for(let i = 0; i < n[g]; i++){ const P = c07_poids(x + w*(i % cols(g) + .5), PY - 1 - Math.floor(i/cols(g))*hh, g, k); if(clic) P.addEventListener('click', () => clic(g)); zone.append(P); } x += larg(g) + serre; }); }
 /* la balance : on pose des poids (en grammes). L'écran (en kilos) reste éteint : il s'allume quand on valide. Toucher un poids posé l'enlève. */
-function c07_balance(S, o){ const TY = o.poids || POIDS, k = TY.length > 3 ? .84 : 1, PY = 222, zone = s('g', {class:'pubq'}), ecran = tx(170, PY + 46, '', 'ecranB', 25), n = {}; TY.forEach(g => n[g] = 0); let libre = true, vu = !!o.lire;
+function c07_balance(S, o){ const TY = o.poids || POIDS, k = TY.length > 3 ? .8 : 1, PY = 222, zone = s('g', {class:'pubq'}), ecran = tx(170, PY + 46, '', 'ecranB', 25), n = {}; TY.forEach(g => n[g] = 0); let libre = true, vu = !!o.lire;
   const total = () => TY.reduce((t, g) => t + g*n[g], 0), B = {}; zone.__q = () => ({a:total(), b:1000, u:'kg', secret:!vu});
   cadre(S, o.haut || (TY.length > 3 ? 44 : 92), PY + 70); S.svg.append(s('g', {class:'balance'}, s('rect', {x:10, y:PY, width:320, height:8, rx:4, class:'plat'}), s('path', {d:`M58,${PY + 8} L282,${PY + 8} L298,${PY + 64} L42,${PY + 64}Z`, class:'socle'}), s('rect', {x:88, y:PY + 18, width:164, height:38, rx:8, class:'cadran'})), zone, ecran); S.svg.classList.add('stable');
   const ts = (t, c) => { const e = s('tspan', {class:c}); e.textContent = t; return e; };
@@ -117,7 +118,7 @@ function c07_ecart(A, but){ A.allume(); const t = A.total(), ch = chif(but).slic
 function c07_indice(A, but){ A.allume(); const ch = chif(but), N = [1000, 100, 10, 1];
   for(let i = 0; i < 4; i++){ if(!A.a(N[i]) || A.n(N[i]) === ch[i]) continue; const deb = i > (A.a(1000) ? 0 : 1) ? 'Le début est bon. ' : '';
     if(i === 0) return `Le chiffre avant la virgule est ${ch[0]} : ${plu(ch[0], 'kilo')} ${ch[0] > 1 ? 'entiers' : 'entier'}. Combien de poids de 1 kg ?`;
-    return deb + `Le ${C07_RANGM[i - 1]} chiffre après la virgule est ${ch[i]} : ${plu(ch[i], C07_NOMS[i - 1])}. ` + (ch[i] ? `Ce sont les poids de ${N[i]} g. Combien en faut-il ?` : `Il ne faut aucun poids de ${N[i]} g.`); }
+    return deb + `Le ${C07_RANGM[i - 1]} chiffre après la virgule : ${ch[i]}. ` + (ch[i] ? `Il compte les poids de ${N[i]} g. Combien en faut-il ?` : `Donc aucun poids de ${N[i]} g.`); }
   return ''; }
 const c07_recette = (but, TY) => (TY || POIDS).map(g => [Math.floor(but % (g === 1000 ? 10000 : g*10)/g), g]).filter(x => x[0]).map(([q, g]) => `${q} poids de ${C07_T[g].t}`).join(', ') + '.';
 /* peser, d'un bout à l'autre : la consigne, les aides, le « Montre-moi » */
@@ -173,14 +174,14 @@ function c07_blocs(S, g){ const [, D, C, M] = chif(g), c = 70, G = s('g'); let x
 /* écrire un poids en kilos, chiffre par chiffre : un + au-dessus de chaque chiffre, un − dessous. Les poids sont déjà posés au-dessus. */
 function c07_ecris(S, o){ const PY = 84, k = .8, XS = [62, 140, 200, 260], COL = ['var(--encre)', 'var(--haut)', 'var(--cent)', 'var(--mil)'], NOM = ['kilos', 'dixièmes', 'centièmes', 'millièmes'], d = [0, 0, 0, 0], T = [], G = s('g'), zone = s('g'); let libre = true;
   const n = {}; POIDS.forEach((g, i) => n[g] = chif(o.but)[i + 1]);
-  cadre(S, 0, 250); S.svg.append(s('g', {class:'balance'}, s('rect', {x:10, y:PY, width:320, height:8, rx:4, class:'plat'})), zone, G); c07_tas(zone, POIDS, n, PY, k); S.svg.classList.add('stable');
+  cadre(S, 0, 250); S.svg.append(s('g', {class:'balance'}, s('rect', {x:10, y:PY, width:320, height:8, rx:4, class:'plat'})), zone, G); const poids = () => c07_tas(zone, POIDS, n, PY, k); if(o.nu) zone.append(c07_etiquette(S, 26, o.but + ' g')); else poids(); S.svg.classList.add('stable');
   const val = () => 1000*d[0] + 100*d[1] + 10*d[2] + d[3], maj = () => { T.forEach((t, i) => { t.textContent = d[i]; }); G.classList.toggle('c07fige', !libre); };
   const bt = (x, y, signe, f) => { const b = s('g', {class:'c07bt'}, s('rect', {x:x - 27, y, width:54, height:36, rx:10}), tx(x, y + 26, signe, '', 26)); b.lastChild.removeAttribute('class'); b.addEventListener('click', () => { if(libre){ f(); maj(); } }); return b; };
   XS.forEach((x, i) => { const t = tx(x, 189, '0', '', 32); t.removeAttribute('class'); t.setAttribute('fill', COL[i]); T.push(t);
     const tn = tx(x, 108, NOM[i], 'etiq', 10.5); tn.setAttribute('fill', COL[i]); G.append(tn, bt(x, 114, '+', () => { d[i] = (d[i] + 1) % 10; }), s('g', {class:'c07cel'}, s('rect', {x:x - 27, y:154, width:54, height:48, rx:i === 0 ? 8 : 0}), t), bt(x, 206, '−', () => { d[i] = (d[i] + 9) % 10; })); });
   G.append(tx(101, 196, ',', 'etiq', 36), tx(308, 188, 'kg', 'etiq doux', 18)); maj();
   const ecrit = g => { const c = chif(g); d[0] = c[0] % 10; d[1] = c[1]; d[2] = c[2]; d[3] = c[3]; maj(); };
-  const A = {val, ok:() => val() === o.but, gagne(){ ecrit(o.but); }, rate(){ ecrit(o.but*10); }, hasard(){ ecrit(Math.floor(Math.random()*999)); }, fige(){ libre = false; maj(); }}; S.at = A; return A; }
+  const A = {val, ok:() => val() === o.but, gagne(){ ecrit(o.but); }, rate(){ ecrit(o.but*10); }, hasard(){ ecrit(Math.floor(Math.random()*999)); }, fige(){ libre = false; if(o.nu) poids(); maj(); }}; S.at = A; return A; }
 function c07_ecritNomme(A, but){ const w = A.val(), dit = `${kg3(w)} kg, ça ferait ${w} g.`;
   if(w === but*10 || w === but*100) return `${dit} C’est ${w/but} fois trop : ${w === but*10 ? 'chaque chiffre est une place trop à gauche' : 'les chiffres sont deux places trop à gauche'}.`;
   return `${dit} Sur la balance : ${but} g.`; }
@@ -254,3 +255,22 @@ function c07_tablette(x, y, mot){ const w = 46, hh = 34, g = s('g', {class:'c07o
 function c07_canette(S, x, y, mot){ const g = s('g', {class:'c07obj', transform:`translate(${x},${y})`}, s('rect', {x:-30, y:-58, width:60, height:116, rx:10, class:'robe'}), s('ellipse', {cx:0, cy:-58, rx:28, ry:7, class:'alu'}), s('rect', {x:-5, y:-63, width:12, height:5, rx:2, class:'alu'}), tx(0, 8, mot, 'etiq', 17)); S.svg.append(g); return g; }
 /* l'étiquette d'un sachet */
 function c07_etiquette(S, y, mot, sous){ const g = s('g', {class:'c07obj'}, s('rect', {x:80, y, width:180, height:sous ? 58 : 44, rx:8, class:'blanc'}), s('circle', {cx:96, cy:y + 14, r:4, class:'bleu'}), tx(170, y + 30, mot, 'etiq', 24)); if(sous) g.append(tx(170, y + 50, sous, 'etiq doux', 13)); S.svg.append(g); return g; }
+
+/* ───────── le pont et le Coup d'œil du chapitre : mêmes pages que partout, mais la phrase suit l'erreur ───────── */
+let c07_Sp = null;
+/* la page du moteur, avec deux phrases à nous : « voici la bonne réponse » (au lieu de « Compare avec l'exemple »), et la raison de chaque paire ratée */
+function c07_page(f0, id, plus, change){ const f = async S => { const n0 = S.note; c07_Sp = S; S.note = (t, ...r) => n0.call(S, change(String(t), S), ...r); try { return await f0(S); } finally { S.note = n0; } }; return Object.assign(f, {id}, plus); }
+const c07_pont = tours => c07_page(pont(tours), 'pont', {pont:tours}, (t, S) => /c’est là/.test(t) && S.at ? `Voici la bonne réponse : ${kg3(S.at.k())}. Regarde bien la place de chaque chiffre.` : t);
+const c07_oeil = o => { let M = null; return c07_page(oeil(o), 'oeil', {oeil:o}, t => { if(!M) M = new Map(o.paires.map(p => ['Regarde. ' + oeilPourquoi(p), p.dit])); return M.has(t) ? 'Regarde. ' + M.get(t) : t; }); };
+/* la 1re aide du pont : elle dit ce qui est écrit, et ce qui va déjà bien */
+function c07_pontAide(but){ const w = c07_Sp && c07_Sp.at ? c07_Sp.at.k() : 0, a = chif(w), b = chif(but), meme = a.every((x, i) => !x === !b[i]);
+  if(!w) return `Tout est encore à zéro. ${but} millièmes : quel chiffre va dans quelle colonne ?`;
+  if(but < 10) return meme ? `La colonne est bonne. Tu as ${plu(w, 'millième')}, il en faut ${but}.` : `Tu as écrit ${kg3(w)}. Les millièmes : la 3e place après la virgule.`;
+  const i = a.findIndex((x, j) => x !== b[j]);
+  return `Tu as écrit ${kg3(w)}. Il faut ${but} millièmes. ` + (i ? `Regarde le ${C07_RANGM[i - 1]} chiffre après la virgule.` : 'C’est moins qu’une unité : avant la virgule, 0.'); }
+
+/* les mots nouveaux du chapitre, à toucher */
+lexAjoute('gramme', 'grammes?', 'Un gramme', 'Une toute petite mesure de poids. Un trombone pèse à peu près 1 gramme. Il faut 1000 grammes pour faire 1 kilo.');
+lexAjoute('millilitre', 'millilitres?', 'Un millilitre', 'Un litre coupé en 1000 parts égales : une part, c’est 1 millilitre. On écrit mL. Une petite cuillère contient 5 millilitres.');
+lexAjoute('kilometre', 'kilomètres?', 'Un kilomètre', 'Une longueur de 1000 mètres. On écrit km. À pied, il faut à peu près un quart d’heure.');
+lexAjoute('millier', 'milliers?', 'Un millier', '1000 choses. C’est grand. Un millième, au contraire, est tout petit : 1 part sur 1000.');

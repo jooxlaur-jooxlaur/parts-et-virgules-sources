@@ -11,13 +11,16 @@ if(typeof document !== 'undefined' && !document.getElementById('c08css')) docume
   '.c08zone{fill:transparent}.touche .c08rang,.touche .c08don{cursor:pointer}.c08don.pris{opacity:.16}' +
   '.c08boite{fill:var(--carte);stroke:var(--accent);stroke-width:2.5}' +
   '.c08bois{fill:#C98B3C;stroke:#7A4A2A;stroke-width:2}.c08surbois{font-family:var(--corps);font-weight:700;fill:#fff;text-anchor:middle}' +
-  '.c08plein{fill:var(--prisdoux)}' +
+  '.c08plein{fill:var(--prisdoux)}.c08vide{fill:var(--carte);stroke:var(--trait2);stroke-width:1.5}.c08case{cursor:pointer}' +
   '.c08clav{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;width:100%}' +
   '.c08clav button{min-height:42px;border-radius:12px;border:1.5px solid var(--trait2);background:var(--carte);font-size:22px;font-weight:700;color:var(--encre);box-shadow:var(--ombre);padding:0}' +
   '.c08clav button:disabled{opacity:.4;box-shadow:none}' +
   '.c08clav button.aide{grid-column:1/-1;min-height:38px;font-size:15.5px;font-weight:600;color:var(--accent)}' +
   '.c08clav .recol{grid-column:1/-1;gap:12px}' +
   '.c08clav .recol button{min-height:46px;min-width:120px;padding:0 12px;font-size:18px;font-weight:600;color:var(--accent)}'));
+lexAjoute('dizaine', 'dizaines?', 'Une dizaine', 'Un paquet de 10 choses entières. À ne pas mélanger avec un dixième, une petite part.');
+lexAjoute('centaine', 'centaines?', 'Une centaine', '10 dizaines, c’est 100. À ne pas mélanger avec un centième, une toute petite part.');
+lexAjoute('centimetre', 'centimètres?', 'Un centimètre', 'Le mètre coupé en 100 parts égales : une part, c’est 1 centimètre. On écrit cm. C’est à peu près la largeur d’un doigt.');
 const c08_NOMS = {3:'milliers', 2:'centaines', 1:'dizaines', 0:'unités', '-1':'dixièmes', '-2':'centièmes', '-3':'millièmes'};
 const c08_esp = t => milliers(t).replace(/ /g, '\u00a0');                                     // « 1 000 » qui ne se coupe pas en fin de ligne
 const c08_val = e => e >= 0 ? c08_esp(10**e) : '0,' + '0'.repeat(-e - 1) + '1';
@@ -84,7 +87,7 @@ function c08_glisse(S, o){ const G = o.g || 2, Dc = o.dc || 3, NC = G + Dc, W = 
       if(t.length) return t[0] < f ? 'Un zéro tout devant ne sert à rien : on ne l’écrit pas. Touche-le pour l’enlever.' : 'Un zéro au bout, après la virgule, ne change rien : on ne l’écrit pas. Touche-le pour l’enlever.';
       return ''; },
     pose(v, z){ k = Math.max(kmin, Math.min(kmax, v)); if(z) Z = new Set(z); maj(); },
-    ok:() => k === but && complet(),
+    ok:() => k === but && complet(), manque:() => manque().length,
     gagne(){ montre = true; A.pose(but, besoin(but)); },
     /* pour les robots : d'abord le mauvais sens, puis « bien glissé mais zéros oubliés » (ou une glissade de moins). Après « Montre-moi » : retour au départ. */
     rate(){ if(montre){ montre = false; A.pose(0, besoin(0)); return; } nr++;
@@ -104,7 +107,7 @@ async function c08_glisser(S, o, phrase){ const A = c08_glisse(S, o), {n, but} =
       return A.zeros(); },
     indice:() => { const d = but - A.k(); if(!d) return A.zeros();
       return (d > 0 ? 'Vers la gauche, chaque colonne vaut 10 fois plus.' : 'Vers la droite, chaque colonne vaut 10 fois moins.') + ` Depuis ${A.lit()} : ${plu(Math.abs(d), 'glissade')} vers la ${cote(d)}.`; },
-    montre:`${plu(Math.abs(but), 'glissade')} vers la ${cote(but)} : ${F} fois plus ${gd}.` + (o.zeros === 'eleve' && A.besoin(but).length ? ' Et un zéro dans chaque colonne vide avant les chiffres ou avant la virgule.' : '')});
+    montre:`${plu(Math.abs(but), 'glissade')} vers la ${cote(but)} : ${F} fois plus ${gd}.` + (o.zeros === 'eleve' && A.besoin(but).length ? ' Et un zéro dans chaque colonne vide entre les chiffres et la virgule.' : '')});
   return A; }
 
 /* un pari qui n'est pas jugé tout de suite : l'élève parie, PUIS il fait le geste qui donne la réponse, PUIS on revient sur son pari */
@@ -112,9 +115,59 @@ async function c08_pari(S, q, opts, bon){ S.ask(q); $('ans').textContent = ''; $
   const r = await new Promise(res => { opts.forEach(o => { const b = h('button', {html:nb(o)}); b.dataset.v = o; b.onclick = () => res(o); $('ans').append(b); }); if(opts.some(x => x.length >= 11)) $('ans').classList.add('long'); lie.serre && lie.serre(); });
   S.bon = undefined; lie.pari = false; lie.sale(); $('ans').textContent = ''; $('ans').className = ''; return r; }
 
+/* LE PONT de ce chapitre, « Refais-le ici ». Le nombre de départ est posé dans ses colonnes ; l'élève écrit la ligne du dessous, chiffre par chiffre (toucher une case, puis un chiffre).
+   À l'erreur : chaque case reçoit ✓ ou « ? ». Quand l'appli montre le geste, ce qu'il avait écrit reste à côté. T = {n, k, regle:{q, opts, non}, puis:[n, k, autres…], non, fin} */
+function c08_lignes(S, n, k){ const sv = S.svg, NC = 4, G = 2, W = 62, X0 = 80, cx = i => X0 + i*W + W/2, g = s('g', {class:'glisse'}), arcs = s('g'), yT = c08_tetes(g, X0, W, G, NC, 44), y2 = yT + 54, xv = X0 + G*W; sv.classList.add('touche', 'stable');
+  const pose = t => { const [e, d = ''] = t.split(','), c = Array(NC).fill(''); e.split('').forEach((x, i) => { c[G - e.length + i] = x; }); d.split('').forEach((x, i) => { c[G + i] = x; }); return c; };
+  const dep = pose(n), bon = pose(c08_fois(n, k)), f = c => c.findIndex(x => x && x !== '0'), box = h('div', {class:'c08clav'}), marq = s('g'), vieille = s('g'), R = [], T = [], B = [];
+  let V = Array(NC).fill(''), sel = -1, libre = true, montre = false, nr = 0;
+  g.append(tx(38, yT + 28, 'départ', 'etiq doux', 14), tx(38, y2 + 34, 'à toi', 'etiq', 15));
+  for(let i = 0; i < NC; i++){ g.append(s('rect', {x:X0 + i*W, y:yT, width:W, height:42, class:'gcol' + (i >= G ? ' dec' : '')}), tx(cx(i), yT + 30, dep[i], 'c08fant', 26));
+    const r = s('rect', {x:X0 + i*W + 3, y:y2, width:W - 6, height:50, rx:9, class:'c08vide'}), t = tx(cx(i), y2 + 37, '', 'etiq', 33), c = s('g', {class:'c08case', role:'button', 'aria-label':'La case des ' + c08_NOMS[G - 1 - i]}, r, t); R.push(r); T.push(t);
+    c.addEventListener('click', () => { if(libre){ sel = i; maj(); } }); g.append(c); }
+  g.append(arcs, marq, vieille, s('line', {x1:xv, y1:yT - 16, x2:xv, y2:y2 + 58, class:'gvirg'})); sv.append(g); cadre(S, 0, y2 + 84);
+  const maj = () => { V.forEach((v, i) => { T[i].textContent = v; R[i].setAttribute('class', libre && i === sel ? 'c08boite' : 'c08vide'); }); B.forEach(b => { b.disabled = !libre || sel < 0; }); };
+  const met = c => { if(!libre || sel < 0) return; marq.textContent = ''; V[sel] = c; if(c !== '' && sel < NC - 1) sel++; maj(); };
+  '1234567890'.split('').forEach(c => { const b = h('button', {'aria-label':c}, c); b.onclick = () => met(c); B.push(b); box.append(b); }); const ef = h('button', {'aria-label':'Vider la case'}, '⌫'); ef.onclick = () => met(''); B.push(ef); box.append(ef); $('outils').append(box);
+  const juste = i => V[i] === bon[i], ecrit = () => { const e = V.slice(0, G).join(''), d = V.slice(G).join(''); return e || d ? (e || '0') + (d ? ',' + d : '') : ''; };
+  const A = {ok:() => bon.every((_, i) => juste(i)),
+    /* ce qui cloche, colonne par colonne, puis avec le nombre qu'il a écrit */
+    dit(){ marq.textContent = ''; if(!V.join('')) return 'Tes cases sont vides. Touche une case, puis un chiffre.';
+      V.forEach((v, i) => { if(!juste(i)) marq.append(tx(cx(i), y2 + 74, '?', 'etiq', 20)); else if(v) marq.append(tx(cx(i), y2 + 74, '✓', 'etiq overd ok', 18)); });
+      const faux = V.map((_, i) => i).filter(i => !juste(i)), rev = ' Le « ? » montre où regarder.';
+      if(faux.every(i => bon[i] === '0' && V[i] === '')) return `La colonne des ${c08_NOMS[G - 1 - faux[0]]} est vide. Écris un zéro : il garde la place.`;
+      if(faux.every(i => bon[i] === '' && V[i] === '0')) return faux[0] < G ? 'Un zéro tout devant ne sert à rien. Vide cette case avec ⌫.' : 'Un zéro au bout ne change rien : on ne l’écrit pas. Vide cette case avec ⌫.';
+      const a = V.findIndex(x => x), b = NC - 1 - V.slice().reverse().findIndex(x => x); if(V.slice(a, b + 1).includes('')) return 'Il reste une case vide au milieu de ton nombre.' + rev;
+      return c08_faute(ecrit(), {n, k}) + rev; },
+    guide(){ const v = A.dit(); if(!V.join('') || v.startsWith('Un zéro') || v.startsWith('La colonne')) return v; const i = f(dep), d = dep[i], cote = k > 0 ? 'gauche' : 'droite';
+      return `Pars du ${d}. Il est dans les ${c08_NOMS[G - 1 - i]}. ${plu(Math.abs(k), 'glissade')} vers la ${cote} : écris-le dans les ${c08_NOMS[G - 1 - i + k]}. Puis les autres, dans le même ordre.`; },
+    gagne(){ if(V.join('') && !A.ok()){ cadre(S, 0, y2 + 108); vieille.textContent = ''; vieille.append(tx(38, y2 + 94, 'toi, avant', 'etiq doux', 12)); V.forEach((v, i) => vieille.append(tx(cx(i), y2 + 95, v, 'c08fant', 19))); } montre = true; marq.textContent = ''; V = bon.slice(); maj(); },
+    rate(){ marq.textContent = ''; if(montre){ montre = false; vieille.textContent = ''; cadre(S, 0, y2 + 84); V = Array(NC).fill(''); sel = -1; maj(); return; } const F = [dep, pose(c08_fois(n, k > 0 ? 2 : -1)).slice(0, NC)]; V = F[nr++ % 2].slice(); maj(); },
+    hasard(){ A.rate(); }, fige(){ libre = false; marq.textContent = ''; vieille.textContent = ''; cadre(S, 0, y2 + 72); const i = f(dep), sg2 = Math.sign(k); for(let j = 0; j < Math.abs(k); j++) arcs.append(...c08_fleche(cx(i - sg2*j), cx(i - sg2*(j + 1)), 31, k > 0 ? '× 10' : '÷ 10')); maj(); }};
+  S.at = A; maj(); return A; }
+function c08_pont(L){ const f = async S => { for(let t = 0; t < L.length; t++){ const T = L[t], op = c08_op(T.k), [m, ...faux] = T.puis, res = c08_fois(T.n, T.k), rm = c08_fois(m, T.k);
+      S.vide(); lie.moi = true; lie.sale(); S.vif(t ? 'Refais-le ici · un deuxième' : 'Refais-le ici'); const A = c08_lignes(S, T.n, T.k);
+      await essaie(S, A, {but:`${T.n} ${op} = … Touche une case, puis un chiffre.`, nomme:() => A.dit(), indice:() => A.guide(), montre:`${T.n} ${op} = ${res}.`});
+      S.ask('C’est ça.', true); S.note(T.fin); await S.suite(); $('note').textContent = ''; $('note').className = '';
+      await quest(S, T.regle);
+      S.vide(); lie.moi = true; lie.sale(); c08_gros(S, `${m} ${op}`);
+      await quest(S, {q:`Un autre nombre, sans tableau : ${m} ${op}, c’est…`, opts:[rm, ...faux], oui:`${m} ${op} = ${rm}. Les mêmes chiffres, dans le même ordre.`, non:r => T.non[+r.slice(1) - 1], apres:() => { S.svg.textContent = ''; c08_glisse(S, {n:m, but:T.k, k0:T.k, g:2, dc:2, stat:true}); }}); } };
+  f.id = 'pont'; f.pont = L; return f; }
+/* LE COUP D'ŒIL : celui du moteur, puis, s'il y a eu des ratés, on propose de refaire ces calculs-là dans le tableau */
+function c08_oeil(o){ const base = oeil(o), f = async S => { const orig = S.choix, rates = new Set();
+      S.choix = async (list, bon) => { if(S.q === 0) rates.clear(); const c = S.svg.querySelector('.ocarte'), t = c && c.nextSibling ? c.nextSibling.textContent.replace(/[\s\u00a0\u202f]/g, '') : '', r = await orig.call(S, list, bon); if(r !== bon && t) rates.add(t); return r; };
+      try { await base(S); } finally { S.choix = orig; }
+      const L = [...rates].map(t => t.match(/^([\d,]+)([×÷])(\d+)$/)).filter(Boolean).slice(0, 3).map(m => ({n:m[1], but:(m[2] === '×' ? 1 : -1)*(m[3].length - 1)}));
+      if(!L.length || S.pts >= 9) return;
+      S.vide(); lie.moi = true; lie.sale(); L.forEach((q, i) => S.svg.append(tx(170, 100 + i*46, `${c08_esp(q.n)} ${c08_op(q.but)}`, 'etiq', 28))); cadre(S, 50, 220);
+      if(await avis(S, L.length > 1 ? 'Tu veux refaire ces calculs dans le tableau ?' : 'Tu veux refaire ce calcul dans le tableau ?', [{h:'Oui, je les refais', v:'oui'}, {h:'Non, je continue', v:'non'}].map((x, i) => i || L.length > 1 ? x : {h:'Oui, je le refais', v:'oui'})) !== 'oui') return;
+      for(const {n, but} of L){ const [e, d = ''] = n.split(','), p = e === '0' ? -1 - d.search(/[1-9]/) : e.length - 1, g = Math.max(2, e.length, p + 1 + Math.max(but, 0)), dc = Math.max(1, d.length, d.length + Math.max(-but, 0) - (d ? 0 : (e.match(/0*$/)[0].length)));
+        S.vide(); await c08_glisser(S, {n, but, g, dc:Math.min(dc, 7 - g), zeros:'eleve'}, `Fais ${c08_esp(n)} ${c08_op(but)}.`); S.note(`${c08_esp(n)} ${c08_op(but)} = ${c08_fois(n, but)}. ${plu(Math.abs(but), 'glissade')} vers la ${but > 0 ? 'gauche' : 'droite'}.`); await S.suite(); } };
+  f.id = 'oeil'; f.oeil = o; return f; }
+
 /* page 0 : l'argent de 10 paquets. 10 colonnes pareilles (une par paquet). Dans chaque ligne, 10 pièces pareilles : l'élève touche la ligne, elles s'échangent contre 1 plus grosse. */
 function c08_dixfois(S, e, d, u, apres1){ const R = [...Array(e).fill(100), ...Array(d).fill(10), ...Array(u).fill(1)], n = R.length, pasY = Math.min(27, 240/n), x0 = 48, pasX = 30, y0 = 58, sv = S.svg; sv.classList.add('touche', 'stable');
-  sv.append(tx(x0 + 4.5*pasX, 15, '10 paquets : 10 colonnes pareilles', 'etiq doux', 13.5)); for(let i = 0; i < 10; i++) sv.append(tx(x0 + i*pasX, 36, i + 1, 'etiq doux', 12.5));
+  const tete = s('g', {}, tx(x0 + 4.5*pasX, 15, '10 paquets : 10 colonnes pareilles', 'etiq doux', 13.5)); for(let i = 0; i < 10; i++) tete.append(tx(x0 + i*pasX, 36, i + 1, 'etiq doux', 12.5)); sv.append(tete);
   const nomP = c => c === 100 ? '1 €' : c === 10 ? '10 centimes' : '1 centime', gros = c => c === 100 ? '10 €' : c === 10 ? '1 €' : '10 centimes', kk = c => Math.min(pasY/2 - 1.5, c >= 100 ? 12.5 : c >= 10 ? 11.5 : 10)/(c >= 100 ? 19 : c >= 10 ? 16 : 13);
   return new Promise(res => { let fait = 0;
     R.forEach((c, j) => { const y = y0 + j*pasY, g = s('g', {class:'part c08rang'}), P = []; g.append(s('rect', {x:2, y:y - pasY/2, width:336, height:pasY, class:'c08zone'}));
@@ -122,7 +175,7 @@ function c08_dixfois(S, e, d, u, apres1){ const R = [...Array(e).fill(100), ...A
       g.addEventListener('click', () => { if(g.classList.contains('pris')) return; g.classList.add('pris'); fait++; if(fait === 1 && apres1) apres1();
         P.forEach(w => { w.style.transform = `translate(${x0 - 22}px,${y}px)`; w.style.opacity = 0; });
         setTimeout(() => { if(cur !== S || !g.isConnected) return; P.forEach(w => w.remove()); g.append(c === 100 ? c08_billet(x0 - 18, y, 10, Math.min(.66, (pasY - 3)/28)) : piece(x0 - 22, y, c*10, kk(c*10)), tx(x0 + 8, y + 4.5, `10 fois ${nomP(c)} : ${gros(c)}`, 'etiq g', 13.5)); }, 760);
-        if(fait === n) setTimeout(() => { if(cur === S) res(); }, 1150); });
+        if(fait === n) setTimeout(() => { if(cur === S){ tete.remove(); res(); } }, 1150); });
       sv.append(g); }); }); }
 /* avant / après : les mêmes nombres de pièces, mais chaque pièce est devenue 10 fois plus grosse */
 function c08_avantApres(S, e, d, u, t, T){ const R = [...Array(e).fill(100), ...Array(d).fill(10), ...Array(u).fill(1)], n = R.length, pas = Math.min(34, 304/n), x = i => 170 + (i - (n - 1)/2)*pas, k = Math.min(1, (pas - 3)/34);
@@ -157,7 +210,7 @@ function c08_partage(S, T, U, D, apres1){ const sv = S.svg; sv.classList.add('to
    « Voir le tableau » rouvre le tableau à glissades sur ce nombre, à la demande. */
 const c08_faute = (brut, o) => { const txt = c08_esp(brut), n = o.n, k = o.k, x = c08_num(brut), v = c08_num(n), F = c08_esp(10**Math.abs(k)), gd = k > 0 ? 'grand' : 'petit', pres = (p, q) => Math.abs(p - q) < 1e-9;
   if(!brut) return 'Tu n’as encore rien écrit. Touche les chiffres.';
-  if(pres(x, v)) return brut.replace(/^0+(?=\d)/, '') !== n ? `${txt}, c’est encore ${n} : un zéro au bout ne change rien. Il faut ${F} fois plus ${gd}.` : `Tu as récrit ${n}. Il faut ${F} fois plus ${gd}.`;
+  if(pres(x, v)) return brut.replace(/^0+(?=\d)/, '') !== n ? `${txt}, c’est encore ${n} : un zéro au bout ne change rien. Le nombre doit devenir ${F} fois plus ${gd}.` : `Tu as récrit ${n}. Le nombre doit devenir ${F} fois plus ${gd}.`;
   if((x > v) !== (k > 0)) return `${txt}, c’est plus ${x > v ? 'grand' : 'petit'} que ${n}. Or ${c08_op(k)} rend plus ${gd}.`;
   for(const j of [1, 2, 3]) if(j !== Math.abs(k) && pres(x, v*10**(Math.sign(k)*j))) return `${txt}, c’est ${n} ${c08_op(Math.sign(k)*j)}. Je veux ${n} ${c08_op(k)}.`;
   if(k > 0 && n.includes(',') && pres(x, Math.floor(v)*10**k + v - Math.floor(v))) return 'Tu as changé seulement le chiffre d’avant la virgule. Tous les chiffres glissent.';
@@ -201,7 +254,7 @@ function c08_cahier(Gr, n, k, y, z){ z = z || 1; if(Gr.tagName === 'g') Gr.textC
 /* le mètre : une règle qu'on coupe en 10, puis en 100 */
 function c08_regle(S){ const X = 20, W = 300, y = 112, g = s('g', {class:'ligne'}), t = s('g'); S.svg.append(s('rect', {x:X - 6, y, width:W + 12, height:66, rx:6, class:'reglecorps'}), g, t, tx(170, y - 18, '1 mètre', 'etiq', 20));
   const R = {coupe(n){ g.textContent = ''; t.textContent = ''; for(let i = 0; i <= n; i++){ const maj = n <= 10 || i % 10 === 0, x = X + W*i/n; g.append(s('line', {x1:x, y1:y, x2:x, y2:y + (maj ? 30 : i % 5 === 0 ? 21 : 13), class:maj ? 'tmaj' : 'tmin'})); }
-      if(n === 100) [0, 50, 100].forEach(v => t.append(tx(X + W*v/100, y + 54, v, 'etiq', 16))); }}; R.coupe(1); cadre(S, 60, 200); return R; }
+      if(n === 100) [0, 50, 100].forEach(v => t.append(tx(X + W*v/100 - (v === 100 ? 9 : 0), y + 54, v, 'etiq', 16))); }}; R.coupe(1); cadre(S, 60, 200); return R; }
 /* une planche de 1,5 m, mesurée avec de grands pas (mètres) puis avec de petits pas (centimètres). et : 0 la planche seule, 1 les deux règles, 2 avec les nombres */
 function c08_planche(S, et){ const X = 35, M = 180, y = 118, sv = S.svg, g = s('g', {class:'ligne'});
   sv.append(s('rect', {x:X, y, width:1.5*M, height:42, rx:5, class:'c08bois'}), tx(X + .75*M, y + 27, 'la planche', 'c08surbois', 16), g);
@@ -270,7 +323,7 @@ const C10 = [
     S.note(r === '25' ? 'Oui. C’était le bon : 25.'
       : r === '2,50' ? 'Regarde. 2,50, c’est encore 2,5 : rien n’a été multiplié. Ici, le truc de Tom rate.'
       : 'Regarde. Dans 20,5, seul le 2 a glissé. Le 5 glisse aussi : 25.', r !== '25'); await S.suite();
-    S.ask('Alors, le truc de Tom ?', true); S.note('Le zéro n’est pas la règle. La règle : chaque chiffre glisse d’une colonne. On écrit un zéro seulement dans une colonne vide, avant la virgule.'); await S.suite(); }, undefined, 'zero'),
+    S.ask('Alors, le truc de Tom ?', true); S.note('Le zéro n’est pas la règle. La règle : chaque chiffre glisse d’une colonne. On écrit un zéro seulement pour garder une place : une colonne vide entre les chiffres et la virgule.'); await S.suite(); }, undefined, 'zero'),
   /* 2. ÷ 10 : l'addition partagée entre 10. Il partage lui-même chaque billet et chaque pièce (1 gros = 10 petits, un chacun), puis il retrouve la même chose dans le tableau. Le signe ÷ est présenté ici. */
   sc([po('n', 'L’addition', ['32,4', '23,5', '21,3'], '32,4', x => x + '0 €')], async (S, v) => { const n = v.n, [T, U, D] = n.replace(',', '').split('').map(Number), c = Math.round(c08_num(n)*100), bon = EURO(c/10), gros = EURO(c*10).replace(',00', ''), moins = EURO(c - 1000);
     c08_addition(S, EURO(c));
@@ -311,7 +364,7 @@ const C10 = [
       oui:'1, puis 10, puis 100. Deux glissades : 100 fois plus. × 100, c’est × 10, puis encore × 10.', non:r => r === 'x1' ? '20, c’est 10 + 10. Mais ici on prend 10 fois, puis encore 10 fois : 10 dizaines, ça fait 100.' : 'Une seule glissade fait × 10. Avec la deuxième, c’est encore 10 fois plus : 100.'});
     S.note(`1 glissade : × 10. 2 glissades : × 100. 3 glissades : × ${M}. À chaque colonne, encore 10 fois plus.`); await S.suite();
     S.vide(); await c08_glisser(S, {n:n1, but:2, g:3, dc:2, zeros:'eleve'}, `Fais ${n1} × 100. Une colonne vide avant la virgule ? Touche-la : tu y écris un zéro.`);
-    S.note(`${n1} × 100 = ${c08_fois(n1, 2)}. Sans le zéro, on lirait ${n1.replace(',', '')}. Le zéro garde la place des unités. Pas de zéro devant, pas de zéro après la virgule.`); await S.suite();
+    S.note(`${n1} × 100 = ${c08_fois(n1, 2)}. Sans le zéro, on lirait ${n1.replace(',', '')}. Le zéro garde la place des unités. Pas de zéro tout devant. Pas de zéro au bout, après la virgule.`); await S.suite();
     S.vide(); await c08_glisser(S, {n:n2, but:3, g:3, dc:3, zeros:'eleve'}, `Fais ${n2} × ${M}.`);
     S.note(`${n2} × ${M} = ${c08_fois(n2, 3)}. Trois glissades. Le zéro de devant ne sert plus : on ne l’écrit pas.`); await S.suite(); }),
   /* 4. Les nombres entiers : où est leur virgule ? Il le dit d'abord. Puis les petits nombres (5 ÷ 10), et les zéros qu'il écrit lui-même (0,07 ; 0,045). */
@@ -319,7 +372,7 @@ const C10 = [
     S.svg.append(tx(170, 185, n, 'etiq', 100));
     await quest(S, {q:`${n} n’a pas de virgule écrite. Si on l’écrit, elle est…`, opts:[{h:`Après le ${d2} : ${n},0`, v:'b'}, {h:`Entre le ${d1} et le ${d2} : ${d1},${d2}`, v:'x1'}, {h:`Avant le ${d1} : 0,${n}`, v:'x2'}], fixe:true,
       apres:() => { S.svg.textContent = ''; c08_glisse(S, {n:n + ',0', but:0, g:2, dc:2, stat:true}); },
-      oui:`${n}, c’est ${n} unités et 0 dixième : ${n},0. La virgule est cachée juste après les unités.`, non:r => r === 'x1' ? `${d1},${d2}, c’est ${d1} unités et ${d2} dixièmes : moins que ${+d1 + 1}. Ce n’est plus ${n}.` : `0,${n}, c’est moins que 1. Ce n’est plus ${n}.`});
+      oui:`${n}, c’est ${n} unités et 0 dixième : ${n},0. La virgule est cachée juste après les unités.`, non:r => r === 'x1' ? `${d1},${d2}, c’est ${d1} unités et ${d2} dixièmes : moins que ${+d1 + 1}. Ce n’est plus ${n}. La virgule est cachée juste après les unités : ${n},0.` : `0,${n}, c’est moins que 1. Ce n’est plus ${n}. La virgule est cachée juste après les unités : ${n},0.`});
     S.vide(); await c08_glisser(S, {n, but:-1, g:3, dc:2}, `Fais ${n} ÷ 10.`);
     S.note(`${n} ÷ 10 = ${c08_fois(n, -1)}. Le ${d2} est passé après la virgule : ${d2} dixièmes.`); await S.suite();
     S.vide(); S.svg.append(c08_billet(170, 104, 5, 2.2)); amisRang(S, 10, 170, 208, 318, 32); cadre(S, 40, 240);
@@ -330,7 +383,8 @@ const C10 = [
     S.vide(); await c08_glisser(S, {n:'7', but:-2, g:2, dc:2, zeros:'eleve'}, 'Fais 7 ÷ 100. Pense aux zéros.');
     S.note('7 ÷ 100 = 0,07. On lit : 7 centièmes. Comme 7 € partagés entre 100 : 7 centimes chacun.'); await S.suite();
     S.vide(); await c08_glisser(S, {n:'45', but:-3, g:3, dc:3, zeros:'eleve'}, `Fais 45 ÷ ${M}. Pense aux zéros.`);
-    S.note(`45 ÷ ${M} = 0,045. Trois glissades vers la droite. Deux zéros gardent la place des unités et des dixièmes.`); await S.suite(); }),
+    S.note(`45 ÷ ${M} = 0,045. Trois glissades vers la droite. Deux zéros gardent la place des unités et des dixièmes.`); await S.suite();
+    S.ask('Alors, où écrire un zéro ?', true); S.note('Dans les unités, si elles sont vides. Et dans chaque colonne vide entre les chiffres et la virgule. Jamais tout devant. Jamais tout au bout, après la virgule.'); await S.suite(); }),
   /* Sur le cahier, sans tableau : les mêmes chiffres dans le même ordre, et la virgule se retrouve plus loin. C'est ce que le professeur appelle « décaler la virgule ». Puis il écrit seul le résultat, au clavier. */
   sc([], async S => { const Gr = s('g'), n0 = '2,75'; S.svg.append(Gr);
     /* sous le tableau, une seule ligne : le nombre comme il s'écrit sur le cahier, virgule en orange. Elle change à chaque glissade. */
@@ -402,22 +456,22 @@ const C10 = [
 ];
 /* Le défi : 8 questions, dont 5 où il produit lui-même le résultat (clavier ou tableau, zéros compris). Jamais les nombres de la leçon. */
 const c08_defiClavier = (S, o, phrase, pq) => { const A = c08_clavier(S, Object.assign({aide:false}, o)); return uneFois(S, A, phrase, () => (A.val() ? c08_faute(A.val(), o) + ' ' : '') + pq + ` ${o.n} ${c08_op(o.k)} = ${A.att}.` + (o.unite === '€' && /,\d$/.test(A.att) ? ` En euros : ${A.att}0 €.` : '')); };
-const c08_defiTableau = (S, n, k, g, dc, pq) => { const A = c08_glisse(S, {n, but:k, g, dc, zeros:'eleve', muet:true}); return uneFois(S, A, `Calcule ${n} ${c08_op(k)} dans le tableau. Pense aux zéros.`, `${n} ${c08_op(k)} = ${c08_fois(n, k)}. ${plu(Math.abs(k), 'glissade')} vers la ${k > 0 ? 'gauche' : 'droite'}. ${pq}`); };
+const c08_defiTableau = (S, n, k, g, dc, pq) => { const A = c08_glisse(S, {n, but:k, g, dc, zeros:'eleve', muet:true}); return uneFois(S, A, `Calcule ${n} ${c08_op(k)} dans le tableau. Pense aux zéros.`, () => (A.k() === 0 ? 'Les chiffres n’avaient pas bougé. ' : A.k() !== k ? `Tu avais fait ${n} ${c08_op(A.k())}. ` : A.manque() ? 'Bien glissé. Mais il manquait un zéro. ' : 'Bien glissé. Mais il y avait un zéro en trop. ') + `${n} ${c08_op(k)} = ${c08_fois(n, k)}. ${plu(Math.abs(k), 'glissade')} vers la ${k > 0 ? 'gauche' : 'droite'}. ${pq}`); };
 const D10 = [
-  QD('Multiplier par 10 : écrire le résultat', 1, S => { const n = pick(['2,08', '7,4', '0,64', '15,3', '3,9']); return c08_defiClavier(S, {n, k:1, calc:`${n} × 10`}, 'Écris le résultat.', 'Multiplier par 10 : chaque chiffre glisse d’une colonne vers la gauche.'); }),
-  QD('Diviser par 10 : écrire le résultat', 2, S => { const n = pick(['30,6', '52,4', '7,5', '81,2']); return c08_defiClavier(S, {n, k:-1, calc:`${n} ÷ 10`}, 'Écris le résultat.', 'Diviser par 10 : chaque chiffre glisse d’une colonne vers la droite.'); }),
-  QD('Multiplier par 100 ou par 1 000', 3, S => { const [n, k, g, dc] = pick([['3,07', 2, 3, 3], ['1,6', 2, 3, 2], ['0,008', 3, 2, 3], ['4,5', 3, 4, 2], ['0,9', 2, 2, 2]]); return c08_defiTableau(S, n, k, g, dc, 'Un zéro seulement dans une colonne vide avant la virgule.'); }),
+  QD('Multiplier par 10', 1, S => { const n = pick(['2,08', '8,3', '0,64', '15,3', '3,9']); return c08_defiClavier(S, {n, k:1, calc:`${n} × 10`}, 'Écris le résultat.', 'Multiplier par 10 : chaque chiffre glisse d’une colonne vers la gauche.'); }),
+  QD('Diviser par 10', 2, S => { const n = pick(['30,6', '52,4', '9,4', '81,2']); return c08_defiClavier(S, {n, k:-1, calc:`${n} ÷ 10`}, 'Écris le résultat.', 'Diviser par 10 : chaque chiffre glisse d’une colonne vers la droite.'); }),
+  QD('Multiplier par 100 ou par 1 000', 3, S => { const [n, k, g, dc] = pick([['3,07', 2, 3, 3], ['1,3', 2, 3, 2], ['0,008', 3, 2, 3], ['4,5', 3, 4, 2], ['0,7', 2, 2, 2]]); return c08_defiTableau(S, n, k, g, dc, 'Un zéro garde la place de chaque colonne vide entre les chiffres et la virgule.'); }),
   QD('Diviser un nombre entier', 4, S => { const [n, k, g, dc] = pick([['64', -2, 3, 2], ['9', -1, 2, 2], ['3', -2, 2, 2], ['85', -1, 3, 2], ['52', -3, 3, 3]]); return c08_defiTableau(S, n, k, g, dc, 'La virgule d’un nombre entier est cachée juste après les unités.'); }),
   QD('Le piège du zéro au bout', 'zero', S => { const n = pick(['4,7', '3,6', '0,8', '12,4']), [E, D] = n.split(',');
     return qcm(S, {avant:() => c08_gros(S, `10 fois ${n}`), q:`Lequel vaut 10 fois ${n} ?`, opts:[c08_fois(n, 1), n + '0', E + '0,' + D], apres:() => { c08_glisse(S, {n, but:1, k0:1, g:3, dc:2, stat:true}); },
       pq:`10 fois ${n} : chaque chiffre glisse d’une colonne vers la gauche. ${c08_fois(n, 1)}.`, non:r => r === 'x1' ? `${n}0, c’est encore ${n} : un zéro au bout ne change rien. 10 fois ${n}, c’est ${c08_fois(n, 1)}.` : `Tous les chiffres glissent, pas seulement ceux d’avant la virgule. 10 fois ${n}, c’est ${c08_fois(n, 1)}.`}); }),
-  QD('Choisir le bon sens', 'sens', S => { const [n, k] = pick([['0,8', -1], ['7,5', -1], ['0,06', 1], ['3,2', 1], ['46', -1]]), gd = k > 0 ? 'grand' : 'petit', res = c08_fois(n, k);
+  QD('Choisir le bon sens', 'sens', S => { const [n, k] = pick([['0,8', -1], ['6,9', -1], ['0,06', 1], ['3,7', 1], ['74', -1]]), gd = k > 0 ? 'grand' : 'petit', res = c08_fois(n, k);
     return qcm(S, {avant:() => c08_gros(S, `${n} ${c08_op(k)}`), q:`${n} ${c08_op(k)} : le résultat ?`, opts:[res, c08_fois(n, -k), n.includes(',') ? n + '0' : n + ',0'], apres:() => { c08_glisse(S, {n, but:k, k0:k, g:3, dc:3, stat:true}); },
       pq:`${c08_op(k)} rend plus ${gd} : les chiffres glissent vers la ${k > 0 ? 'gauche' : 'droite'}. ${n} ${c08_op(k)} = ${res}.`, non:r => r === 'x1' ? `${c08_fois(n, -k)}, c’est plus ${k > 0 ? 'petit' : 'grand'} que ${n}. Or ${c08_op(k)} rend plus ${gd}. ${n} ${c08_op(k)} = ${res}.` : `Un zéro au bout ne change rien : c’est encore ${n}. ${n} ${c08_op(k)} = ${res}.`}); }),
   QD('Changer d’unité', 'metre', S => { const M = c08_esp(1000), q = pick([{q:'1,75 m', n:'1,75', k:2, u:'cm', mot:'centimètres', rel:'1 m = 100 cm', pq:'Le centimètre est plus petit que le mètre : il en faut plus.'}, {q:'60 cm', n:'60', k:-2, u:'m', mot:'mètres', rel:'1 m = 100 cm', pq:'Le mètre est plus gros que le centimètre : il en faut moins.'},
       {q:'450 g', n:'450', k:-3, u:'kg', mot:'kilos', rel:`1 kg = ${M} g`, pq:'Le kilo est plus gros que le gramme : il en faut moins.'}, {q:'1,2 kg', n:'1,2', k:3, u:'g', mot:'grammes', rel:`1 kg = ${M} g`, pq:'Le gramme est plus petit que le kilo : il en faut plus.'}, {q:'3,4 km', n:'3,4', k:3, u:'m', mot:'mètres', rel:`1 km = ${M} m`, pq:'Le mètre est plus petit que le kilomètre : il en faut plus.'}]);
     return c08_defiClavier(S, {n:q.n, k:q.k, titre:q.rel, unite:q.u}, `Écris ${q.q} en ${q.mot}.`, q.pq); }),
-  QD('Dans la vie : 10 fois plus, 10 fois moins', 6, S => { const q = pick([{t:'10 baguettes à 1,15 € chacune. Tu paies… Écris le prix.', n:'1,15', k:1, titre:'10 baguettes à 1,15 €'}, {t:'100 timbres à 1,39 € chacun. Tu paies… Écris le prix.', n:'1,39', k:2, titre:'100 timbres à 1,39 €'},
+  QD('Les prix de la vie', 6, S => { const q = pick([{t:'10 baguettes à 1,15 € chacune. Tu paies… Écris le prix.', n:'1,15', k:1, titre:'10 baguettes à 1,15 €'}, {t:'100 timbres à 1,39 € chacun. Tu paies… Écris le prix.', n:'1,39', k:2, titre:'100 timbres à 1,39 €'},
       {t:'27,60 € à partager entre 10 amis. Chacun paie… Écris le prix.', n:'27,6', k:-1, titre:'27,60 € pour 10 amis'}, {t:'Un paquet de 10 stylos coûte 12,50 €. Un seul stylo coûte… Écris le prix.', n:'12,5', k:-1, titre:'10 stylos : 12,50 €'}]);
     return c08_defiClavier(S, {n:q.n, k:q.k, titre:q.titre, unite:'€'}, q.t, q.k > 0 ? 'Plusieurs fois le même prix : on multiplie.' : 'Partager en 10 : on divise par 10.'); })
 ];

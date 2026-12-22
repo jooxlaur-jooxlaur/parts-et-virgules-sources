@@ -92,12 +92,12 @@ const C6 = [
       note:`Aucune pièce de 10 centimes : le zéro garde la place. ${EURO(b3)}, ce n’est pas 0,${b3} €.`});
     await paie(203, {pieces:[100, 10, 1], but:'Paie 2,03 €. Tu as maintenant la pièce de 1 euro.', faux:[100, 100, 10, 10, 10], piege:A => A.nb(100) === 2 && A.nb(10) === 3 && !A.nb(1) ? 'Tu as posé 2 euros et 3 pièces de 10 centimes : 2,30 €. Je veux 2,03 € : regarde où est le zéro.' : '',
       indice:'Avant la virgule : 2 euros. Puis 0 pièce de 10 centimes. Puis 3 pièces de 1 centime.', montre:'2 pièces de 1 euro, aucune pièce de 10 centimes, 3 pièces de 1 centime : 2,03 €.', dit:'2,03 € : 2 euros et 3 centimes.',
-      note:'Avant la virgule : les euros.' + places(`2,${dx(0)}${cx(3)}`, [['2 euros'], ['0 dixième : aucune', 'lh'], ['3 centièmes : 3 centimes', 'lc']])}); },
+      note:'Avant la virgule : les euros.' + places(`2,${dx(0)}${cx(3)}`, [['2 euros'], ['0 dixième : 0 centime', 'lh'], ['3 centièmes : 3 centimes', 'lc']])}); },
     v => { if(v.b2 % 10 === 0) v.b2 += 4; if(v.b2 % 10 === Math.floor(v.b2/10)) v.b2 += v.b2 % 10 < 9 ? 1 : -1; }),
 
   /* Les vraies pièces : 20, 50, 5 et 2 centimes sont des raccourcis. Puis il lit un tas de vraies pièces et écrit le prix. */
   sc([], async S => { c06_seul(); [1, 2, 5, 10, 20, 50, 100, 200].forEach((c, i) => S.svg.append(c06_piece(50 + (i % 4)*80, 84 + Math.floor(i/4)*104, c, c >= 100 ? 31 : c >= 10 ? 27 : 23)));
-    S.ask('Dans un porte-monnaie, il y a 8 sortes de pièces.'); S.note('Le nombre écrit dessus dit combien de centimes. Sauf les deux plus grosses : 1 euro et 2 euros.'); await S.suite();
+    S.ask('Dans un porte-monnaie, il y a 8 sortes de pièces.'); S.note('Le nombre écrit dessus dit combien de centimes. Sauf sur deux pièces : 1 euro et 2 euros.'); await S.suite();
     S.vide(); c06_seul(); S.svg.append(c06_piece(170, 130, 20, 50));
     await quest(S, {q:'1 pièce de 20 centimes, c’est comme…', opts:[{h:'20 pièces de 10 centimes', v:'x1'}, {h:'2 pièces de 10 centimes', v:'b'}, {h:'2 pièces de 1 centime', v:'x2'}], fixe:true,
       apres:() => { S.svg.textContent = ''; S.svg.append(c06_piece(70, 130, 20, 36), tx(128, 141, '=', 'etiq', 32), c06_piece(196, 130, 10, 30), c06_piece(272, 130, 10, 30), tx(196, 190, '10', 'etiq', 18), tx(272, 190, '20', 'etiq', 18)); },
@@ -153,7 +153,7 @@ const C6 = [
   /* 3. LE piège : le plus long n'est pas le plus grand. Le pari, puis la méthode (même nombre de chiffres), puis trois duels où il ajoute lui-même le zéro. Dans le 2e, c'est le plus long qui gagne. */
   sc([p('d', 'Premier prix : dixièmes', 1, 9, 3, {aff:x => '0,' + x + ' €'}), pCent('c', 'Deuxième prix', 25)], async (S, v) => { const {d, c} = v, D = Math.floor(c/10), C = c % 10, un = 10*d > c, A = `0,${d} €`, B = `0,${CC(c)} €`; c06_seul();
     S.svg.append(tx(170, 150, '?', 'etiq doux', 90));
-    await quest(S, {q:'Qui a le plus d’argent ?', opts:[{h:A, v:un ? 'b' : 'x'}, {h:B, v:un ? 'x' : 'b'}], fixe:true, apres:async () => { S.svg.textContent = ''; await c06_deux(S, 10*d, c, `0,${d} = 0,${d}0`, `0,${CC(c)}`, {anime:true, cents:true}); },
+    await quest(S, {q:'Le plus d’argent, c’est…', opts:[{h:A, v:un ? 'b' : 'x'}, {h:B, v:un ? 'x' : 'b'}], fixe:true, apres:async () => { S.svg.textContent = ''; await c06_deux(S, 10*d, c, `0,${d} = 0,${d}0`, `0,${CC(c)}`, {anime:true, cents:true}); },
       oui:`0,${d} €, c’est 0,${d}0 € : ${10*d} centimes. 0,${CC(c)} € : ${c} centimes. ${Math.max(10*d, c)}, c’est plus que ${Math.min(10*d, c)}.`,
       non:() => un ? `Tu as peut-être vu que ${c} est plus grand que ${d}. Mais 0,${d}, c’est 0,${d}0 : ${10*d} centimes, contre ${c}.` : ''});
     S.vide(); c06_seul(); cadre(S, 0, 200); const T = c06_pose(S, [{e:0, d, c:null}, {e:0, d:D, c:C}], {u:'euros'});
@@ -393,9 +393,9 @@ function c06_quarts(S, G, lab){ const hits = s('g'), bad = s('g'); S.svg.append(
 
 const D6 = [
   /* deux comparaisons : une où le plus long perd, une où le plus long gagne. « Toujours le plus long » ou « toujours le plus court » : l'une des deux tombe. */
-  QD('Comparer : le plus long n’est pas toujours le plus grand', 3, S => { const [a, b] = pick([['0,8', '0,72'], ['0,6', '0,57'], ['1,4', '1,38'], ['0,9', '0,81']]), va = c06_cent(a), vb = c06_cent(b), inv = Math.random() < .5;
+  QD('Le nombre le plus long n’est pas toujours le plus grand', 3, S => { const [a, b] = pick([['0,8', '0,72'], ['0,6', '0,57'], ['1,4', '1,38'], ['0,9', '0,81']]), va = c06_cent(a), vb = c06_cent(b), inv = Math.random() < .5;
     return qcm(S, {q:'Le plus grand ?', opts:inv ? [{h:b, v:'x'}, {h:a, v:'b'}] : [{h:a, v:'b'}, {h:b, v:'x'}], fixe:true, apres:() => c06_defiPose(S, a, b), pq:`${a}, c’est ${a}0 : ${va % 100} centièmes, contre ${vb % 100}. Le plus long n’est pas toujours le plus grand.`}); }),
-  QD('Comparer : ajouter le zéro, puis comparer', 3, S => { const [a, b] = pick([['0,6', '0,64'], ['0,2', '0,29'], ['1,3', '1,36'], ['0,7', '0,78']]), va = c06_cent(a), vb = c06_cent(b), inv = Math.random() < .5;
+  QD('Ajouter le zéro, puis comparer', 3, S => { const [a, b] = pick([['0,6', '0,64'], ['0,2', '0,29'], ['1,3', '1,36'], ['0,7', '0,78']]), va = c06_cent(a), vb = c06_cent(b), inv = Math.random() < .5;
     return qcm(S, {q:'Le plus grand ?', opts:inv ? [{h:b, v:'b'}, {h:a, v:'x'}] : [{h:a, v:'x'}, {h:b, v:'b'}], fixe:true, apres:() => c06_defiPose(S, a, b), pq:`${a}, c’est ${a}0 : ${va % 100} centièmes, contre ${vb % 100}. Ici, c’est le plus long le plus grand. On met le même nombre de chiffres, puis on compare.`}); }),
   QD('Écrire un prix avec la virgule', 'places', async S => { const l = pick([[5, 2, 2], [5, 1], [2, 2], [100, 2, 1], [200, 5, 2], [20, 20, 5, 1]]), t = l.reduce((x, y) => x + y, 0); S.svg.classList.add('stable'); cadre(S, 0, 284); const A = c06_cases(S, {tas:l, ecris:true});
     const ok = await uneFois(S, A, 'Combien d’argent ? Écris le prix.', () => `Tu avais écrit ${A.lu()}. ${l.map(c06_nomP).join(' + ')} : ${t >= 100 ? Math.floor(t/100) + (t >= 200 ? ' euros et ' : ' euro et ') : ''}${plu(t % 100, 'centime')}. Ça s’écrit ${EURO(t)}.`); await A.range(); return ok; }),
@@ -419,3 +419,27 @@ const D6 = [
 const c06_cent = t => Math.round(parseFloat(t.replace(',', '.'))*100);
 /* pour le défi : les deux nombres posés virgule sous virgule, le zéro écrit */
 function c06_defiPose(S, a, b){ cadre(S, 0, 200); const [e, d] = a.split(','), [E, r] = b.split(','); c06_pose(S, [{e, d, c:0, mot:c06_cent(a) % 100 + ' centièmes'}, {e:E, d:r[0], c:r[1], mot:c06_cent(b) % 100 + ' centièmes'}]); }
+
+/* ───── le pont et le Coup d'œil du chapitre 6 ───── */
+/* deux petits carrés de 100, côte à côte, dans une phrase : [[cases orange, étiquette], …] */
+function c06_mini(L){ const g = s('svg', {viewBox:`0 0 ${L.length*130} 122`, style:'display:block;margin:8px auto 2px;width:min(100%,190px);height:auto', 'aria-hidden':'true'});
+  L.forEach(([n, t], q) => { const x = q*130 + 17; for(let i = 0; i < 100; i++) g.append(s('rect', {x:x + Math.floor(i/10)*9.6, y:2 + (i % 10)*9.6, width:9.6, height:9.6, class:'pc' + (i < n ? ' pris' : '')}));
+    g.append(s('rect', {x, y:2, width:96, height:96, class:'pcadre'}), tx(x + 48, 118, t, 'etiq', 17)); }); return g.outerHTML; }
+/* des pièces dans une phrase : [[centimes, étiquette], …] */
+function c06_minip(L){ const g = s('svg', {viewBox:`0 0 ${L.length*130} 84`, style:'display:block;margin:8px auto 2px;width:min(100%,250px);height:auto', 'aria-hidden':'true'});
+  L.forEach(([c, t], q) => g.append(c06_piece(q*130 + 65, 30, c, c >= 10 ? 27 : 21), tx(q*130 + 65, 79, t, 'etiq', 18))); return g.outerHTML; }
+/* une carte du Coup d'œil peut montrer des pièces : {type:'pieces', pieces:[20, 5]} */
+{ const avant = pDessin; pDessin = function(sp, B){ if(sp.type !== 'pieces') return avant(sp, B);
+    const g = s('g', {class:'pdes'}), L = sp.pieces, m = L.length, r = m === 1 ? 38 : m === 2 ? 27 : 24, X = m === 1 ? [0] : m === 2 ? [-32, 32] : [-28, 28, 0], Y = m === 3 ? [-26, -26, 26] : [0, 0, 0];
+    L.forEach((c, i) => g.append(c06_piece(B.x + B.w/2 + X[i], B.y + B.h/2 + Y[i], c, c >= 10 ? r : r*.85))); return {g, sp, num(){}}; }; }
+/* après une erreur : ce que vaut chaque carte, pas seulement « pas pareil » */
+{ const avant = oeilPourquoi; oeilPourquoi = p => p.d && p.d.pq ? (p.pareil ? 'C’était pareil. ' : 'Ce n’était pas pareil. ') + p.d.pq : avant(p); }
+/* les paires : [nombre écrit, sa valeur en centièmes, pièces (liste) | cases du carré (nombre) | autre nombre écrit (texte)] */
+const c06_paires = () => { const v = t => Math.round(parseFloat(t.replace(',', '.'))*100), cases = n => plu(n, 'petite case').replace('petite cases', 'petites cases'), nomN = t => `${t.replace(' €', '')}`;
+  const dit = t => { const n = v(t), eu = t.includes('€'); return `${t}, c’est ${eu ? plu(n, 'centime') : `${n} ${n > 1 ? 'centièmes' : 'centième'}`}`; };
+  const fais = pareil => ([t, a]) => { const g = {type:'ecrit', txt:t}, n = v(t);
+    if(Array.isArray(a)){ const k = a.reduce((x, y) => x + y, 0); return {g, d:{type:'pieces', pieces:a, pq:`${dit(t)}. ${a.length > 1 ? `Les pièces : ${a.join(' + ')} = ${k} centimes.` : `La pièce : ${k} centimes.`}`}, pareil, nom:pareil ? `${nomN(t)} : ${n} c` : `${n} c et ${k} c`}; }
+    if(typeof a === 'number') return {g, d:{type:'carre', a, b:100, pq:`${dit(t)}. Le carré : ${a >= 10 && a % 10 === 0 ? `${plu(a/10, 'colonne')}, ${cases(a)}` : cases(a)} sur 100.`}, pareil, nom:pareil ? `${n} cases` : `${n} et ${a} cases`};
+    return {g, d:{type:'ecrit', txt:a, pq:`${dit(t)}. ${dit(a)}.`}, pareil, nom:pareil ? `${t} = ${a}` : `${t} et ${a}`}; };
+  return [...[['0,05 €', [5]], ['0,20 €', [20]], ['0,2 €', [10, 10]], ['0,5 €', [50]], ['0,25 €', [20, 5]], ['0,30 €', [20, 10]], ['0,07 €', [5, 2]], ['0,7 €', [50, 20]], ['0,4', 40], ['0,08', 8], ['0,35', 35], ['0,6', 60], ['0,50', '0,5'], ['0,3', '0,30']].map(fais(true)),
+    ...[['0,5 €', [5]], ['0,05 €', [50]], ['0,2 €', [2]], ['0,02 €', [20]], ['0,30 €', [2, 1]], ['0,07 €', [50, 20]], ['0,7 €', [5, 2]], ['0,25 €', [20, 20, 5]], ['0,6', 6], ['0,08', 80], ['0,03', 30], ['0,40', 4], ['0,9', '0,09'], ['0,10', '0,01']].map(fais(false))]; };

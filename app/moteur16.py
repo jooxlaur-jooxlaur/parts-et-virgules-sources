@@ -68,13 +68,14 @@ rep(r"""    S.ask(p.dis || 'Refais la même quantité ici.'); let e = 0;
       else { C.pose(sol.n, sol.k); C.num(); S.ask('Regarde : c’est là. Compare avec l’exemple.'); await S.bouton('J’ai vu'); break; } }""",
     r"""    S.ask(p.dis || 'Refais la même quantité ici.'); let e = 0;
     const ouJeSuis = () => { const ty = p.cible.type, k = C.k(), n = C.n(); if(!k || ty === 'tableau' || ty === 'carre' || ty === 'ecrit' || (p.cible.U || 1) >= 8 || p.cible.labs || p.cible.uv) return '';
+      if((p.cible.U || 1) > 1) return ty === 'droite' ? `Là, tu es à ${k} ${k > 1 ? 'petits pas' : 'petit pas'} depuis 0. ` : '';
       return ty === 'droite' ? `Là, tu es à ${k} pas sur ${n}. ` : `Là, tu as pris ${plu(k, 'part')} sur ${n}. `; };
     const sansTete = t => String(t).replace(/^(Presque|Pas encore)\.\s*/, '');
     for(;;){ await S.bouton('Valider'); if(ok() && !(p.exact && C.n() !== sol.n)) break;
       if(ok()){ S.note('Pas encore. ' + sansTete(p.exactMot || `C’est la même quantité. Mais coupe comme l’exemple : en ${sol.n}.`), true, true); continue; }
       e++; fautes++;
       if(e === 1) S.note('Pas encore. ' + ouJeSuis() + sansTete(pAide(p, C, sol, 1)), true, true); else if(e === 2){ EX[i].num(); S.note('Pas encore. ' + ouJeSuis() + sansTete(pAide(p, C, sol, 2)), true, true); C.num(); }
-      else { C.pose(sol.n, sol.k); C.num(); S.note('Regarde : c’est là. Compare avec l’exemple.', true, true); await S.bouton('J’ai vu'); break; } }
+      else { C.pose(sol.n, sol.k); C.num(); S.note('Regarde : c’est là.' + (T.tag ? '' : ' Compare avec l’exemple.'), true, true); await S.bouton('J’ai vu'); break; } }
     $('note').textContent = ''; $('note').className = '';""")
 # le nom posé sur la droite : une fraction s'écrit l'une sur l'autre, comme partout ailleurs
 rep(r"""    if(L.nom) g.append(tx(Math.max(x0 + 6, Math.min(x1 - 6, fin)), y - (L.nums ? 32 : 22), L.nom, 'etiq fh', 17)); return L; };""",
@@ -128,3 +129,7 @@ rep(r"""const fin = !c.libre && (c.U || 1) >= 15 && (c.n || 1) === 1 && !c.v0 &&
 # la raison d'une erreur s'affiche aussi en révision, en « À consolider » et au réveil (pas seulement dans le défi)
 rep(r"""  if(!ok && S.etape === 'defi') S.pourquoi = (o.non && o.non(r)) || o.pq || '';""",
     r"""  if(!ok && (S.etape === 'defi' || $('play').classList.contains('revision'))) S.pourquoi = (o.non && o.non(r)) || o.pq || '';""")
+
+# pont, phrases à finir : une fin fausse reçoit le même verdict que partout (« Ce n'est pas ça » + la raison)
+rep(r"""if(pq){ S.note(pq, true); await S.suite(); $('note').textContent = ''; $('note').className = ''; } else await S.suite(); }""",
+    r"""S.note(/^(Regarde|Non|Pas |Presque)/.test(pq) ? pq : 'Regarde. ' + (pq || 'La bonne fin est écrite en vert.'), true); await S.suite(); $('note').textContent = ''; $('note').className = ''; }""")

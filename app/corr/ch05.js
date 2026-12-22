@@ -335,3 +335,7 @@ const D5 = [
       {q:'Une gourde de 0,5 L, c’est…', o:[{h:'Un demi-litre', v:'b'}, {h:'5 litres', v:'x1'}, {h:'Un cinquième de litre', v:'x2'}], des:() => c05_bouteilles(S, [[170, 5, '0,5 L']], 96), pq:'0,5 : 5 dixièmes de litre. La moitié d’un litre.'}]);
     return qcm(S, {q:Q.q, opts:Q.o, apres:Q.des, pq:Q.pq}); })
 ];
+/* les mots que ce chapitre introduit et que le lexique n'a pas encore */
+lexAjoute('dizaine', 'dizaines?', 'Une dizaine', 'Un paquet de 10 choses entières. Une dizaine de tablettes : 10 tablettes entières. À ne pas mélanger avec un dixième, une petite part.',
+  g => { for(let i = 0; i < 10; i++) g.append(s('rect', {x:22 + (i % 5)*32, y:12 + Math.floor(i/5)*26, width:28, height:20, rx:4, fill:'var(--haut)'})); });
+lexAjoute('millimetre', 'millimètres?', 'Un millimètre', 'Une petite part de ta règle. 10 millimètres font 1 centimètre. On écrit : mm.', ['b', 10, 1]);
