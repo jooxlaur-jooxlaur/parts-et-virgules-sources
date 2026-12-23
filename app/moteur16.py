@@ -194,3 +194,10 @@ rep(r"""    if(M.scrollHeight > M.clientHeight + 6){ trop = true; sv.classList.a
     if(M.scrollHeight > M.clientHeight + 6){ trop = true; sv.classList.add('petit'); }""")
 # À la pause, une page qui avait fait taire les vues ne les voile plus (« Valide d'abord » alors que tout est validé).
 rep(r"""  voile(){ return lie.pari || lie.moi || """, r"""  voile(){ return lie.pari || (lie.moi && !lie.pause) || """)
+
+# nb() ne touche plus à l'intérieur des balises quand le texte contient un dessin (une espace insécable cassait les tracés des SVG écrits dans « sait »).
+rep(r"""const nb = x => nbT(x).replace(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, m => '<sup class="ex">' + [...m].map(c => c === '⁻' ? '−' : '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).join('') + '</sup>');""",
+    r"""const nb1 = x => nbT(x).replace(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, m => '<sup class="ex">' + [...m].map(c => c === '⁻' ? '−' : '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).join('') + '</sup>');
+const nb = x => /<(svg|path|g|line|circle|rect)\b/.test(String(x)) ? String(x).split(/(<[^>]*>)/).map((t, i) => i % 2 ? t : nb1(t)).join('') : nb1(x);""")
+# Noms du bilan du Coup d'œil : le « % » et le « € » sont larges, le mot suivant leur collait (« 25 %de 80 € »).
+rep(r"""Math.max(...t.split('/').map(q => q.length))*z*.6 + 6 : t.length*z*.56), esp = z*.32""", r"""Math.max(...t.split('/').map(q => q.length))*z*.6 + 6 : (t.length + (t.match(/[%€mMwW]/g) || []).length*.45)*z*.56), esp = z*.32""")

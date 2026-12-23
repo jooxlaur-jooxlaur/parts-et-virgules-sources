@@ -357,4 +357,4 @@ const DDV = [
   QD('Du nombre à virgule à la fraction', 6, S => { const [x, n, a, b, f1] = pick([['0,8', 8, 4, 5, [1, 8]], ['0,2', 2, 1, 5, [1, 2]], ['0,5', 5, 1, 2, [1, 5]]]);
     return qcm(S, {q:`${x} en fraction, c’est…`, opts:[{h:fr(a, b), v:'b'}, {h:fr(f1[0], f1[1]), v:'x1'}, {h:fr(n, 100), v:'x2'}], apres:() => { const F = B1(S, n, 10); grosTraits(S, F, b); }, pq:`${x}, c’est ${plu(n, 'dixième')} : ${frp(n, 10, '.')} On recolle ${10/b} par ${10/b} : ${frp(a, b, '.')}`}); })
 ];
-lexAjoute('diviser', 'divis(?:er|é|ée|és|ées|ion|ions)', 'Diviser', 'Partager en parts égales. Le signe : ÷. 3 ÷ 4 veut dire : 3 partagés entre 4.', ['b', 4, 3]);
+lexAjoute('diviser', 'divis(?:er|é|ée|és|ées|ion|ions)', 'Diviser', 'Partager en parts égales, ou chercher combien de fois ça rentre. Le signe : ÷. 3 ÷ 4 veut dire : 3 partagés entre 4.', ['b', 4, 3]);

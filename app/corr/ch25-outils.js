@@ -17,7 +17,7 @@ const c25_c = t => `<span class="nw">${t}</span>`;                              
 const c25_v = x => String(Math.round(x*100)/100).replace('.', ',');
 const c25_E = c => c % 100 ? EURO(c) : c/100 + ' €';
 /* trois réponses de 10 ou 11 signes ne tiennent pas côte à côte : on les empile (le moteur empile à partir de 12 signes) */
-const c25_opt = L => { const lg = t => String(t).replace(/<[^>]*>/g, '').length, M = Math.max(...L.map(x => lg(x.h || x))); return M >= 10 && M < 14 && L.length > 2 ? L.map(x => typeof x === 'string' ? (lg(x) === M ? x + '\u2060'.repeat(14 - M) : x) : x) : L; };
+const c25_opt = L => { const lg = t => String(t).replace(/<[^>]*>/g, '').length, M = Math.max(...L.map(x => lg(x.h || x))); return (M >= 10 || (innerWidth < 390 && M >= 8) || L.some(x => /^\d{3} \D{5}/.test(x.h || x))) && M < 14 && L.length > 2 ? L.map(x => typeof x === 'string' ? (lg(x) === M ? x + '\u2060'.repeat(14 - M) : x) : x) : L; };
 const c25_l = (pas, n) => Array.from({length:n}, (_, i) => c25_v(pas*(i + 1))).join(', ');
 async function c25_dis(S, ask, note, ko){ S.ask(ask, !!note); if(note) S.note(note, ko); await S.suite(); c25_net(S); }
 /* une question au milieu d'une page. non : [raison de la 2e réponse, raison de la 3e], suivies de la bonne raison. anime(ok, r) : le dessin prouve */
