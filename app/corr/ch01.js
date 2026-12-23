@@ -152,7 +152,7 @@ const C1 = [
     await quest(S, {q:`${Maj(N)} de la grande pizza, ou ${N} de la petite. Où manges-tu le plus ?`, opts:[{h:'La\u00a0grande', v:'La grande'}, {h:'La\u00a0petite', v:'La petite'}, 'Pareil'], bon:'La grande',
       apres:async () => { await S.wait(300); A.coupe(n); B.coupe(n); await S.wait(600); [A, B].forEach(P => { prendre(P.parts[0]); P.sors(P.parts[0]); }); await S.wait(300); },
       oui:'La grande pizza est plus grosse. Alors sa part est plus grosse aussi.', non:r => r === 'Pareil' ? 'Regarde les deux parts orange. Elles ont le même nom, mais pas la même taille. Grande pizza : grosse part.' : 'Regarde les deux parts orange. Celle de la petite pizza est plus petite.'});
-    await quest(S, {q:'La part orange de la petite pizza, comment elle s’appelle ?', opts:[{h:`${Maj(N)} aussi`, v:'b'}, {h:'Un demi-morceau', v:'x1'}, {h:`Pas ${N} : elle est trop petite`, v:'x2'}],
+    await quest(S, {q:'La part orange de la petite pizza, comment elle s’appelle ?', opts:[{h:`${Maj(N)} aussi`, v:'b'}, {h:'Un petit morceau', v:'x1'}, {h:`Pas ${N}, trop petite`, v:'x2'}],
       oui:`${n} parts égales, 1 prise. C’est ${N} de la petite pizza.`, non:() => `La taille ne compte pas. Compte : ${n} parts égales, 1 prise. C’est ${N} de la petite pizza.`});
     S.ask(`${Maj(N)}, ce n’est pas une taille.`); S.note(`C’est 1 part sur ${n} parts égales. Pour savoir si c’est gros, on demande : « ${N} de quoi ? »`); await S.suite();
   }, undefined, 'tout'),

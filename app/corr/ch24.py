@@ -6,7 +6,7 @@ bloc("PLUS.push({id:'brevet'", "VIE.push({ico:'🧾', q:'2 menus", r"""PLUS.push
     `Un nombre décimal s’arrête : ${c24_c(`${fr(1, 4)} = 0,25.`)} Mais ${c24_c(`${fr(1, 3)} = 0,333…`)} ne s’arrête jamais.`,
     `Deux fractions, le même nombre ? Recolle les parts, ou fais les produits en croix. ${c24_c(`${fr(2, 4)} = ${fr(3, 6)}`)}, parce que ${c24_c('2 × 6 = 3 × 4.')}`,
     `La racine carrée, c’est le côté du carré. ${c24_c(`${c24_r(16)} = 4`)}, parce que ${c24_c('4 × 4 = 16.')} Ce n’est pas la moitié.` + c24_mini()],
-  vie:'Dans ta vie : 2 sandwichs et 1 jus, c’est un paquet, puis un + . Des soldes, puis la monnaie : deux étapes. Une chambre carrée de 16 dalles : 4 dalles le long du mur.',
+  vie:'Dans ta vie : 2 sandwichs et 1 jus, c’est un paquet, puis on ajoute. Des soldes, puis la monnaie : deux étapes. Une chambre carrée de 16 dalles : 4 dalles le long du mur.',
   mission:'Prends un vrai ticket de caisse. Cherche une ligne avec plusieurs fois la même chose, comme « 3 × ». Calcule ce paquet, puis ajoute une autre ligne. Ou bien : trouve un sol carrelé, et fais un carré plein de dalles avec ton doigt. Combien de dalles en tout ? Combien sur un côté ?'});
 """)
 rep("'Un nombre qui peut s’écrire avec une virgule, comme 2,5.'", "'Un nombre à virgule qui s’arrête, comme 2,5. Un quart aussi : 0,25. Mais pas un tiers : 0,333… ne s’arrête jamais.'")

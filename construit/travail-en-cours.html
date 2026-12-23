@@ -858,6 +858,7 @@ html.sansMemoire #home h1{padding-right:96px}
   #milieu:has(#note.ko:not(:empty)) #vif{display:none}
   #milieu:has(#note.ko:not(:empty)) #ask{font-size:17.5px;font-weight:500;line-height:1.22}
 }
+#ans.court.long.vu.empile:has(.pasbon){display:flex;flex-direction:column}
 /* section 17 : les mots */
 .lexm{text-decoration:underline dotted;text-decoration-thickness:2px;text-underline-offset:.22em;text-decoration-color:var(--accent);cursor:pointer;border-radius:4px}
 .lexm:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -1366,132 +1367,299 @@ const compte = F => F.parts.filter(p => p.classList.contains('pris')).length;
 /* ═════════ CHAPITRE 1 : UNE PART ═════════ */
 const differents = (v, a, b, max) => { if(v[a] === v[b]) v[b] = v[b] < max ? v[b] + 1 : v[b] - 1; };
 const HEURE = [2, 3, 4, 6, 12];                      // les façons simples de couper une heure
+/* ───────── outils du chapitre 1 ───────── */
+const c01_css = () => { if($('c01css')) return; document.head.append(h('style', {id:'c01css'}, `
+.c01h output{color:var(--haut)} .c01titre{font-size:17px;font-weight:400;color:var(--doux);margin-bottom:6px} .c01case{display:inline-block;min-width:.75em;height:.85em;border:2px dashed var(--doux);border-radius:5px;vertical-align:middle}
+#ans button .c01nom{display:block;font-size:16px;font-weight:400;margin-top:2px} #vif .c01leg{font-size:19px;font-weight:600}
+.c01lame{fill:#C9D3DC;stroke:var(--encre);stroke-width:2;stroke-linejoin:round} .c01manche{fill:var(--encre)} .c01couteau line{stroke:var(--encre);stroke-width:3;stroke-dasharray:7 5}
+.c01couteau{cursor:ew-resize} .c01bouge{animation:c01va 1.5s ease-in-out 3} @keyframes c01va{0%,100%{transform:translateX(0)}30%{transform:translateX(-8px)}70%{transform:translateX(8px)}}
+@media (prefers-reduced-motion:reduce){.c01bouge{animation:none}}
+.c01papier{fill:#DDE2E6;stroke:#A9B2BA;stroke-width:1.5;stroke-linejoin:round} .c01mot{font-family:var(--corps);font-weight:700;fill:#fff;opacity:.45;text-anchor:middle;letter-spacing:5px;pointer-events:none}
+.c01copie{fill:var(--pris);fill-opacity:.25;stroke:var(--haut);stroke-width:2;stroke-dasharray:5 4} .c01trait{stroke:var(--encre);stroke-width:2.5}
+.c01carre .corps{fill:var(--choco);stroke:var(--carte);stroke-width:3;stroke-linejoin:round} .c01carre .part.pris .corps{fill:var(--pris)}
+.c01bon .c01b{fill:var(--choco)} .c01bon.pris .c01b{fill:var(--pris)} .c01boite{fill:#fff;fill-opacity:.01;stroke:var(--trait2);stroke-width:1.5;stroke-dasharray:4 4} .touche .c01clic{cursor:pointer}
+.c01zone{fill:#fff;fill-opacity:.01;cursor:pointer} #scene .numero.c01sombre{fill:var(--encre)}
+.c01bout{fill:var(--bas);stroke:#fff;stroke-width:3}
+.c01ici rect{fill:var(--okfond);stroke:var(--ok);stroke-width:2} .c01nomb rect{fill:var(--carte);stroke:var(--trait2);stroke-width:1.5} .c01nomb.c01ici rect{fill:var(--okfond);stroke:var(--ok);stroke-width:2.5}`)); };
+/* le dessin garde sa taille. Les vues liées restent au moteur (guide, §4 bis) */
+const c01_seul = S => { c01_css(); S.svg.classList.add('stable'); };
+const c01_vide = S => { S.vide(); c01_seul(S); };
+const c01_net = () => { $('note').textContent = ''; $('note').className = ''; };
+const c01_outils = () => { $('outils').textContent = ''; $('outils').className = ''; $('outils').hidden = false; };
+/* une fraction en train de s'écrire : un nombre pas encore trouvé = une case vide */
+const c01_ec = (a, b) => `<span class="fr"><span class="n">${a || '<span class="c01case"></span>'}</span><span class="d">${b || '<span class="c01case"></span>'}</span></span>`;
+const c01_leg = (a, b, t) => `${c01_ec(a, b)}<span class="c01leg">${t}</span>`;
+/* les parts numérotées : blanc sur le chocolat, noir sur la pizza */
+const c01_num = (S, F) => { const deja = new Set(S.svg.querySelectorAll('.numero')); numerote(S, F); [...S.svg.querySelectorAll('.numero')].filter(t => !deja.has(t)).forEach((t, i) => { if(F.sors || F.parts[i] && F.parts[i].classList.contains('pris')) t.classList.add('c01sombre'); }); };
+const c01_cinq = m => Array.from({length:m/5}, (_, i) => 5*(i + 1)).join(',\u00a0');
+/* le couteau : un manche, une lame, un trait pointillé qui montre où il va couper */
+const c01_couteau = (y, hh) => s('g', {class:'c01couteau'}, s('rect', {x:-24, y:y - 62, width:48, height:hh + 74, fill:'transparent'}), s('g', {class:'c01dans'}, s('line', {x1:0, y1:y - 6, x2:0, y2:y + hh + 10}),
+  s('rect', {x:-6, y:y - 58, width:12, height:22, rx:5, class:'c01manche'}), s('path', {d:`M-6,${y - 35} L6,${y - 35} L6,${y - 15} Q5,${y - 7} -6,${y - 5} Z`, class:'c01lame'})));
+/* n - 1 couteaux sur la même tablette. Les morceaux et les bonshommes suivent. Le bon endroit « accroche » un peu. */
+function c01_couteaux(S, n, depart){ const o = {x:20, y:72, w:300, h:66}, F = barre(o), K = [], a = Array.from({length:n}, (_, i) => ami(0, 176, COL[i % 4], n > 4 ? .8 : 1)), rep = s('g'); let pos = depart.slice(), libre = true, tire = -1; cadre(S, 4, 224); S.svg.append(F.g, rep);
+  a.forEach(x => S.svg.append(x.g)); for(let i = 1; i < n; i++){ const k = c01_couteau(o.y, o.h); K.push(k); S.svg.append(k); }
+  const w = () => [...pos, 1].map((x, i) => x - (i ? pos[i - 1] : 0)), maj = () => { F.draw([0, ...pos, 1]); K.forEach((k, i) => k.setAttribute('transform', `translate(${o.x + o.w*pos[i]},0)`)); F.parts.forEach((part, i) => a[i].va(part.cx)); };
+  const calme = () => a.forEach(x => x.hum('neutre').dit(''));
+  const sv = S.svg; sv.classList.add('drag'); K.forEach(k => k.querySelector('.c01dans').classList.add('c01bouge'));
+  sv.onpointerdown = e => { if(!libre) return; const x = (S.x(e) - o.x)/o.w; tire = pos.reduce((m, q, i) => Math.abs(q - x) < Math.abs(pos[m] - x) ? i : m, 0); calme(); K.forEach(k => k.querySelector('.c01dans').classList.remove('c01bouge')); try { sv.setPointerCapture(e.pointerId); } catch(_){} };
+  sv.onpointermove = e => { if(tire < 0 || !libre) return; let x = (S.x(e) - o.x)/o.w; const i = tire, bon = (i + 1)/n; x = Math.max((i ? pos[i - 1] : 0) + .05, Math.min((i < n - 2 ? pos[i + 1] : 1) - .05, x)); if(Math.abs(x - bon) < .022) x = bon; pos[i] = x; maj(); };
+  sv.onpointerup = sv.onpointercancel = () => { tire = -1; };
+  const A = {pont:true, F, a, ok:() => w().every(x => Math.abs(x - 1/n) < .001), gagne(){ pos = pos.map((_, i) => (i + 1)/n); calme(); maj(); }, rate(){ pos = depart.slice(); maj(); }, hasard(){ pos = depart.slice(); maj(); },
+    /* le plus petit morceau se plaint, le plus gros est content */
+    plainte(){ const W = w(), p = W.indexOf(Math.min(...W)), g = W.indexOf(Math.max(...W)); calme(); a[p].hum('triste').dit('J’ai moins !'); a[p].g.querySelector('.bulle').setAttribute('x', Math.max(52, Math.min(288, a[p].x)) - a[p].x); a[g].hum('content'); return [p, g]; },
+    reperes(){ rep.textContent = ''; for(let i = 1; i < n; i++) rep.append(s('line', {x1:o.x + o.w*i/n, y1:o.y + o.h + 3, x2:o.x + o.w*i/n, y2:o.y + o.h + 15, class:'repere'})); },
+    fige(){ libre = false; rep.textContent = ''; K.forEach(k => k.remove()); a.forEach(x => x.hum('content').dit('')); sv.classList.remove('drag'); sv.onpointerdown = sv.onpointermove = sv.onpointerup = sv.onpointercancel = null; }};
+  maj(); S.at = A; return A; }
+const C01_RANG = ['Le premier', 'Le deuxième', 'Le troisième', 'Le quatrième', 'Le cinquième', 'Le sixième'];
+const c01_coupeEssai = (S, A, n, but) => essaie(S, A, {but, nomme:() => { const [p, g] = A.plainte(); return `Les ${n} parts ne sont pas égales. ${C01_RANG[g]} morceau est plus gros que ${C01_RANG[p].toLowerCase()}.`; },
+  indice:() => { A.plainte(); A.reperes(); return 'Regarde les petits traits verts, sous la tablette. Mets un couteau sur chaque trait.'; }, montre:`${n} parts égales : les ${n} morceaux sont pareils.`});
+/* il écrit lui-même la fraction : deux compteurs, celui du haut et celui du bas */
+function c01_ecris(S, a, b, titre){ let H = 0, D = 0; $('vif').className = 'gros'; const maj = () => S.vif((titre ? `<div class="c01titre">${titre}</div>` : '') + c01_ec(H, D));
+  const cH = S.compteur({id:'H', min:0, max:12, val:0, mot:'en haut', on:x => { H = x; maj(); }}), cD = S.compteur({id:'D', min:0, max:12, val:0, mot:'en bas', on:x => { D = x; maj(); }}); $('outils').firstChild.classList.add('c01h');
+  const A = {pont:true, h:() => H, d:() => D, ok:() => H === a && D === b, gagne(){ cH.set(a); cD.set(b); }, rate(){ cH.set(b); cD.set(a); }, hasard(){ cH.set(1 + Math.floor(Math.random()*12)); cD.set(1 + Math.floor(Math.random()*12)); }, fige(){ cH.bloque(true); cD.bloque(true); },
+    dit(){ return !H || !D ? 'Il manque un nombre. Il en faut un en haut et un en bas.' : H === b && D === a ? 'Tu as inversé les deux nombres. En bas : toutes les parts.' : D === b - a ? `En bas, tu as mis ${D}. Tu as compté seulement les parts pas orange. Il faut toutes les parts.` : D !== b ? `En bas, tu as mis ${D}. Compte toutes les parts : les orange et les autres.` : `En bas, ${D} : c’est bon. En haut, tu as mis ${H}. Compte les parts orange.`; }};
+  S.at = A; return A; }
+/* l'horloge sans les heures : autour, seulement les minutes, assez grosses pour être lues */
+function c01_horloge(S){ const H = horloge(170, 134, 100), m0 = H.minute; H.g.querySelectorAll('text').forEach(t => t.remove()); cadre(S, 0, 264);
+  const etiqs = () => [...H.g.querySelectorAll('.hmin')]; H.minute = (m, fin) => { m0(m, fin); const t = etiqs().pop(), f = m/60*2*Math.PI; t.setAttribute('x', 170 + 120*Math.sin(f)); t.setAttribute('y', 134 - 117*Math.cos(f) + 6); t.setAttribute('font-size', 19); return H; };
+  H.dans = (q, n, mot) => { const f = (q + .5)/n*2*Math.PI, d = n === 2 ? 50 : 58; const t = tx(170 + d*Math.sin(f), 134 - d*Math.cos(f) + 7, mot, 'etiq', n > 4 ? 13 : 20); S.svg.append(t); return t; };
+  S.svg.append(H.g); return H; }
+/* l'aiguille avance de 5 en 5 : c'est lui qui la pousse, le compte s'écrit à mesure */
+function c01_avance(S, H, but, max){ let k = 0, c = true; const out = h('output', {id:'nparts'}), moins = h('button', {class:'rond', id:'moins', 'aria-label':'5 minutes de moins'}, '−5'), plus = h('button', {class:'rond', id:'plus', 'aria-label':'5 minutes de plus'}, '+5');
+  $('outils').append(h('div', {class:'compteur'}, moins, h('div', {class:'cval'}, out, h('small', null, 'minutes')), plus)); $('vif').className = '';
+  const set = x => { k = Math.max(0, Math.min(max/5, x)); H.aiguille(k/12); H.balaye(k/12); out.textContent = 5*k; moins.disabled = !c || k <= 0; plus.disabled = !c || 5*k >= max; S.vif(k ? c01_cinq(5*k) : 'Départ : 0'); };
+  moins.onclick = () => set(k - 1); plus.onclick = () => set(k + 1); set(0);
+  const A = {pont:true, m:() => 5*k, ok:() => 5*k === but, gagne(){ set(but/5); }, rate(){ set(but/5 - 1); }, hasard(){ set(Math.floor(Math.random()*(max/5 + 1))); }, fige(){ c = false; set(k); }}; S.at = A; return A; }
+/* un carré de chocolat coupé en 4 : en petits carrés, ou en triangles. La forme change, pas le quart. */
+function c01_carre(sorte, pris){ const x = 95, y = 26, c = 150, m = c/2, P = sorte === 'triangles' ? [[[0, 0], [c, 0], [m, m]], [[c, 0], [c, c], [m, m]], [[c, c], [0, c], [m, m]], [[0, c], [0, 0], [m, m]]] : [[[0, 0], [m, 0], [m, m], [0, m]], [[m, 0], [c, 0], [c, m], [m, m]], [[0, m], [m, m], [m, c], [0, c]], [[m, m], [c, m], [c, c], [m, c]]];
+  const g = s('g', {class:'c01carre'}), C = {g, C:[]}; P.forEach((L, i) => { const p = s('g', {class:'part'}, s('path', {d:'M' + L.map(q => `${x + q[0]},${y + q[1]}`).join(' L') + 'Z', class:'corps'})); prendre(p, i === pris); g.append(p); C.C.push([x + L.reduce((t, q) => t + q[0], 0)/L.length, y + L.reduce((t, q) => t + q[1], 0)/L.length]); });
+  C.num = () => C.C.forEach((q, i) => g.append(tx(q[0], q[1] + 7, i + 1, 'numero', 20))); return C; }
+/* la preuve : on recopie la part orange, bout à bout, sous la tablette */
+function c01_copies(S, F, n, y){ const X = F.parts.find(q => q.classList.contains('pris')), w = X.w; for(let i = 0; i < n; i++) S.svg.append(s('rect', {x:F.o.x + i*w + 1.5, y, width:w - 3, height:24, rx:4, class:'c01copie'}), tx(F.o.x + (i + .5)*w, y + 18, i + 1, 'etiq', 15)); }
+/* des bonbons à donner, un par un */
+function c01_bonbons(S, N, g){ const sv = S.svg, z = s('g'), cx = i => 170 + (i - (g - 1)/2)*Math.min(78, 310/g), a = [], cnt = Array(g).fill(0); let libre = true, montre = -1; cadre(S, 0, 252); sv.append(z); for(let i = 0; i < g; i++){ const x = ami(cx(i), 206, COL[i % 4]); a.push(x); sv.append(x.g); x.g.style.pointerEvents = 'none'; }
+  sv.append(tx(cx(0), 243, 'toi', 'etiq', 15)); const reste = () => N - cnt.reduce((x, y) => x + y, 0);
+  const bon = (x, y, o) => s('g', {class:'c01bon' + (o ? ' pris' : '')}, s('path', {d:`M${x - 7},${y} l-7,-6 v12 Z M${x + 7},${y} l7,-6 v12 Z`, class:'c01b'}), s('circle', {cx:x, cy:y, r:8.5, class:'c01b'}));
+  const calme = () => a.forEach(x => x.hum('neutre').dit(''));
+  const maj = () => { z.textContent = ''; const r = reste(); for(let i = 0; i < r; i++) z.append(bon(170 + (i % 6 - 2.5)*38, 18 + 24*Math.floor(i/6), false));
+    for(let i = 0; i < g; i++){ const w = Math.min(70, 310/g - 8), q = s('g', {class:'c01clic', role:'button', 'aria-label':'Donner un bonbon'}, s('rect', {x:cx(i) - w/2, y:84, width:w, height:148, rx:12, class:'c01boite'})); q.addEventListener('click', () => { if(!libre || !reste()) return; cnt[i]++; calme(); maj(); }); z.append(q);
+      for(let j = 0; j < cnt[i]; j++){ const b = bon(cx(i) + (cnt[i] > 4 ? (j % 2 ? 16 : -16) : 0), 174 - 23*(cnt[i] > 4 ? Math.floor(j/2) : j), montre === i); b.addEventListener('click', e => { e.stopPropagation(); if(!libre) return; cnt[i]--; calme(); maj(); }); z.append(b); } } };
+  sv.classList.add('touche'); maj();
+  const A = {pont:true, reste, cnt, ok:() => !reste() && cnt.every(x => x === N/g), gagne(){ cnt.fill(N/g); calme(); maj(); }, rate(){ cnt.fill(N/g); cnt[0]++; cnt[g - 1]--; maj(); }, hasard(){ cnt.fill(0); for(let i = 0; i < N; i++) cnt[Math.floor(Math.random()*g)]++; maj(); },
+    plainte(){ const m = Math.min(...cnt), M = Math.max(...cnt); if(m < M){ a[cnt.indexOf(m)].hum('triste').dit('J’ai moins !'); a[cnt.indexOf(M)].hum('content'); } }, fige(){ libre = false; a.forEach(x => x.hum('content')); sv.classList.remove('touche'); }, orange(i){ montre = i; maj(); }}; S.at = A; return A; }
+const c01_gateaux = (S, a, b) => { const A = pizza({cx:88, cy:92, r:72, n:a}), B = pizza({cx:252, cy:92, r:72, n:b}); cadre(S, 0, 226); S.svg.append(A.g, B.g, fsvg(88, 196, 1, a), fsvg(252, 196, 1, b)); [A, B].forEach(X => { prendre(X.parts[0]); X.sors(X.parts[0]); }); return [A, B]; };
+/* QD du moteur, écrit ici parce que ce chapitre est chargé avant lui */
+const c01_QD = (idee, page, f) => Object.assign(S => f(S), {idee, page});
+const c01_mini = (n, ineg) => { let x = 0; const W = ineg || Array(n).fill(1/n); return `<svg viewBox="0 0 200 34" width="200" height="34" style="display:block;margin-top:8px" aria-hidden="true">` + W.map((w, i) => { const r = `<rect x="${(x + 1).toFixed(1)}" y="1" width="${(200*w - 2).toFixed(1)}" height="32" rx="4" style="fill:var(${i ? '--choco' : '--pris'})"/>`; x += 200*w; return r; }).join('') + '</svg>'; };
+/* le pont : « ✓ Juste » dès que le dessin est bon ; et l'aide numérote TOUTES les parts de l'exemple, pas seulement l'orange */
+{ const avant = pDessin; pDessin = (sp, B) => { const R = avant(sp, B); if(sp.c01){ const n0 = R.g.querySelectorAll('.part'); R.num = () => { const F = sp.type === 'pizza' ? pizza({cx:B.x + B.w/2, cy:B.y + B.h/2, r:Math.min(B.h/2, B.w/2) - 2, n:sp.b}) : barre({x:B.x, y:B.y, w:B.w, h:B.h, n:sp.b}); if(n0.length) F.parts.forEach((p, i) => R.g.append(tx(p.cx, p.cy + 6, i + 1, 'etiq pnum' + (i < sp.a ? ' on' : ''), 16))); }; } return R; }; }
+const c01_pont = T => { const f0 = pont(T), f = async S => { const b0 = S.bouton; S.bouton = async l => { const at = S.at; await b0(l); if(l === 'Valider' && at && at.ok && at.ok()) flash(); }; try { await f0(S); } finally { S.bouton = b0; } }; return Object.assign(f, {id:f0.id, pont:f0.pont}); };
+/* le Coup d'œil : deux dessins toujours coupés (on peut compter), ou un dessin et une écriture. La raison compte les parts des deux côtés. */
+const c01_F = (t, a, b) => ({type:t, a, b, n:b});
+const c01_paires = () => { const mot = {pizza:'La pizza', barre:'La tablette', ecrit:'La fraction écrite'}, dit = x => x.type === 'ecrit' ? `L’écriture dit : coupé en ${x.b}, ${plu(x.a, 'part')}.` : `${mot[x.type]} : coupée en ${x.b}, ${plu(x.a, 'part')} orange.`;
+  const L = [[['pizza', 1, 2], ['barre', 1, 2]], [['pizza', 1, 3], ['barre', 1, 3]], [['barre', 1, 4], ['pizza', 1, 4]], [['barre', 1, 5], ['ecrit', 1, 5]], [['pizza', 1, 6], ['ecrit', 1, 6]], [['ecrit', 1, 8], ['pizza', 1, 8]], [['ecrit', 2, 3], ['barre', 2, 3]],
+    [['pizza', 1, 4], ['barre', 1, 3]], [['pizza', 1, 3], ['barre', 1, 2]], [['barre', 1, 6], ['pizza', 1, 5]], [['ecrit', 1, 4], ['pizza', 1, 5]], [['ecrit', 1, 3], ['barre', 1, 4]], [['ecrit', 1, 3], ['barre', 2, 3]], [['barre', 1, 8], ['pizza', 1, 6]], [['ecrit', 1, 2], ['pizza', 1, 3]]];
+  return L.map(([p, q]) => { const g = c01_F(...p), d = c01_F(...q), ok = p[1] === q[1] && p[2] === q[2]; d.c01pq = `${dit(g)} ${dit(d)} ` + (ok ? `C’est ${nom(p[1], p[2])} des deux côtés.` : p[2] === q[2] ? 'Pas le même nombre de parts prises : pas la même fraction.' : 'Pas le même nombre de parts en tout : pas la même fraction.'); return {g, d, pareil:ok}; }); };
+{ const avant = oeilPourquoi; oeilPourquoi = p => p.d && p.d.c01pq ? p.d.c01pq : avant(p); }
+lexAjoute('egales', 'égales', 'Des parts égales', 'Des parts pareilles : toutes de la même taille. Personne n’a moins.', ['b', 4, 0]);
+
 const C1 = [
   /* 1. Ce que tout le monde sait déjà : plus on est, moins on a. */
-  sc([p('A', 'Amis à gauche', 2, 6, 2), p('B', 'Amis à droite', 2, 6, 4)], async (S, v) => {
-    const A = pizza({cx:88, cy:92, r:70}), B = pizza({cx:252, cy:92, r:70}); S.svg.append(A.g, B.g);
-    amisRang(S, v.A, 88, 205, 150, 44); amisRang(S, v.B, 252, 205, 150, 44);
-    S.svg.append(tx(88, 262, 'à ' + v.A), tx(252, 262, 'à ' + v.B));
-    S.ask('Même pizza. Où ta part est-elle la plus grosse ?');
-    const bon = 'À ' + Math.min(v.A, v.B), r = await S.choix(['À ' + v.A, 'À ' + v.B, 'Pareil'], bon);
-    A.coupe(v.A); B.coupe(v.B); await S.wait(450);
-    [A, B].forEach(P => { prendre(P.parts[0]); P.sors(P.parts[0]); });
-    S.note((r === bon ? 'Oui. ' : 'Regarde. ') + 'Plus on est nombreux, plus la part est petite.'); await S.suite();
+  sc([p('A', 'Amis à gauche', 2, 6, 2), p('B', 'Amis à droite', 2, 6, 4)], async (S, v) => { c01_seul(S); cadre(S, 2, 240);
+    const A = pizza({cx:88, cy:88, r:70}), B = pizza({cx:252, cy:88, r:70}), pt = Math.min(v.A, v.B), gd = Math.max(v.A, v.B); S.svg.append(A.g, B.g);
+    amisRang(S, v.A, 88, 194, 150, 44); amisRang(S, v.B, 252, 194, 150, 44);
+    S.svg.append(tx(88, 232, 'à ' + v.A, 'etiq', 20), tx(252, 232, 'à ' + v.B, 'etiq', 20));
+    await quest(S, {q:'Même pizza. Où ta part est-elle la plus grosse ?', opts:['À ' + v.A, 'À ' + v.B, 'Pareil'], bon:'À ' + pt,
+      apres:async () => { await S.wait(300); A.coupe(v.A); await S.wait(600); B.coupe(v.B); await S.wait(600); [A, B].forEach(P => { prendre(P.parts[0]); P.sors(P.parts[0]); }); await S.wait(400); },
+      oui:'Plus on est nombreux, plus la part est petite.',
+      non:r => r === 'Pareil' ? `La pizza est la même. Mais ta part change : à ${gd}, elle est plus petite. Plus on est nombreux, plus la part est petite.` : `À ${gd}, on coupe en ${gd}. Regarde l’orange : ta part est plus petite. Plus on est nombreux, plus la part est petite.`});
   }, v => differents(v, 'A', 'B', 6)),
-  /* 2. Partager à 2 : il coupe lui-même. Si ce n'est pas égal, quelqu'un se plaint. */
-  sc([po('aide', 'Le repère du milieu apparaît', ['apres', 'debut', 'jamais'], 'apres', x => ({apres:'après 2 essais', debut:'tout de suite', jamais:'jamais'})[x])], async (S, v) => {
-    const o = {x:20, y:60, w:300, h:70}, F = barre(o), a = [ami(95, 244, COL[0]), ami(245, 244, COL[1])];
-    const k = s('g', {class:'couteau'}, s('line', {x1:0, y1:o.y - 12, x2:0, y2:o.y + o.h + 12}), s('circle', {cx:0, cy:o.y - 27, r:16}), s('path', {d:'M-7,-4 L7,-4 L0,7Z', transform:`translate(0,${o.y - 27})`}));
-    const milieu = s('line', {x1:170, y1:o.y + o.h + 6, x2:170, y2:o.y + o.h + 20, class:'repere', opacity:v.aide === 'debut' ? 1 : 0});
-    S.svg.append(F.g, milieu, k, a[0].g, a[1].g);
+  /* 2. Partager à 2 : il coupe lui-même. Si ce n'est pas égal, quelqu'un se plaint. Puis l'écriture se fabrique : le bas (on a coupé en 2), le haut (il prend 1 part). */
+  sc([po('aide', 'Le repère du milieu apparaît', ['apres', 'debut', 'jamais'], 'apres', x => ({apres:'après 2 essais', debut:'tout de suite', jamais:'jamais'})[x])], async (S, v) => { c01_seul(S); cadre(S, 4, 264);
+    const o = {x:20, y:70, w:300, h:70}, F = barre(o), a = [ami(95, 222, COL[0]), ami(245, 222, COL[1])], sv = S.svg;
+    const bord = (x, d) => s('path', {d:`M${x},${o.y - 5} l${7*d},8 l${-7*d},8 l${7*d},8 l${-7*d},8 l${7*d},8 l${-7*d},8 l${7*d},8 l${-7*d},8 l${7*d},8 l${-7*d},8 V${o.y + o.h + 5} H${x - 14*d} V${o.y - 5} Z`, class:'c01papier'});
+    const papier = s('g', null, bord(30, 1), bord(310, -1), tx(170, o.y + 44, 'CHOCOLAT', 'c01mot', 25));
+    const k = c01_couteau(o.y, o.h), dans = k.querySelector('.c01dans'); dans.classList.add('c01bouge');
+    const milieu = s('line', {x1:170, y1:o.y + o.h + 3, x2:170, y2:o.y + o.h + 17, class:'repere', opacity:v.aide === 'debut' ? 1 : 0});
+    sv.append(F.g, papier, milieu, k, a[0].g, a[1].g);
     let pos = .27, actif = true, essais = 0;
     const place = () => k.setAttribute('transform', `translate(${o.x + o.w*pos},0)`); place();
-    S.glisse(x => { if(!actif) return; pos = Math.min(.94, Math.max(.06, (x - o.x)/o.w)); if(Math.abs(pos - .5) < .035) pos = .5; place(); });
-    const but = 'Vous êtes 2. Glisse le couteau, puis coupe.'; S.ask(but);
-    for(;;){ await S.bouton('Couper'); actif = false; essais++;
-      F.draw([0, pos, 1]); k.style.opacity = 0; await S.wait(250);
-      bouge(F.parts[0], -7, 95); bouge(F.parts[1], 7, 95); a[0].va(F.parts[0].cx - 7); a[1].va(F.parts[1].cx + 7); await S.wait(750);
+    S.glisse(x => { if(!actif) return; dans.classList.remove('c01bouge'); pos = Math.min(.94, Math.max(.06, (x - o.x)/o.w)); if(Math.abs(pos - .5) < .035) pos = .5; place(); });
+    const but = 'Une tablette de chocolat. Vous êtes 2. Glisse le couteau, puis coupe.'; S.ask(but);
+    for(;;){ await S.bouton('Couper'); actif = false; essais++; c01_net();
+      papier.style.opacity = 0; F.draw([0, pos, 1]); k.style.opacity = 0; milieu.setAttribute('opacity', 0); await S.wait(250);
+      bouge(F.parts[0], -7, 58); bouge(F.parts[1], 7, 58); a[0].va(F.parts[0].cx - 7); a[1].va(F.parts[1].cx + 7); await S.wait(750);
       if(pos === .5){ a.forEach(x => x.hum('content')); break; }
       const petit = pos < .5 ? 0 : 1; a[petit].hum('triste').dit('J’ai moins !'); a[1 - petit].hum('content');
-      S.ask('Pas juste.'); await S.suite('Recommencer');
-      a[0].va(95); a[1].va(245); a.forEach(x => x.hum('neutre').dit('')); F.coupe(1); k.style.opacity = 1; actif = true; const aide = essais >= 2 && v.aide !== 'jamais'; if(aide) milieu.setAttribute('opacity', 1);
-      S.ask(aide ? 'Coupe juste au milieu.' : but); }
-    S.ask('Partage juste.', true); S.note('2 parts égales. Chacun a <b>un demi</b>.' + lecture(1, 2)); await S.suite();
+      S.note('Pas encore. Les 2 parts ne sont pas égales : un morceau est plus petit.', true); await S.suite('Réessayer'); c01_net();
+      a[0].va(95); a[1].va(245); a.forEach(x => x.hum('neutre').dit('')); F.coupe(1); papier.style.opacity = 1; k.style.opacity = 1; actif = true; const aide = v.aide === 'debut' || essais >= 2 && v.aide !== 'jamais'; if(aide) milieu.setAttribute('opacity', 1);
+      S.ask(aide ? 'Coupe juste au milieu : sur le petit trait vert.' : but); }
+    k.remove(); milieu.remove(); papier.remove(); sv.classList.remove('drag'); sv.onpointerdown = sv.onpointermove = sv.onpointerup = sv.onpointercancel = null; cadre(S, 112, 252);
+    S.ask('Partage juste : 2 parts <b>égales</b>.'); S.note('Oui. Égales, ça veut dire pareilles. Chacun a la moitié.'); await S.suite(); c01_net();
+    $('vif').className = 'gros'; S.vif(c01_leg('', 2, 'coupé en 2 parts égales')); sv.classList.add('touche'); S.cible = {k:1};
+    S.ask('On l’écrit avec des nombres. En bas : 2, car il y a 2 parts égales. Touche une part : la tienne.');
+    await new Promise(res => { F.touche = part => { F.touche = null; prendre(part); res(); }; }); sv.classList.remove('touche');
+    S.vif(c01_leg(1, 2, '1 part sur 2')); S.ask('En haut : 1, car tu prends 1 part.'); S.note('Ça se lit : <b>un demi</b>. Un demi, c’est la moitié.'); await S.suite();
   }),
   /* 3. Des amis arrivent : il recoupe chaque part. À 4, un quart, c'est la moitié d'une moitié. */
-  sc([p('P', 'Personnes au départ', 1, 4, 2), p('m', 'Chaque part recoupée en', 2, 3, 2)], async (S, v) => {
-    const T = v.P*v.m, arr = T - v.P, F = barre({x:20, y:50, w:300, h:70}); let cuts = Array.from({length:v.P + 1}, (_, i) => i/v.P);
-    F.draw(cuts); S.svg.append(F.g); const a = amisRang(S, T, 170, 252, 300); S.svg.classList.add('touche');
+  sc([p('P', 'Personnes au départ', 1, 4, 2), p('m', 'Chaque part recoupée en', 2, 3, 2)], async (S, v) => { c01_seul(S); cadre(S, 6, 232);
+    const T = v.P*v.m, arr = T - v.P, F = barre({x:20, y:20, w:300, h:70}); let cuts = Array.from({length:v.P + 1}, (_, i) => i/v.P);
+    F.draw(cuts); S.svg.append(F.g); const a = amisRang(S, T, 170, 188, 300); S.svg.classList.add('touche');
     S.ask(`${arr} ami${arr > 1 ? 's arrivent' : ' arrive'}. Vous êtes ${T}. Touche une part pour la recouper.`);
-    await new Promise(res => { F.touche = part => { const w = cuts[part.i + 1] - cuts[part.i]; if(w < 1/v.P - 1e-9){ S.ask('Recoupe une autre grande part.'); return; }
-      const plus = []; for(let j = 1; j < v.m; j++) plus.push(cuts[part.i] + w*j/v.m); cuts.splice(part.i + 1, 0, ...plus); F.draw(cuts); if(cuts.length === T + 1) res(); }; });
-    F.touche = null; await S.wait(450);
-    F.parts.forEach((part, i) => bouge(part, a[i].x - part.cx, 105)); await S.wait(750); a.forEach(x => x.hum('content'));
-    S.ask('Partage juste.', true); S.note(`${T} parts égales. Chacun a <b>${nom(1, T)}</b>.` + lecture(1, T)); await S.suite();
+    await new Promise(res => { F.touche = part => { const w = cuts[part.i + 1] - cuts[part.i]; if(w < 1/v.P - 1e-9){ S.ask('Celle-là est déjà recoupée. Touche une grande part.'); return; }
+      const plus = []; for(let j = 1; j < v.m; j++) plus.push(cuts[part.i] + w*j/v.m); cuts.splice(part.i + 1, 0, ...plus); F.draw(cuts); const m = cuts.length - 1; if(m === T){ a.forEach(x => x.hum('neutre').dit('')); res(); return; }
+      a.forEach((x, i) => x.hum(i >= m ? 'triste' : 'neutre').dit('')); a[T - 1].dit('Et moi ?'); S.ask(`${m} morceaux pour ${T}, et pas égaux. Ce n’est pas encore juste. Recoupe une autre grande part.`); }; });
+    F.touche = null; S.svg.classList.remove('touche'); await S.wait(450);
+    F.parts.forEach((part, i) => bouge(part, a[i].x - part.cx, 76)); await S.wait(750); a.forEach(x => x.hum('content')); cadre(S, 86, 216); prendre(F.parts[0]);
+    $('vif').className = 'gros'; S.vif(c01_leg(1, '', '1 part pour toi'));
+    await quest(S, {q:`Partage juste : ${T} parts égales. Et en bas, quel nombre ?`, opts:trois(String(T), String(v.P), '1', String(T + 1)).sort((x, y) => x - y), bon:String(T), apres:() => S.vif(c01_leg(1, T, `1 part sur ${T}`)),
+      oui:`${T} parts égales : ${T} en bas. Ça se lit : <b>${nom(1, T)}</b>.` + (T === 4 ? ' « Quart » ressemble à « quatre ».' : ''),
+      non:r => `En bas : toutes les parts égales. Il y en a ${T}. Ça se lit : <b>${nom(1, T)}</b>.` + (T === 4 ? ' « Quart » ressemble à « quatre ».' : '')});
   }),
-  /* 4. Il choisit le nombre de parts. Le nombre du bas, c'est ça. */
-  sc([p('N', 'Nombre de personnes', 2, 6, 3)], async (S, v) => {
-    const N = v.N, F = barre({x:20, y:50, w:300, h:70}); S.svg.append(F.g); const a = amisRang(S, N, 170, 252, 300, 100);
-    const but = `Vous êtes ${N}. Choisis le nombre de parts.`; S.ask(but); S.cible = {n:N};
+  /* Un quart de quoi ? Une grande et une petite pizza : même nom, pas autant à manger. « Un quart » n'est pas une taille. */
+  sc([p('n', 'Les deux pizzas coupées en', 2, 8, 4)], async (S, v) => { c01_seul(S); cadre(S, -8, 184); const n = v.n, N = nom(1, n), A = pizza({cx:92, cy:86, r:74}), B = pizza({cx:262, cy:86, r:38}); S.svg.append(A.g, B.g, tx(262, 178, 'la petite', 'etiq doux', 16), tx(92, 179, 'la grande', 'etiq doux', 16));
+    await quest(S, {q:`${Maj(N)} de la grande pizza, ou ${N} de la petite. Où manges-tu le plus ?`, opts:[{h:'La\u00a0grande', v:'La grande'}, {h:'La\u00a0petite', v:'La petite'}, 'Pareil'], bon:'La grande',
+      apres:async () => { await S.wait(300); A.coupe(n); B.coupe(n); await S.wait(600); [A, B].forEach(P => { prendre(P.parts[0]); P.sors(P.parts[0]); }); await S.wait(300); },
+      oui:'La grande pizza est plus grosse. Alors sa part est plus grosse aussi.', non:r => r === 'Pareil' ? 'Regarde les deux parts orange. Elles ont le même nom, mais pas la même taille. Grande pizza : grosse part.' : 'Regarde les deux parts orange. Celle de la petite pizza est plus petite.'});
+    await quest(S, {q:'La part orange de la petite pizza, comment elle s’appelle ?', opts:[{h:`${Maj(N)} aussi`, v:'b'}, {h:'Un petit morceau', v:'x1'}, {h:`Pas ${N}, trop petite`, v:'x2'}],
+      oui:`${n} parts égales, 1 prise. C’est ${N} de la petite pizza.`, non:() => `La taille ne compte pas. Compte : ${n} parts égales, 1 prise. C’est ${N} de la petite pizza.`});
+    S.ask(`${Maj(N)}, ce n’est pas une taille.`); S.note(`C’est 1 part sur ${n} parts égales. Pour savoir si c’est gros, on demande : « ${N} de quoi ? »`); await S.suite();
+  }, undefined, 'tout'),
+  /* 4. Il choisit le nombre de parts. Puis il coupe vraiment en 3, avec deux couteaux : « égales », ça demande un effort. */
+  sc([p('N', 'Nombre de personnes', 2, 6, 3)], async (S, v) => { c01_seul(S); cadre(S, 6, 232);
+    const N = v.N, F = barre({x:20, y:20, w:300, h:70}); S.svg.append(F.g); const a = amisRang(S, N, 170, 188, 300, 100), X0 = a.map(x => x.x);
+    const but = `Vous êtes ${N}. Choisis le nombre de parts. Chacun doit en avoir une.`; S.ask(but); S.cible = {n:N};
     const c = S.compteur({min:1, max:12, val:1, on:n => F.coupe(n)});
     for(;;){ await S.bouton('Partager'); c.bloque(true); const n = c.val, q = Math.floor(n/N);
-      if(n >= N){ F.parts.forEach((part, i) => { if(i < N*q){ const j = Math.floor(i/q); bouge(part, a[j].x + (i % q - (q - 1)/2)*part.w - part.cx, 105); } }); await S.wait(750); }
+      if(n >= N){ F.parts.forEach((part, i) => { if(i < N*q){ const j = Math.floor(i/q); bouge(part, a[j].x + (i % q - (q - 1)/2)*part.w - part.cx, 76); } }); await S.wait(750); }
+      else { F.parts.forEach((part, i) => { bouge(part, 0, 76); a[i].va(part.cx); }); a.slice(n).forEach((x, i) => x.va(312 - (N - n - 1 - i)*42)); await S.wait(750); }
       if(n === N){ a.forEach(x => x.hum('content')); break; }
-      if(n < N){ a.forEach((x, i) => { if(i >= n - (n === 1 ? 1 : 0)) x.hum('triste'); }); a[N - 1].dit('Et moi ?'); S.ask('Pas assez de parts.'); }
-      else if(n % N === 0){ a.forEach(x => x.hum('content')); S.ask(`Juste aussi : ${q} parts chacun. Essaie avec 1 part chacun.`); }
-      else S.ask('Il reste des parts.');
-      await S.suite('Recommencer'); a.forEach(x => x.hum('neutre').dit('')); F.coupe(n); c.bloque(false); S.ask(but); }
-    S.ask('Partage juste.', true); S.note(`${N} parts égales. Chacun a <b>${nom(1, N)}</b>.` + lecture(1, N)); await S.suite();
+      if(n < N){ a.forEach((x, i) => x.hum(i < n ? 'content' : 'triste')); a[N - 1].dit('Et moi ?'); S.note(`Pas encore. ${plu(n, 'part')} pour ${N} : ${N - n > 1 ? N - n + ' n’ont rien' : 'il y en a un qui n’a rien'}.`, true); }
+      else if(n % N === 0){ a.forEach(x => x.hum('content')); S.note(`C’est juste aussi : ${q} parts chacun. Essaie avec 1 seule part chacun.`, true); }
+      else S.note(`Pas encore. ${n} parts pour ${N} : il en reste ${n - N*q} en haut, pour personne.`, true);
+      await S.suite('Réessayer'); c01_net(); $('outils').hidden = false; a.forEach((x, i) => x.va(X0[i]).hum('neutre').dit('')); F.coupe(n); c.bloque(false); S.ask(but); }
+    c01_outils(); cadre(S, 86, 216); prendre(F.parts[0]); $('vif').className = 'gros'; S.vif(c01_leg(1, N, nom(1, N)));
+    S.ask(`Partage juste : ${N} parts égales.`); S.note(`Oui. Chacun a <b>${nom(1, N)}</b>.` + (N === 3 ? ' « Tiers » ressemble à « trois ».' : '')); await S.suite();
+    c01_vide(S); const A = c01_couteaux(S, N, Array.from({length:N - 1}, (_, i) => (i + 1)/N*.62 + .04*(i % 2)));
+    await c01_coupeEssai(S, A, N, `Cette fois, c’est toi qui coupes. ${N > 2 ? 'Glisse les ' + (N - 1) + ' couteaux' : 'Glisse le couteau'} pour faire ${N} parts égales.`);
+    S.ask(`${N} parts égales.`); S.note(`Oui. Chaque morceau, c’est ${nom(1, N)}. Si un morceau était plus petit, ce ne serait plus ${nom(1, N)}.`); await S.suite();
   }),
-  /* 5. Le piège, vécu avec les doigts : plus le nombre du bas monte, plus la part rapetisse. */
-  sc([p('max', 'Nombre de parts au maximum', 4, 12, 12)], async (S, v) => {
-    const F = barre({x:20, y:95, w:300, h:80}); S.svg.append(F.g); S.cible = {n:v.max};
-    S.ask('Rends la part orange la plus petite possible.'); $('vif').className = 'gros';
-    await new Promise(res => { S.compteur({min:2, max:v.max, val:2, on:n => { F.coupe(n); prendre(F.parts[0]);
-      S.vif(`${fr(1, n)}${nom(1, n)}`); if(n === v.max) res(); }}); });
-    S.ask(`La plus petite : ${nom(1, v.max)}.`, true); S.note('Plus le nombre du bas est grand, plus la part est petite.'); await S.suite();
+  /* 5. Le piège, vécu avec les doigts : plus le nombre du bas monte, plus la part rapetisse. Et la règle des noms, sous ses yeux. */
+  sc([p('max', 'Nombre de parts au maximum', 4, 12, 12)], async (S, v) => { c01_seul(S); cadre(S, 14, 176); const mx = v.max;
+    const F = barre({x:20, y:24, w:300, h:76}), noms = s('g'); S.svg.append(F.g, noms); S.cible = {n:mx}; $('vif').className = 'gros';
+    const liste = n => { noms.textContent = ''; [['2', 'demi', n === 2], ['3', 'tiers', n === 3], ['4', 'quart', n === 4], [n > 4 ? String(n) : '5, 6, 7…', '…ième', n > 4]].forEach(([k, t, ici], i) => { const x = 20 + i*76; noms.append(s('g', {class:'c01nomb' + (ici ? ' c01ici' : '')}, s('rect', {x, y:118, width:70, height:48, rx:9})), tx(x + 35, 138, k, 'etiq fb', 17), tx(x + 35, 158, t, 'etiq', 16)); }); };
+    const ieme = n => nom(1, n).replace(/ième$/, '<u>ième</u>');
+    S.ask(`Appuie sur + jusqu’à ${mx}. Regarde la part orange.`);
+    await new Promise(res => { S.compteur({min:2, max:mx, val:2, on:n => { F.coupe(n); prendre(F.parts[0]); liste(n); S.vif(`${fr(1, n)}${ieme(n)}`); if(n > 2) S.ask(n < mx ? `Coupé en ${n}. La part orange rapetisse. Continue jusqu’à ${mx}.` : `Coupé en ${mx}.`, true); if(n === mx) res(); }}); });
+    c01_outils(); S.cible = null;
+    await quest(S, {q:`Coupé en ${mx} : ${nom(1, mx)}. Et si on coupait en 20, la part serait…`, opts:['Encore plus petite', 'Plus grosse', 'Pareille'], bon:'Encore plus petite', apres:() => { F.coupe(20); prendre(F.parts[0]); noms.textContent = ''; $('vif').textContent = ''; },
+      oui:'On peut toujours couper plus : 20, 50, 100… Plus le nombre du bas est grand, plus la part est petite.', non:() => 'Regarde : coupée en 20, la part est toute mince. 20, c’est un grand nombre. Mais ça fait beaucoup de parts, donc des petites parts.'});
+    F.coupe(9); prendre(F.parts[0]); liste(0);
+    await quest(S, {q:'Regarde les noms. Après 4, on ajoute « ième » au nombre. Coupé en 9, une part s’appelle…', opts:[{h:'un neuvième', v:'b'}, {h:'un neuf', v:'x1'}, {h:'un quart', v:'x2'}], apres:() => liste(9),
+      oui:'Neuf, neuvième. Cinq, cinquième. Seuls demi, tiers et quart ont un nom spécial.', non:r => r === 'x1' ? 'Il manque la fin du mot. Neuf : un neuvième.' : 'Un quart, c’est quand on coupe en 4. Coupé en 9 : un neuvième.'});
   }),
+  /* Il écrit lui-même la fraction d'un dessin : le bas, le haut. Une fois avec 2 parts : le haut n'est pas toujours 1. Le mot « fraction » arrive ici. */
+  sc([p('b1', 'Pizza coupée en', 2, 10, 5), p('b2', 'Tablette coupée en', 3, 8, 3), p('a2', 'Tablette : parts orange', 1, v => v.b2 - 1, 2)], async (S, v) => {
+    for(const [forme, a, b, q] of [['pizza', 1, v.b1, 'À toi d’écrire. La part orange de cette pizza, c’est quelle fraction ?'], ['barre', v.a2, v.b2, `Et là ? ${plu(v.a2, 'part')} orange.`]]){ c01_vide(S); let F;
+      if(forme === 'pizza'){ cadre(S, 6, 166); F = pizza({cx:170, cy:86, r:74, n:b}); } else { cadre(S, 30, 140); F = barre({x:20, y:44, w:300, h:80, n:b}); } S.svg.append(F.g); F.parts.forEach((part, i) => prendre(part, i < a));
+      const A = c01_ecris(S, a, b);
+      await essaie(S, A, {but:forme === 'pizza' ? 'À toi d’écrire la part orange. En bas : toutes les parts.' : q, nomme:A.dit, indice:() => { if(!F.num){ F.num = true; c01_num(S, F); } return `En bas, toutes les parts : ${b}. En haut, les orange : ${a}.`; }, montre:`${b} parts en tout : ${b} en bas. ${plu(a, 'part')} orange : ${a} en haut.`});
+      c01_outils(); S.vif(c01_leg(a, b, nom(a, b))); if(!F.num) c01_num(S, F); S.ask(`${plu(a, 'part')} sur ${b}.`); S.note(`Oui. Ça se lit : <b>${nom(a, b)}</b>.` + (a > 1 ? ` Le haut a changé : tu prends ${a} parts.` : '')); await S.suite(); }
+    c01_net(); S.ask('Ces nombres à deux étages s’appellent des <b>fractions</b>.'); S.note('En bas : en combien de parts égales on coupe. En haut : combien de parts on prend.' ); await S.suite();
+  }, undefined, 'ecrire'),
   /* 6. Le même piège, maintenant avec les écritures seules. Deux objets différents. */
   sc(['Les deux pizzas', p('b1', 'Première pizza coupée en', 2, 12, 4), p('b2', 'Deuxième pizza coupée en', 2, 12, 8), 'Les deux tablettes', p('b3', 'Première tablette coupée en', 2, 12, 6), p('b4', 'Deuxième tablette coupée en', 2, 12, 3)], async (S, v) => {
-    const P = pizza({cx:170, cy:110, r:86}); S.svg.append(P.g);
-    S.ask('Tu as très faim. Tu prends…');
-    let bon = Math.min(v.b1, v.b2), r = await S.choix([{h:fr(1, v.b1) + ' de pizza', v:v.b1}, {h:fr(1, v.b2) + ' de pizza', v:v.b2}], bon);
-    P.g.remove(); const A = pizza({cx:88, cy:100, r:72, n:v.b1}), B = pizza({cx:252, cy:100, r:72, n:v.b2}); S.svg.append(A.g, B.g, fsvg(88, 222, 1, v.b1), fsvg(252, 222, 1, v.b2));
-    await S.wait(300); [A, B].forEach(X => { prendre(X.parts[0]); X.sors(X.parts[0]); });
-    S.note((r === bon ? 'Oui. ' : 'Regarde. ') + `Coupée en ${Math.max(v.b1, v.b2)}, les parts sont plus petites.`, r !== bon); await S.suite();
-    S.vide(); const T = barre({x:20, y:110, w:300, h:70}); S.svg.append(T.g);
-    S.ask('Et là ? La plus grosse part :');
-    bon = Math.min(v.b3, v.b4); r = await S.choix([{h:fr(1, v.b3) + ' de tablette', v:v.b3}, {h:fr(1, v.b4) + ' de tablette', v:v.b4}], bon);
-    T.g.remove(); const U = barre({x:20, y:45, w:250, h:60, n:v.b3}), V = barre({x:20, y:165, w:250, h:60, n:v.b4}); S.svg.append(U.g, V.g, fsvg(305, 72, 1, v.b3), fsvg(305, 192, 1, v.b4));
-    prendre(U.parts[0]); prendre(V.parts[0]);
-    S.note((r === bon ? 'Oui. ' : 'Regarde. ') + `En ${Math.max(v.b3, v.b4)} parts, chaque part est plus petite qu’en ${Math.min(v.b3, v.b4)}.`, r !== bon); await S.suite();
+    const op = (b, quoi) => ({h:`${fr(1, b)} de ${quoi}<span class="c01nom">${nom(1, b)}</span>`, v:String(b)}), non = (b, quoi) => () => `${Math.max(...b)} est un plus grand nombre. Mais coupée en ${Math.max(...b)}, ${quoi} donne des parts plus petites.`;
+    c01_seul(S); cadre(S, 10, 210); const P = pizza({cx:170, cy:110, r:86}); S.svg.append(P.g);
+    await quest(S, {q:'Une pizza. Tu as très faim. Tu prends…', opts:[op(v.b1, 'pizza'), op(v.b2, 'pizza')], bon:String(Math.min(v.b1, v.b2)), apres:async () => { P.g.remove(); c01_gateaux(S, v.b1, v.b2); await S.wait(300); },
+      oui:`Coupée en ${Math.max(v.b1, v.b2)}, les parts sont plus petites.`, non:non([v.b1, v.b2], 'la pizza')});
+    c01_vide(S); cadre(S, 60, 220); const T = barre({x:20, y:104, w:300, h:70}); S.svg.append(T.g);
+    await quest(S, {q:'Une tablette. La plus grosse part :', opts:[op(v.b3, 'tablette'), op(v.b4, 'tablette')], bon:String(Math.min(v.b3, v.b4)), apres:() => { T.g.remove(); cadre(S, 8, 178); [v.b3, v.b4].forEach((b, i) => { const U = barre({x:20, y:20 + i*84, w:250, h:60, n:b}); prendre(U.parts[0]); S.svg.append(U.g, fsvg(305, 47 + i*84, 1, b)); }); },
+      oui:`En ${Math.max(v.b3, v.b4)} parts, chaque part est plus petite qu’en ${Math.min(v.b3, v.b4)}.`, non:non([v.b3, v.b4], 'la tablette')});
   }, v => { differents(v, 'b1', 'b2', 12); differents(v, 'b3', 'b4', 12); }),
   /* 7. « Égales » : 4 morceaux ne font pas des quarts s'ils ne sont pas pareils. */
-  sc([p('n', 'Nombre de parts', 2, 6, 4)], async (S, v) => {
+  sc([p('n', 'Nombre de parts', 2, 6, 4)], async (S, v) => { c01_seul(S); cadre(S, 24, 236);
     const n = v.n, eq = Array.from({length:n + 1}, (_, i) => i/n), poids = Array.from({length:n}, (_, i) => .52 + .96*i/(n - 1)), ineg = [0]; poids.forEach(w => ineg.push(ineg[ineg.length - 1] + w/n)); ineg[n] = 1;
     const haut = Math.random() < .5, bon = haut ? 'A' : 'B';
-    const A = barre({x:52, y:40, w:268, h:60}).draw(haut ? eq : ineg), B = barre({x:52, y:170, w:268, h:60}).draw(haut ? ineg : eq);
-    S.svg.append(A.g, B.g, tx(26, 78, 'A', 'etiq', 24), tx(26, 208, 'B', 'etiq', 24)); prendre(A.parts[0]); prendre(B.parts[0]);
-    S.ask(`Une seule montre ${fr(1, n)}. Laquelle ?`);
-    const r = await S.choix(['A', 'B'], bon);
-    [A, B].forEach(X => X.parts.slice(1).forEach(part => S.svg.append(s('rect', {x:part.x0 + 3, y:X.o.y + 3, width:Math.max(X.parts[0].w - 6, 2), height:X.o.h - 6, rx:4, class:'fantome'}))));
-    S.note((r === bon ? 'Oui. ' : 'Regarde. ') + `${Maj(nom(1, n))} : ${n} parts <b>égales</b>. Sinon ce n’est pas ${nom(1, n)}.`, r !== bon); await S.suite();
+    const A = barre({x:52, y:32, w:268, h:56}).draw(haut ? eq : ineg), B = barre({x:52, y:138, w:268, h:56}).draw(haut ? ineg : eq);
+    S.svg.append(A.g, B.g, tx(26, 68, 'A', 'etiq', 24), tx(26, 174, 'B', 'etiq', 24)); prendre(A.parts[0]); prendre(B.parts[0]);
+    await quest(S, {q:`Une seule montre ${frp(1, n, '.')} Laquelle ?`, opts:['A', 'B'], bon, apres:() => { c01_copies(S, A, n, 94); c01_copies(S, B, n, 200); },
+      oui:`On recopie ${n} fois la part orange. En ${bon}, ça remplit pile la tablette : ${n} parts <b>égales</b>.`, non:r => `On recopie ${n} fois la part orange. En ${r}, ça ne remplit pas la tablette. Les parts ne sont pas égales : ce n’est pas ${nom(1, n)}.`});
   }),
-  /* 8. Avant la question : d'où viennent les minutes ? L'aiguille fait un tour (60 minutes), puis on coupe l'heure. */
-  sc([po('n', 'L’heure est coupée en', HEURE, 4, x => x + ' parts')], async (S, v) => { const n = v.n;
-    let H = horloge(170, 140, 116); S.svg.append(H.g); H.aiguille(0); $('vif').className = 'gros';
+  /* Quart ou pas quart ? Quatre pièges différents, un par un. Puis il répare un mauvais partage, et il finit la phrase. */
+  sc([], async S => { const QP = [{h:'Un quart', v:'o'}, {h:'Pas un quart', v:'n'}];
+    const L = shuffle([
+      {bon:'n', f(){ cadre(S, 20, 130); const F = barre({x:20, y:30, w:300, h:56}).draw([0, .4, .6, .8, 1]); prendre(F.parts[0]); S.svg.append(F.g); return () => { cadre(S, 20, 130); S.svg.append(s('rect', {x:21.5, y:92, width:117, height:24, rx:4, class:'c01copie'}), s('rect', {x:141.5, y:92, width:117, height:24, rx:4, class:'c01copie'}), tx(80, 110, 1, 'etiq', 15), tx(200, 110, 2, 'etiq', 15)); }; }, t:'Il y a 4 morceaux, mais pas égaux. La part orange est trop grosse : 2 copies remplissent presque tout.'},
+      {bon:'o', f(){ cadre(S, 16, 186); const C = c01_carre('triangles', 1); S.svg.append(C.g); return C.num; }, t:'4 parts égales, en triangles. La forme ne compte pas. 1 part sur 4 : un quart.'},
+      {bon:'n', f(){ cadre(S, 20, 130); const F = barre({x:20, y:42, w:300, h:66, n:3}); prendre(F.parts[0]); S.svg.append(F.g); return () => c01_num(S, F); }, t:'Les parts sont égales, mais il y en a 3. C’est un tiers.'},
+      {bon:'o', f(){ cadre(S, 16, 186); const C = c01_carre('carres', 2); S.svg.append(C.g); return C.num; }, t:'4 parts égales, en carrés. N’importe laquelle des 4 est un quart.'}]);
+    for(let i = 0; i < L.length; i++){ c01_vide(S); const fin = L[i].f(); await quest(S, {q:i ? 'Et là ? La part orange, c’est…' : 'Quart ou pas quart ? La part orange, c’est…', opts:QP, bon:L[i].bon, apres:fin, oui:L[i].t}); }
+    c01_vide(S); const A = c01_couteaux(S, 4, [.14, .46, .8]); await c01_coupeEssai(S, A, 4, 'Ce partage n’est pas juste. Répare-le : glisse les couteaux pour faire des quarts.');
+    S.ask('Réparé : 4 parts égales.'); prendre(A.F.parts[0]); S.note('Oui. Maintenant, chaque morceau est un quart.'); await S.suite(); c01_net();
+    await quest(S, {q:'Finis la phrase. Un quart, c’est…', opts:[{h:'1 part, quand on coupe en 4 parts égales', v:'b'}, {h:'1 morceau, quand il y a 4 morceaux', v:'x1'}, {h:'4 parts égales', v:'x2'}],
+      oui:'4 parts, et égales. Il faut les deux.', non:r => r === 'x1' ? 'Il manque un mot : égales. Avec 4 morceaux pas pareils, ce n’est pas un quart.' : '4 parts égales, c’est toute la tablette. Un quart, c’est 1 seule de ces parts.'});
+  }, undefined, 'pasquart'),
+  /* 8. L'heure. L'aiguille fait un tour (60 minutes). Il coupe l'heure en 2 lui-même, puis il avance l'aiguille jusqu'au trait : 30. */
+  sc([], async S => { c01_seul(S); let H = c01_horloge(S); H.aiguille(0); $('vif').className = 'gros';
+    S.ask('Tu dis déjà « un quart d’heure ». On va voir d’où ça vient.'); await S.suite();
     S.ask('La grande aiguille compte les minutes. Fais-lui faire un tour.'); await S.bouton('Faire un tour');
-    for(let m = 5; m <= 60; m += 5){ H.aiguille(m/60); H.balaye(m/60); H.minute(m, m === 60); S.vif(m + ' minutes'); await S.wait(190); }
-    S.ask('Un tour complet.', true); S.note('Un tour complet de la grande aiguille : <b>60 minutes</b>. C’est <b>1 heure</b>.'); await S.suite();
-    S.vide(); H = horloge(170, 140, 116); S.svg.append(H.g); H.minute(60, true);
-    S.ask(`Voici 1 heure : 60 minutes. Coupe-la en ${n} parts égales.`); await S.bouton(`Couper en ${n}`); H.coupe(n); H.minutes(n);
-    S.svg.classList.add('touche'); S.cible = {k:1}; S.ask('Touche une part.'); const i = await new Promise(res => H.secteurs(n, res)); H.part(i, i + 1, n, 60/n + ' min');
-    S.ask(`1 part sur ${n}.`, true); S.note(`60 minutes coupées en ${n} parts égales : ${60/n} minutes par part. 1 part, c’est <b>${duree(1, n)}</b>.` + lecture(1, n, '1 part', `sur ${n} parts égales`)); await S.suite();
+    for(let m = 5; m <= 60; m += 5){ H.aiguille(m/60); H.balaye(m/60); H.minute(m, m === 60); S.vif(m + ' minutes'); await S.wait(260); }
+    S.ask('Un tour complet : <b>60 minutes</b>.'); S.note('60 minutes, c’est <b>1 heure</b>. Autour de l’horloge, ce sont les minutes.'); await S.suite();
+    c01_vide(S); H = c01_horloge(S); const zone = s('g'), sv = S.svg; let m = 40, libre = true, bas = false; H.minute(60, true); sv.append(zone);
+    const maj = () => { H.balaye(m/60); zone.textContent = ''; const f = m/60*2*Math.PI, x = 170 + 97*Math.sin(f), y = 134 - 97*Math.cos(f); H.g.append(zone); zone.append(s('line', {x1:170, y1:134, x2:170, y2:37, class:'hcoupe'}), s('line', {x1:170, y1:134, x2:x, y2:y, class:'hcoupe'}), s('circle', {cx:x, cy:y, r:13, class:'c01bout'})); }; maj();
+    const va = e => { const q = ptSvg(sv, e), an = Math.atan2(q.x - 170, 134 - q.y); m = Math.max(5, Math.min(55, Math.round(((an < 0 ? an + 2*Math.PI : an)/(2*Math.PI))*12)*5)); maj(); };
+    sv.classList.add('drag'); sv.onpointerdown = e => { if(!libre) return; bas = true; try { sv.setPointerCapture(e.pointerId); } catch(_){} va(e); }; sv.onpointermove = e => { if(bas && libre) va(e); }; sv.onpointerup = sv.onpointercancel = () => { bas = false; };
+    const A = {pont:true, ok:() => m === 30, gagne(){ m = 30; maj(); }, rate(){ m = 40; maj(); }, hasard(){ m = 5 + 5*Math.floor(Math.random()*11); maj(); }, fige(){ libre = false; zone.querySelector('circle').remove(); sv.classList.remove('drag'); sv.onpointerdown = sv.onpointermove = sv.onpointerup = null; }}; S.at = A;
+    await essaie(S, A, {but:'Voici 1 heure. Coupe-la en 2 parts égales : glisse le rond bleu.', nomme:() => `Les 2 parts ne sont pas égales. La part orange est trop ${m > 30 ? 'grosse' : 'petite'}.`, indice:'Le trait doit aller tout droit : du haut jusqu’en bas.', montre:'Tout droit, du haut jusqu’en bas : 2 parts égales.'});
+    H.balaye(0); H.coupe(2); zone.remove(); const V = c01_avance(S, H, 30, 60);
+    await essaie(S, V, {but:'La moitié : combien de minutes ? Avance jusqu’au trait du bas.', nomme:() => `Tu es à ${V.m()} minutes. L’aiguille n’est pas sur le trait.`, indice:'Pars du haut. Avance de 5 en 5, et arrête-toi pile sur le trait du bas.', montre:'5, 10, 15, 20, 25, 30 : l’aiguille est sur le trait.'});
+    c01_outils(); H.minutes(2); H.dans(1, 2, '30 min'); H.dans(0, 2, '30 min'); S.ask('Une demi-heure : <b>30 minutes</b>.'); S.note('Oui. Une moitié : 30 minutes. L’autre moitié : 30 aussi. 30 + 30 = 60.'); await S.suite();
   }),
-  /* 9. Dans sa vie : il le dit déjà tous les jours. */
+  /* Le même geste qu'avec la tablette : recouper chaque moitié. Il compte les minutes d'une part, puis il vérifie que 4 parts font bien 60. */
+  sc([], async S => { c01_seul(S); const sv = S.svg; let H = c01_horloge(S); H.coupe(2); H.minutes(2); const Z = s('g'), trait = f => { const x = 170 + 97*Math.sin(f*2*Math.PI), y = 134 - 97*Math.cos(f*2*Math.PI); H.g.append(s('line', {x1:170, y1:134, x2:x, y2:y, class:'hcoupe'})); }; sv.append(Z); sv.classList.add('touche'); S.cible = {k:1};
+    S.ask('L’heure est coupée en 2. Recoupe chaque moitié : touche-les.'); let reste = 2;
+    await new Promise(res => [0, 1].forEach(i => { const z = s('path', {d:arc(170, 134, 97, -Math.PI/2 + i*Math.PI, Math.PI/2 + i*Math.PI), class:'c01zone part'}); z.addEventListener('click', () => { z.remove(); trait(i ? .75 : .25); if(!--reste) res(); else S.ask('3 morceaux, pas égaux. Recoupe l’autre moitié.'); }); Z.append(z); }));
+    sv.classList.remove('touche'); c01_vide(S); H = c01_horloge(S); H.coupe(4); H.minute(60, true); const V = c01_avance(S, H, 15, 60);
+    await essaie(S, V, {but:'Voilà des quarts d’heure. Avance jusqu’au premier trait.', nomme:() => `Tu es à ${V.m()} minutes. L’aiguille n’est pas sur le premier trait.`, indice:'Le premier trait est à droite. Avance de 5 en 5 jusqu’à lui.', montre:'5, 10, 15 : l’aiguille est sur le premier trait.'});
+    S.ask('Un quart d’heure : <b>15 minutes</b>.'); S.note('Oui. 5, 10, 15 : la première part est finie.'); await S.suite();
+    c01_vide(S); H = c01_horloge(S); H.coupe(4); const Y = s('g'); S.svg.append(Y); S.svg.classList.add('touche'); S.cible = {k:4}; $('vif').className = 'gros'; let q = 0; const som = ['15', '15 + 15 = 30', '30 + 15 = 45', '45 + 15 = 60'];
+    S.ask('Est-ce que 4 fois 15 minutes font bien 1 heure ? Touche les 4 parts.');
+    await new Promise(res => [0, 1, 2, 3].forEach(i => { const z = s('path', {d:arc(170, 134, 97, -Math.PI/2 + i*Math.PI/2, i*Math.PI/2), class:'c01zone part'}); z.addEventListener('click', () => { if(z.classList.contains('pris')) return; z.classList.add('pris'); H.part(i, i + 1, 4); H.dans(i, 4, '15 min').style.pointerEvents = 'none'; S.vif(som[q++]); if(q === 4) res(); }); Y.append(z); }));
+    S.svg.classList.remove('touche'); H.minutes(4); S.ask('4 parts de 15 minutes : 60 minutes.'); S.note('Oui. C’est bien 1 heure entière. Donc 1 part sur 4, un quart d’heure, c’est 15 minutes.'); await S.suite();
+  }, undefined, 'quartheure'),
+  /* 9. Dans sa vie : il le dit déjà tous les jours. L'horloge n'est plus coupée : c'est à lui d'y penser. */
   sc([po('n1', 'Première question : l’heure coupée en', HEURE, 4), po('n2', 'Deuxième question : l’heure coupée en', HEURE, 2)], async (S, v) => {
-    const q = async (n, phrase) => { const H = horloge(170, 140, 116); S.svg.append(H.g); H.coupe(n); H.minute(60, true);
-      S.ask(phrase); const bon = String(60/n); await S.choix(shuffle(trois(bon, String(60/n + 10), String(n), String(60/n + 5))), bon); H.part(0, 1, n, 60/n + ' min'); H.minutes(n); return S.juste; };
-    let ok = await q(v.n1, `${Maj(duree(1, v.n1))}, c’est combien de minutes ?`);
-    S.note((ok ? 'Oui. ' : 'Regarde. ') + `1 heure = 60 minutes. Coupée en ${v.n1} : ${60/v.n1} minutes.`, !ok); await S.suite();
-    S.vide(); ok = await q(v.n2, `Et ${duree(1, v.n2)} ?`);
-    S.note((ok ? 'Oui. ' : 'Regarde. ') + `60 minutes coupées en ${v.n2} : ${60/v.n2} minutes. Tu utilises déjà des fractions : ${fr(1, 4)} d’heure, ${fr(1, 2)} heure.`, !ok); await S.suite();
-  })
+    for(const [n, phrase] of [[v.n1, d => `Le gâteau cuit ${d}. Combien de minutes ?`], [v.n2, d => `La récré dure ${d}. Combien de minutes ?`]]){ c01_vide(S); const H = c01_horloge(S), m = 60/n; H.minute(60, true);
+      await quest(S, {q:phrase(duree(1, n)), opts:trois(String(m), String(m + 10), String(n), String(m + 5)).sort((x, y) => x - y), bon:String(m), apres:() => { H.coupe(n); H.part(0, 1, n); H.minutes(n); H.dans(0, n, m + ' min'); },
+        oui:`L’heure coupée en ${n}. Jusqu’au premier trait : ${c01_cinq(m)}. C’est ${m} minutes.`, non:r => (r === String(n) ? `${n}, c’est le nombre de parts. Dans une part, compte les minutes : ` : 'Compte de 5 en 5 jusqu’au premier trait : ') + `${c01_cinq(m)}. C’est ${m} minutes.`}); }
+    S.ask('Tu dis déjà des fractions tous les jours.'); S.note(`Un quart d’heure : ${fr(1, 4)} d’heure. Une demi-heure : ${fr(1, 2)} heure.`); await S.suite();
+  }),
+  /* Un quart d'un tas de bonbons : il distribue lui-même, un par un. */
+  sc([p('g', 'Amis', 2, 4, 4), p('c', 'Bonbons pour chacun', 1, 3, 3)], async (S, v) => { c01_seul(S); const g = v.g, c = v.c, N = g*c, A = c01_bonbons(S, N, g);
+    await essaie(S, A, {but:`${plu(N, 'bonbon')}, vous êtes ${g}. Touche une case pour y mettre un bonbon.`, nomme:() => { A.plainte(); return A.reste() ? `Il reste ${plu(A.reste(), 'bonbon')} en haut. Donne tout.` : 'Les parts ne sont pas égales. Touche un bonbon donné pour le reprendre.'; }, indice:'Donne 1 bonbon à chacun. Puis encore 1 à chacun. Continue jusqu’à la fin.', montre:`${plu(c, 'bonbon')} pour chacun : ${g} parts égales.`});
+    A.orange(0); const L = trois(String(c), String(g), String(N), String(c + 2)).sort((x, y) => x - y);
+    await quest(S, {q:`Ta part, c’est ${nom(1, g)} des ${N} bonbons. Ça fait combien de bonbons ?`, opts:L, bon:String(c), oui:`${N} bonbons en ${g} parts égales : ${c} dans chaque part. ${Maj(nom(1, g))}, c’est 1 part : ${plu(c, 'bonbon')}.`,
+      non:r => r === String(g) ? `${g}, c’est le nombre de parts. Regarde dans ta part orange : ${plu(c, 'bonbon')}.` : r === String(N) ? `${N}, c’est tout le tas. Ta part, c’est l’orange : ${plu(c, 'bonbon')}.` : `Compte dans ta part orange : ${plu(c, 'bonbon')}.`});
+  }, undefined, 'bonbons')
 ];
 const D1 = [
-  async S => { const n = pick([3, 5, 6]), P = pizza({cx:170, cy:140, r:118, n}); S.svg.append(P.g); prendre(P.parts[0]);
-    S.ask('Quelle part est orange ?'); await S.choix(shuffle([{h:fr(1, n), v:'b'}, {h:fr(1, n + 1), v:'x'}, {h:fr(n, 1), v:'y'}]), 'b'); return S.juste; },
-  async S => { const [a, b] = pick([[2, 6], [3, 8], [4, 10], [5, 6], [2, 3]]);
-    S.svg.append(tx(170, 150, '?', 'etiq doux', 90)); S.ask('La plus grosse part de gâteau ?');
-    await S.choix(shuffle([{h:fr(1, a), v:'b'}, {h:fr(1, b), v:'x'}]), 'b');
-    S.svg.textContent = ''; const U = barre({x:20, y:45, w:250, h:60, n:a}), V = barre({x:20, y:165, w:250, h:60, n:b}); S.svg.append(U.g, V.g, fsvg(305, 72, 1, a), fsvg(305, 192, 1, b)); prendre(U.parts[0]); prendre(V.parts[0]);
-    return S.juste; },
-  async S => fabriqueUneFois(S, 1, pick([5, 6, 8]), 'barre'),
-  async S => { const defs = shuffle([{c:[0, 1/3, 2/3, 1], v:'b'}, {c:[0, .2, .52, 1], v:'x'}, {c:[0, .25, .5, .75, 1], v:'y'}]), L = ['A', 'B', 'C'];
-    defs.forEach((d, i) => { const X = barre({x:52, y:22 + i*92, w:268, h:60}).draw(d.c); prendre(X.parts[0]); S.svg.append(X.g, tx(26, 60 + i*92, L[i], 'etiq', 24)); });
-    S.ask(`Laquelle montre ${fr(1, 3)} ?`); await S.choix(defs.map((d, i) => ({h:L[i], v:d.v})), 'b'); return S.juste; },
-  async S => { const q = pick([{t:'Une demi-heure, c’est…', o:['30 min', '50 min', '2 min']}, {t:'Un quart d’heure, c’est…', o:['15 min', '25 min', '4 min']}, {t:'Vous êtes 6. Parts égales. Ta part de gâteau :', o:[fr(1, 6), fr(6, 1), fr(1, 5)]}]);
-    S.svg.append(tx(170, 150, '?', 'etiq doux', 90)); S.ask(q.t); await S.choix(shuffle(q.o.map((x, i) => ({h:x, v:i ? 'x' + i : 'b'}))), 'b'); return S.juste; }
+  c01_QD('Écrire une fraction', 'ecrire', async S => { const b = pick([6, 7, 8]); c01_css(); cadre(S, 30, 140); const F = barre({x:20, y:44, w:300, h:80, n:b}); prendre(F.parts[0]); S.svg.append(F.g); const A = c01_ecris(S, 1, b, 'Défi · question 1 sur 8');
+    const ok = await uneFois(S, A, 'Écris la fraction orange.', () => `Tu as écrit ${A.h() && A.d() ? c01_ec(A.h(), A.d()) : 'un seul nombre'}. Il y a ${b} parts égales : ${b} en bas. 1 part orange : 1 en haut.`); c01_num(S, F); return ok; }),
+  c01_QD('Grand nombre en bas, petite part', 4, async S => { const [a, b] = pick([[3, 9], [5, 7], [7, 10], [2, 5]]), gros = Math.random() < .5;
+    return qcm(S, {q:`Le même gâteau. La part la plus ${gros ? 'grosse' : 'petite'} ?`, opts:[{h:fr(1, a), v:gros ? 'b' : 'x'}, {h:fr(1, b), v:gros ? 'x' : 'b'}], apres:() => c01_gateaux(S, a, b), pq:`Coupé en ${b}, il y a plus de parts. Alors chaque part est plus petite.`}); }),
+  c01_QD('Fabriquer une part', 'pont', async S => { const b = pick([5, 7, 9]), A = S.atelier({forme:'barre'}); c01_css(); cadre(S, 80, 220); S.cible = {n:b, k:1}; S.ask(`Fabrique ${frp(1, b, '.')} Choisis le nombre de parts, puis touche.`); await S.bouton('Valider'); const n = A.n(), k = A.k(), ok = n === b && k === 1;
+    if(!ok){ S.pourquoi = `Tu as fait ${plu(n, 'part')}, et ${k ? 'pris ' + k : 'rien pris'}. ${Maj(nom(1, b))} : coupe en ${b}, prends 1 part.`; await S.wait(500); A.pose(b, 1); } A.fige(); return ok; }),
+  c01_QD('Des parts égales', 6, async S => { const L = ['A', 'B', 'C'], defs = shuffle([{c:[0, 1/3, 2/3, 1], v:'b'}, {c:shuffle([[0, .2, .52, 1], [0, .5, .75, 1]])[0], v:'x'}, {c:[0, .25, .5, .75, 1], v:'y'}]), Fs = []; cadre(S, 8, 262);
+    defs.forEach((d, i) => { const X = barre({x:52, y:18 + i*84, w:268, h:56}).draw(d.c); prendre(X.parts[0]); Fs.push(X); S.svg.append(X.g, tx(26, 54 + i*84, L[i], 'etiq', 24)); }); const N = L[defs.findIndex(d => d.v === 'b')];
+    return qcm(S, {avant(){}, garde:true, fixe:true, q:`Laquelle montre ${fr(1, 3)} ?`, opts:defs.map((d, i) => ({h:L[i], v:d.v})), apres:() => Fs.forEach(F => c01_num(S, F)), non:r => r === 'x' ? `Là, 3 morceaux, mais pas égaux. En ${N} : 3 parts égales, 1 orange.` : `Là, il y a 4 parts : c’est un quart. En ${N} : 3 parts égales, 1 orange.`}); }),
+  c01_QD('Le nom des parts', 4, async S => { const [t, b] = pick([['tiers', 3], ['quart', 4]]);
+    return qcm(S, {q:`Tu veux un ${t} du gâteau. Tu coupes en combien de parts égales ?`, opts:['2', '3', '4'], bon:String(b), apres:() => { cadre(S, 0, 216); const P = pizza({cx:170, cy:108, r:92, n:b}); prendre(P.parts[0]); S.svg.append(P.g); c01_num(S, P); }, pq:b === 3 ? 'Tiers, comme « trois » : on coupe en 3. En 4, ce serait un quart.' : 'Quart, comme « quatre » : on coupe en 4. En 3, ce serait un tiers.'}); }),
+  c01_QD('Un quart de quoi ?', 'tout', async S => { const n = pick([3, 5]), haut = Math.random() < .5, A = barre({x:20, y:24, w:haut ? 300 : 150, h:haut ? 76 : 44}), B = barre({x:20, y:128, w:haut ? 150 : 300, h:haut ? 44 : 76}); cadre(S, 10, 214); S.svg.append(A.g, B.g);
+    return qcm(S, {avant(){}, garde:true, fixe:true, q:`${Maj(nom(1, n))} de la tablette du haut, ou ${nom(1, n)} de celle du bas. Où as-tu le plus de chocolat ?`, opts:[{h:'En haut', v:haut ? 'b' : 'x'}, {h:'Pareil', v:'p'}, {h:'En bas', v:haut ? 'x' : 'b'}], apres:() => [A, B].forEach(X => { X.coupe(n); prendre(X.parts[0]); }), non:r => r === 'p' ? `Le même nom, oui : ${nom(1, n)}. Mais la grande tablette donne une plus grosse part.` : 'Regarde les parts orange. La grande tablette donne une plus grosse part.'}); }),
+  c01_QD('Le quart d’heure', 'quartheure', async S => { const [q, n, o, pq] = pick([['Le bus arrive dans une demi-heure. Combien de minutes ?', 2, ['30', '50', '2'], 'L’heure coupée en 2. L’aiguille va du haut jusqu’en bas : 30 minutes.'], ['Tu marches un quart d’heure. Combien de minutes ?', 4, ['15', '25', '4'], `L’heure coupée en 4. Jusqu’au premier trait : ${c01_cinq(15)}. C’est 15 minutes.`]]);
+    return qcm(S, {q, opts:o, apres:() => { const H = c01_horloge(S); H.coupe(n); H.part(0, 1, n); H.minutes(n); H.dans(0, n, 60/n + ' min'); }, pq}); }),
+  c01_QD('Partager un tas', 'bonbons', async S => { const [N, g] = pick([[10, 5], [15, 5], [20, 5], [8, 4]]), c = N/g; c01_css();
+    return qcm(S, {q:`${N} bonbons pour ${g} amis. ${Maj(nom(1, g))} des bonbons, c’est combien ?`, opts:trois(String(c), String(N - g), String(N), String(g)).map((x, i) => ({h:x, v:i ? 'x' + i : 'b'})), apres:() => { S.vif(''); const A = c01_bonbons(S, N, g); A.gagne(); A.orange(0); A.fige(); S.at = null; }, pq:`${N} bonbons en ${g} parts égales : ${c} dans chaque part. ${Maj(nom(1, g))}, c’est 1 part.`}); })
 ];
 
 /* ═════════ CHAPITRE 2 : PLUSIEURS PARTS ═════════ */
@@ -7471,47 +7639,336 @@ VIE.push({ico:'🌡️', q:'Il fait 3 °C. La température baisse de 8 degrés. 
 /* ═════════ PUISSANCES DE 10 ═════════
    Le fil : l'exposant compte les glissades du glisse-nombre. Positif : vers la gauche. Négatif : vers la droite.
    L'erreur visée : 10³ = 30, et « 10⁻² est un nombre négatif ». */
+/* ═════════ PUISSANCES DE 10 — refait d'après l'audit élève (A22-01 à A22-34) ═════════
+   Le fil : 10³, c'est le 10 écrit 3 fois dans la multiplication (une caisse de sucres qu'on remplit) → × 10³ : 3 glissades → l'escalier ÷ 10 mène à 10⁰, puis 10⁻¹
+   → les mots kilo, méga, giga, centi, milli → la notation scientifique (je divise, puis je rattrape) → on ajoute les exposants (on ajoute les glissades).
+   Les erreurs visées : 10³ = 30 ; 10⁻² sous zéro ; « l'exposant compte les zéros » même avec un nombre devant.
+   Le tableau est celui du chapitre 8 (mêmes mots, mêmes boutons, « la virgule ne bouge pas »). Outils : préfixe c22_. */
+const C22_CSS = `.c22arc{fill:none;stroke:var(--accent);stroke-width:2.2;stroke-linecap:round}.c22pt{fill:var(--accent)}.c22nb{font-family:var(--corps);font-weight:700;fill:var(--accent);text-anchor:middle}
+.c22g2{fill:var(--fond2,#F1F4FA)}.c22m{fill:var(--carte);stroke:var(--trait2);stroke-width:1.5}.c22m.ici{stroke:var(--accent);stroke-width:3}.c22m.vide{stroke-dasharray:5 5;fill:none}
+.c22f{fill:#FFFDF8;stroke:#A9977C;stroke-width:1}.c22h{fill:#F3E9D6;stroke:#A9977C;stroke-width:1}.c22d{fill:#E6D8BD;stroke:#A9977C;stroke-width:1}
+.c22axe{stroke:var(--encre);stroke-width:3;stroke-linecap:round}.c22o{fill:var(--haut)}.c22v{fill:var(--cent)}.c22z{stroke:var(--bas);stroke-width:4}
+.c22case{fill:var(--carte);stroke:var(--accent);stroke-width:2.5}`;
+const c22_css = () => { if(!$('c22css')) document.head.append(h('style', {id:'c22css'}, C22_CSS)); };
+lexAjoute('million', 'millions?', 'Un million', 'Mille fois mille : 1 000 000. Un 1 suivi de 6 zéros.');
+lexAjoute('milliard', 'milliards?', 'Un milliard', 'Mille millions : 1 000 000 000. Un 1 suivi de 9 zéros.');
+lexAjoute('millionieme', 'millionièmes?', 'Un millionième', 'Une part quand on coupe en un million. C’est un million de fois plus petit.');
+lexAjoute('notationsci', 'notation scientifique', 'La notation scientifique', 'Un nombre avec un seul chiffre avant la virgule, de 1 à 9, multiplié par une puissance de 10. 32 000 s’écrit 3,2 × 10⁴.');
+lexAjoute('octet', 'octets?|gigaoctets?|mégaoctets?', 'Un octet', 'Une toute petite case dans la mémoire d’un téléphone. Une lettre d’un message prend à peu près 1 octet.');
+
+/* 10 avec son exposant, toujours écrit (10¹ et 10⁰ aussi) */
+const c22_P = e => '10' + sup(e);
+/* un nombre groupé par 3, qui ne se coupe pas en fin de ligne : « 150 000 000 », « 0,000 002 » */
+const c22_esp = t => { const [e, d] = String(t).replace(/[\s\u00a0]/g, '').split(','); return e.replace(/\B(?=(\d{3})+$)/g, '\u00a0') + (d !== undefined ? ',' + (d.length > 4 ? d.replace(/(\d{3})(?=\d)/g, '$1\u00a0') : d) : ''); };
+/* « 2,5 », 3 → « 2 500 » : on déplace les chiffres, sans calcul à virgule (pas d'arrondi) */
+const c22_fois = (n, k) => { let [e, d = ''] = String(n).replace(/[\s\u00a0]/g, '').split(','); while(k > 0){ e += d[0] || '0'; d = d.slice(1); k--; } while(k < 0){ d = (e.slice(-1) || '0') + d; e = e.slice(0, -1); k++; } e = e.replace(/^0+(?=\d)/, '') || '0'; d = d.replace(/0+$/, ''); return c22_esp(d ? e + ',' + d : e); };
+const c22_val = e => c22_fois('1', e);
+const c22_ec = t => `<span class="nw">${String(t).replace(/ /g, '\u00a0')}</span>`;
+const c22_sens = d => d > 0 ? 'gauche' : 'droite';
+/* un texte du dessin avec de vrais exposants, assez gros pour être lus */
+function c22_t(x, y, str, cls, z){ z = z || 17; const t = tx(x, y, '', cls, z); let haut = false;
+  String(str).split(/([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)/).forEach((m, i) => { if(!m) return; const ex = i % 2 === 1, p = s('tspan', {}); if(ex){ p.setAttribute('dy', -z*.36); p.setAttribute('font-size', z*.74); } else if(haut) p.setAttribute('dy', z*.36);
+    haut = ex; p.textContent = ex ? [...m].map(c => c === '⁻' ? '−' : '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).join('') : m; t.append(p); }); return t; }
+const c22_net = S => { ['note', 'ans', 'outils'].forEach(x => { $(x).textContent = ''; $(x).className = ''; }); $('outils').hidden = false; S.at = null; };
+const c22_vide = S => { S.vide(); c22_css(); S.svg.classList.add('stable'); };
+async function c22_dis(S, ask, note, info){ S.ask(ask, !!note); if(note) S.note(note, info); await S.suite(); c22_net(S); }
+async function c22_q(S, o, liste){ const p = quest(S, o); if(liste){ $('ans').classList.add('long'); lie.serre && lie.serre(); } const r = await p; c22_net(S); return r; }
+const c22_liste = p => { $('ans').classList.add('long'); lie.serre && lie.serre(); return p; };      // les grands nombres : une réponse par ligne
+
+/* ───── le tableau à glissades, avec les puissances ─────
+   o = {n, but, g, dc, neg (les colonnes 10⁰, 10⁻¹… portent leur puissance : seulement après l'escalier), k0, stat, muet, bas, on, sansAt}
+   Au-dessus de chaque colonne : la puissance ET le mot. Les flèches comptent les glissades : 1, 2, 3… L'exposant du calcul, lui, n'est jamais écrit à la place de l'élève. */
+const C22_NOMS = {9:'milliards', 6:'millions', 3:'milliers', 2:'centaines', 1:'dizaines', 0:'unités', '-1':'dixièmes', '-2':'centièmes', '-3':'millièmes', '-6':'millionièmes'};
+function c22_glisse(S, o){ c22_css(); const G = o.g, Dc = o.dc === undefined ? 3 : o.dc, NC = G + Dc, W = Math.min(58, 312/NC), X0 = (340 - NC*W)/2, large = NC >= 9 || G > 6, serre = W < 56, [ent, decs = ''] = String(o.n).replace(/[\s\u00a0]/g, '').split(','), c0 = Array(NC).fill('');
+  ent.split('').forEach((c, i) => { c0[G - ent.length + i] = c; }); decs.split('').forEach((c, i) => { c0[G + i] = c; });
+  const a = c0.findIndex(c => c && c !== '0'), b = NC - 1 - c0.slice().reverse().findIndex(c => c && c !== '0'), sig = c0.slice(a, b + 1), L = sig.length, kmin = b - (NC - 1), kmax = a, cx = i => X0 + i*W + W/2, fz = Math.min(38, W*.82), yP = 54;
+  const g = s('g', {class:'glisse'}), fonds = s('g'), arcs = s('g'), zs = s('g'), yT = yP + (large ? 22 : serre ? 37 : 22), yM = yT + 24, yB = yM + 52, yc = yM + 26 + fz*.36; g.append(fonds);
+  for(let i = 0; i < NC; i++){ const e = G - 1 - i, x = cx(i), cls = 'etiq' + (e >= 0 ? '' : ' ' + (['fh', 'fc', 'fm'][-e - 1] || 'doux'));
+    fonds.append(s('rect', {x:X0 + i*W, y:yT, width:W, height:yB - yT, class:'gcol' + (e < 0 ? ' dec' : '')}));
+    g.append(e >= 1 || o.neg ? c22_t(x, yP, c22_P(e), cls, W < 40 && e < 0 ? 13.5 : W < 36 ? 14.5 : 16) : tx(x, yP, c22_val(e), cls, 14));
+    const nm = C22_NOMS[e]; if(nm && (!large || e % 3 === 0)){ const z = large ? 12 : serre ? 13 : Math.min(13, W/5), w = nm.length*z*.29; g.append(tx(Math.max(w + 2, Math.min(338 - w, x)), yP + (!large && serre && i % 2 ? 30 : 16), nm, cls, z)); } }
+  g.append(s('line', {x1:X0, y1:yM, x2:X0 + NC*W, y2:yM, class:'c08sep'}));
+  c0.forEach((c, i) => { if(c !== '' && i >= Math.min(a, G - 1)) g.append(tx(cx(i), yT + 18, c, 'c08fant', 16)); });
+  const ch = sig.map(d => { const t = s('text', {x:0, y:yc, class:'gch', style:`font-size:${fz}px;transition:transform .45s cubic-bezier(.3,1.1,.5,1)`}); t.textContent = d; return t; }), xv = X0 + G*W;
+  g.append(arcs, zs, ...ch); if(Dc) g.append(s('line', {x1:xv, y1:yT, x2:xv, y2:yB + 12, class:'gvirg'}), tx(Math.max(96, Math.min(244, xv)), yB + 28, 'la virgule ne bouge pas', 'etiq doux', 13.5));
+  S.svg.append(g); S.svg.classList.add('stable'); const H = yB + (Dc ? 38 : 16) + (o.bas || 0); cadre(S, 0, H);
+  let k = o.k0 || 0, but = o.but, dep = k, libre = !o.stat, montre = false, nr = 0;
+  const besoin = () => { const f = a - k, l = f + L - 1, z = []; for(let i = l + 1; i <= G - 1; i++) z.push(i); for(let i = G - 1; i < f; i++) z.push(i); return z; };
+  const lit = () => c22_fois(o.n, k), bg = h('button', {'aria-label':'Faire glisser les chiffres d’une colonne vers la gauche'}, '◀ à gauche'), bd = h('button', {'aria-label':'Faire glisser les chiffres d’une colonne vers la droite'}, 'à droite ▶');
+  const maj = () => { ch.forEach((t, j) => { t.style.transform = `translateX(${cx(a - k + j)}px)`; }); zs.textContent = ''; besoin().forEach(i => { const t = tx(cx(i), yc, '0', 'gch gz'); t.style.fontSize = fz + 'px'; zs.append(t); });
+    arcs.textContent = ''; const d = Math.sign(k); for(let j = 1; j <= Math.abs(k); j++){ const x1 = cx(a - d*(j - 1)), x2 = cx(a - d*j), xm = (x1 + x2)/2, y = yP - 17, v = Math.sign(x2 - x1); arcs.append(s('path', {d:`M${x1 + v*2},${y} Q${xm},${y - 20} ${x2 - v*2},${y}`, class:'c22arc'}), s('path', {d:`M${x2 - v*2},${y + 1} l${-v*8},-2 l${v*5},-7Z`, class:'c22pt'}), tx(xm, y - 14, j, 'c22nb', 14)); }
+    if(!o.muet && !o.stat) S.vif(k ? `<span class="nw">${plu(Math.abs(k), 'glissade')} à\u00a0${c22_sens(k)}\u00a0:</span> <span class="nw">${lit()}</span>` : c22_esp(o.n));
+    bg.disabled = !libre || k >= kmax; bd.disabled = !libre || k <= kmin; if(o.on) o.on(k); };
+  const boutons = () => { $('outils').hidden = false; $('outils').append(h('div', {class:'recol'}, bg, bd)); if(!o.muet) $('vif').className = 'gros'; };
+  bg.onclick = () => { if(libre && k < kmax){ k++; maj(); } }; bd.onclick = () => { if(libre && k > kmin){ k--; maj(); } };
+  if(!o.stat){ boutons(); const sv = S.svg; let x0 = null, kk = 0; sv.classList.add('drag');
+    sv.onpointerdown = e => { if(!libre) return; x0 = S.x(e); kk = k; try { sv.setPointerCapture(e.pointerId); } catch(_){} }; sv.onpointermove = e => { if(x0 === null || !libre) return; const v = Math.max(kmin, Math.min(kmax, kk + Math.round((x0 - S.x(e))/W))); if(v !== k){ k = v; maj(); } }; sv.onpointerup = sv.onpointercancel = () => { x0 = null; }; }
+  const A = {k:() => k, lit, yB, H, n:o.n, but:() => but, dep:() => dep, avant:() => { const e = lit().split(',')[0].replace(/\u00a0/g, ''); return e === '0' ? 0 : e.length; },
+    pose(v){ k = Math.max(kmin, Math.min(kmax, v)); maj(); }, async va(v){ while(k !== v){ await S.wait(450); k += Math.sign(v - k); maj(); } await S.wait(450); },
+    /* on repart d'où on est, vers un autre but */
+    vise(v){ but = v; dep = k; libre = true; montre = false; boutons(); S.at = A; maj(); },
+    ok:() => k === but, gagne(){ montre = true; A.pose(but); },
+    rate(){ if(montre){ montre = false; A.pose(dep); return; } nr++; const d = but - dep, L = (nr % 2 ? [dep - Math.sign(d), but - Math.sign(d), but + Math.sign(d)] : [but - Math.sign(d), dep]).filter(v => v >= kmin && v <= kmax && v !== but); A.pose(L[0]); },
+    hasard(){ A.pose(kmin + Math.floor(Math.random()*(kmax - kmin + 1))); }, fige(){ libre = false; maj(); }};
+  maj(); if(!o.sansAt && !o.stat) S.at = A; return A; }
+/* le geste complet. Les aides partent de ce qu'il a sous les yeux. op : ce qu'on fait (« × 10³ ») */
+async function c22_glisser(S, A, phrase, op){ const but = A.but(), dep = A.dep(), d = but - dep, N = Math.abs(d), n = c22_esp(A.n), q = op || `Faire × ${c22_P(but)}`, un = d > 0 ? '× 10' : '÷ 10', de = c22_fois(A.n, dep);
+  await essaie(S, A, {but:phrase,
+    nomme:() => { const f = A.k() - dep; if(!f) return `Les chiffres n’ont pas encore bougé. ${c22_ec(q)}, c’est ${c22_ec(un)}, ${N} fois de suite.`;
+      if(Math.sign(f) !== Math.sign(d)) return `Là, c’est ${A.lit()} : plus ${f > 0 ? 'grand' : 'petit'} que ${de}. ${c22_ec(q)}, ça rend plus ${d > 0 ? 'grand' : 'petit'}. Glisse dans l’autre sens.`;
+      return `Là, c’est ${A.lit()}. Tu as fait ${plu(Math.abs(f), 'glissade')}. Il en faut ${N}.`; },
+    indice:() => `${c22_ec(q)}, c’est ${c22_ec(un)}, ${N} fois de suite : ${plu(N, 'glissade')} vers la ${c22_sens(d)}. ${dep ? `La dernière flèche portera le numéro ${Math.abs(but)}.` : 'Compte les flèches au-dessus du tableau.'}`,
+    montre:`${plu(N, 'glissade')} vers la ${c22_sens(d)} : ${c22_fois(A.n, but)}.`}); $('outils').textContent = ''; S.at = null; return A; }
+
+/* un compteur qui sait écrire « −3 » */
+function c22_compteur(o){ let val = o.val, bloc = false; const moins = h('button', {class:'rond', id:'moins', 'aria-label':'Un de moins : ' + o.mot}, '−'), plus = h('button', {class:'rond', id:'plus', 'aria-label':'Un de plus : ' + o.mot}, '+'), out = h('output', {id:'nparts'}); $('outils').append(h('div', {class:'compteur'}, moins, h('div', {class:'cval'}, out, h('small', null, o.mot)), plus));
+  const maj = () => { out.textContent = val < 0 ? '−' + -val : val; moins.disabled = bloc || val <= o.min; plus.disabled = bloc || val >= o.max; }, set = x => { val = Math.max(o.min, Math.min(o.max, x)); maj(); o.on(val); }; moins.onclick = () => set(val - 1); plus.onclick = () => set(val + 1); maj(); o.on(val);
+  return {set, get val(){ return val; }, bloque(){ bloc = true; maj(); }}; }
+/* « règle l'exposant » : en haut ce qu'il faut écrire, en bas son 10 avec l'exposant qu'il choisit */
+function c22_regle(S, o){ c22_css(); S.svg.classList.add('stable'); const g = s('g'); S.svg.append(c22_t(170, 74, o.haut, 'etiq', Math.min(34, 560/o.haut.length)), tx(170, 112, '=', 'etiq doux', 26), s('rect', {x:105, y:128, width:130, height:76, rx:14, class:'c22case'}), g); cadre(S, 34, 220); let libre = true, montre = false, nr = 0;
+  const c = c22_compteur({min:1, max:9, val:1, mot:'exposant', on:v => { g.textContent = ''; const t = tx(170, 186, '10', 'etiq', 46), e = s('tspan', {dy:-18, 'font-size':34, fill:'var(--accent)'}); e.textContent = v; t.append(e); g.append(t); }});
+  const A = {val:() => c.val, ok:() => c.val === o.but, gagne(){ montre = true; c.set(o.but); }, rate(){ if(montre){ montre = false; c.set(1); return; } c.set(nr++ % 2 ? o.but + 1 : o.but - 1); }, hasard(){ c.set(1 + Math.floor(Math.random()*9)); }, fige(){ libre = false; c.bloque(); }}; S.at = A; return A; }
+const c22_dix = n => Array(n).fill('10').join(' × ');
+
+/* ───── la notation scientifique : il fait glisser, ET il choisit l'exposant qui rattrape ───── */
+function c22_sci(S, o){ let c = null; const T = c22_glisse(S, {n:o.n, g:o.g, dc:o.dc, neg:true, muet:true, sansAt:true, bas:50, on:() => ligne()}), n = String(o.n).replace(/[\s\u00a0]/g, ''), [e, d = ''] = n.split(','), X = e === '0' ? -1 - d.search(/[1-9]/) : e.length - 1, but = -X, Gr = s('g'); S.svg.append(Gr); let montre = false, nr = 0;
+  function ligne(){ if(!c) return; Gr.textContent = ''; const t = `${T.lit()} × ${c22_P(c.val)}`; Gr.append(c22_t(170, T.H - 14, t, 'etiq', Math.min(26, 540/t.length))); }
+  c = c22_compteur({min:-6, max:9, val:0, mot:'exposant de 10', on:() => { if(c) ligne(); }}); ligne();
+  const pose = (k, x) => { T.pose(k); c.set(x); }, vaut = () => c22_fois(T.lit(), c.val);
+  const A = {X, but, k:T.k, ok:() => T.k() === but && c.val === X, gagne(){ montre = true; pose(but, X); }, rate(){ if(montre){ montre = false; pose(0, 0); return; } nr++ % 2 ? pose(but + Math.sign(X), X - Math.sign(X)) : pose(but, X - Math.sign(X)); }, hasard(){ T.hasard(); c.set(-6 + Math.floor(Math.random()*16)); }, fige(){ T.fige(); c.bloque(); },
+    dit(){ const m = T.avant(), t = T.lit(); if(m > 1) return `Là, tu as ${t} : ${m} chiffres avant la virgule. Il en faut un seul.`; if(!m) return `Là, tu as ${t} : le chiffre de devant est 0. Il faut un chiffre de 1 à 9.`;
+      return `${t}, c’est bon. Mais ${c22_ec(`${t} × ${c22_P(c.val)}`)}, c’est ${vaut()}. Il faut retrouver ${c22_esp(n)}.`; },
+    aide(){ if(T.k() !== but) return `Le ${n.replace(/[,0]/g, '')[0]} doit arriver dans la colonne des unités, juste avant la virgule.`; const N = Math.abs(but); return but < 0 ? `Tu as fait ÷ 10, ${N} fois. Pour revenir : × 10, ${N} fois. L’exposant est ${N}.` : `Tu as fait × 10, ${N} fois. Pour revenir : ÷ 10, ${N} fois. L’exposant est −${N}.`; }};
+  S.at = A; return A; }
+
+/* ───── les dessins ───── */
+/* des sucres : a en largeur, b en hauteur, c en profondeur */
+function c22_sucres(S, a, b, c, mot){ c22_css(); const u = a > 1 ? 16 : 44, dx = u*.42, dy = u*.36, sv = S.svg, w = a*u + c*dx, hh = b*u + c*dy, x = (340 - w)/2, y = 232, g = s('g'); sv.textContent = ''; const P = (...L) => L.map(q => q.map(v => v.toFixed(1)).join(',')).join(' ');
+  const yh = y - b*u; for(let i = 0; i < a; i++) for(let j = 0; j < b; j++) g.append(s('rect', {x:x + i*u, y:y - (j + 1)*u, width:u, height:u, class:'c22f'}));
+  for(let i = 0; i < a; i++) for(let q = 0; q < c; q++) g.append(s('polygon', {points:P([x + i*u + q*dx, yh - q*dy], [x + (i + 1)*u + q*dx, yh - q*dy], [x + (i + 1)*u + (q + 1)*dx, yh - (q + 1)*dy], [x + i*u + (q + 1)*dx, yh - (q + 1)*dy]), class:'c22h'}));
+  for(let j = 0; j < b; j++) for(let q = 0; q < c; q++){ const X = x + a*u + q*dx, Y = y - j*u - q*dy; g.append(s('polygon', {points:P([X, Y], [X + dx, Y - dy], [X + dx, Y - dy - u], [X, Y - u]), class:'c22d'})); }
+  sv.append(g, c22_t(170, 270, mot, 'etiq', 25)); sv.classList.add('stable'); cadre(S, 0, 286); }
+/* l'escalier : à chaque marche vers le bas, ÷ 10. E.bas : la marche où il est ; E.cache : l'exposant de cette marche n'est pas encore dit */
+function c22_escalier(S, hi, lo, bas){ c22_css(); S.svg.classList.add('stable'); const N = hi - lo + 1, H = Math.min(48, 250/N), g = s('g'), E = {bas, cacheE:false, cacheV:false}; S.svg.append(g); cadre(S, 0, N*H + 12);
+  E.draw = () => { g.textContent = ''; for(let i = 0; i < N; i++){ const e = hi - i, x = 6 + i*(104/(N - 1)), y = 6 + i*H, vu = e >= E.bas, ici = e === E.bas; g.append(s('rect', {x, y, width:204, height:H - 5, rx:9, class:'c22m' + (ici ? ' ici' : vu ? '' : ' vide')}));
+      if(vu){ const m = y + H/2 + 5; g.append((() => { if(!(ici && E.cacheE)) return c22_t(x + 46, m, c22_P(e), 'etiq', 23); const t = tx(x + 46, m, '10', 'etiq', 23), q = s('tspan', {dy:-8, 'font-size':17, fill:'var(--accent)'}); q.textContent = '?'; t.append(q); return t; })(), tx(x + 88, m, '=', 'etiq doux', 19), tx(x + 146, m, ici && E.cacheV ? '?' : c22_val(e), 'etiq', 22)); }
+      if(vu && i < N - 1) g.append(tx(x + 227, y + H/2 + 7, '÷ 10', 'c22nb', 13)); } return E; };
+  E.va = (b, ce, cv) => { E.bas = b; E.cacheE = !!ce; E.cacheV = !!cv; E.draw(); }; return E.draw(); }
+/* où sont-ils ? de −10 à 10, avec zéro en bleu */
+function c22_ligne(S, neg, pos, lp){ c22_css(); const px = v => 170 + v*14.5, y = 130; S.svg.append(s('line', {x1:14, y1:y, x2:326, y2:y, class:'c22axe'}), s('line', {x1:170, y1:y - 16, x2:170, y2:y + 16, class:'c22z'}), tx(170, y + 40, '0', 'etiq fb', 20), s('circle', {cx:px(neg), cy:y, r:8, class:'c22v'}), tx(px(neg) + 8, y + 40, rel(neg), 'etiq fc', 20), tx(px(1), y + 40, '1', 'etiq doux', 16), s('line', {x1:px(1), y1:y - 7, x2:px(1), y2:y + 7, class:'c22axe'}),
+    s('circle', {cx:px(pos) + 2, cy:y, r:5, class:'c22o'}), s('path', {d:`M${px(pos) + 3},${y - 10} L196,${y - 44}`, class:'c22arc'}), c22_t(222, y - 54, lp, 'etiq fh', 22), tx(86, y + 72, '◀ sous zéro', 'etiq doux', 15), tx(254, y + 72, 'au-dessus de zéro ▶', 'etiq doux', 15)); S.svg.classList.add('stable'); cadre(S, 44, 222); }
+/* des lignes écrites, l'une sous l'autre */
+function c22_lignes(S, L, z, y0, pas){ c22_css(); S.svg.classList.add('stable'); L.forEach((t, i) => S.svg.append(c22_t(170, (y0 || 60) + i*(pas || 46), t, 'etiq', z || 26))); cadre(S, (y0 || 60) - (z || 26) - 14, (y0 || 60) + (L.length - 1)*(pas || 46) + 24); }
+const c22_ico = (S, i, t, z) => { c22_css(); S.svg.append(tx(170, 146, i, 'ico', 92), c22_t(170, 214, t, 'etiq', z || 24)); S.svg.classList.add('stable'); cadre(S, 48, 234); };
+/* combien de zéros au bout d'un nombre entier */
+const c22_zeros = t => t.includes(',') ? 0 : (t.replace(/\u00a0/g, '').match(/0*$/) || [''])[0].length;
+/* le clavier du chapitre 8, avec un calcul écrit en puissances */
+async function c22_ecrire(S, n, k, phrase){ c22_css(); const q = `${n} × ${c22_P(k)}`, A = c08_clavier(S, {n, k, titre:' '}); const t = [...S.svg.querySelectorAll('text')].find(x => x.textContent === ' '); if(t) t.replaceWith(c22_t(170, 34, q + ' =', 'etiq', 25));
+  const gd = k > 0 ? 'grand' : 'petit', N = Math.abs(k), un = k > 0 ? '× 10' : '÷ 10';
+  await essaie(S, A, {but:phrase, nomme:() => { const t = A.val(), x = c08_num(t), v = c08_num(n); if(!t) return 'Tu n’as encore rien écrit. Touche les chiffres.'; if(Math.abs(x - v) < 1e-9) return `${c22_esp(t)}, c’est encore ${n}. Il faut ${c22_ec(un)}, ${N} fois.`; if((x > v) !== (k > 0)) return `${c22_esp(t)}, c’est plus ${x > v ? 'grand' : 'petit'} que ${n}. Or ${c22_ec(`× ${c22_P(k)}`)} rend plus ${gd}.`; return `Ce n’est pas ${N} glissades. Faire ${c22_ec(`× ${c22_P(k)}`)}, c’est ${c22_ec(un)}, ${N} fois.`; },
+    indice:`${plu(N, 'glissade')} vers la ${c22_sens(k)}. Tu peux toucher « Voir le tableau ».`, montre:`${c22_ec(q)} = ${c22_fois(n, k)}.`}); $('outils').textContent = ''; S.at = null; }
+
 const CPU = [
-  /* 1. Le pari. */
-  S => qcm(S, {q:'10³, c’est…', opts:['1 000', '30', '13'], apres:() => S.svg.append(tx(170, 90, '10 × 10 × 10', 'etiq', 30), tx(170, 160, '= 1 000', 'etiq', 40), tx(170, 220, '3 fois le nombre 10 · 3 zéros', 'etiq doux', 17)),
-    oui:'10³ : on multiplie 10 par lui-même, 3 fois. Le petit 3 s’appelle l’exposant. Il compte les zéros.'}),
-  /* 2. Le geste : l'exposant dit le nombre de glissades. */
-  sc([pList('n', 'Le nombre', ['2,5', '0,48', '7', '1,25']), p('k', 'L’exposant', 2, 4, 3)], async (S, v) => { const {n, k} = v, A = glisseN(S, {n, but:k, puiss:true, g:6, dc:3});
-    await essaie(S, A, {but:`Calcule ${n} × ${p10(k)}.`, nomme:() => `Là, c’est ${milliers(A.lit())}. L’exposant est ${k} : ${k} glissades vers la gauche.`, indice:`× ${p10(k)} : c’est × 10, ${k} fois de suite.`});
-    S.note(`${n} × ${p10(k)} = ${milliers(dixK(n, k))}. L’exposant dit le nombre de glissades.`); await S.suite(); }),
-  /* 3. L'exposant négatif : ce n'est pas un nombre négatif. */
-  S => qcm(S, {q:'10⁻¹, c’est…', opts:['0,1', '−10', '−1'],
-    oui:`Exposant négatif : on divise par 10. 10⁻¹ = ${fr(1, 10)} = 0,1 et 10⁻² = ${fr(1, 100)} = 0,01. Ce n’est pas un nombre négatif : c’est un petit nombre.`}),
-  /* 4. Le geste, vers la droite. */
-  sc([pList('n', 'Le nombre', ['45', '3', '128', '6,5']), p('k', 'L’exposant', -3, -1, -2, {aff:x => '−' + (-x)})], async (S, v) => { const {n, k} = v, A = glisseN(S, {n, but:k, puiss:true, g:4, dc:5});
-    await essaie(S, A, {but:`Calcule ${n} × ${p10(k)}.`, nomme:() => `Là, c’est ${milliers(A.lit())}. Exposant ${rel(k)} : ${-k} glissade${k < -1 ? 's' : ''} vers la droite.`, indice:`× ${p10(k)} : c’est ÷ 10, ${-k} fois de suite.`});
-    S.note(`${n} × ${p10(k)} = ${dixK(n, k)}. Exposant négatif : les chiffres glissent vers la droite.`); await S.suite(); }),
-  /* 5. Kilo, méga, giga. */
-  S => qcm(S, {ico:'📱', q:'Un téléphone de 128 Go. « Giga » veut dire…', opts:['Un milliard : 10⁹', 'Un million : 10⁶', 'Mille : 10³'],
-    oui:'Kilo : 10³, mille. Méga : 10⁶, un million. Giga : 10⁹, un milliard. Dans l’autre sens, milli : 10⁻³, un millième.'}),
-  /* 6. La notation scientifique : un seul chiffre avant la virgule. */
-  sc([pList('n', 'Le nombre', ['32000', '4500', '150000', '0,0032'], '32000', milliers)], async (S, v) => { const n = v.n, A = glisseN(S, {n, but:'sci', sci:true, puiss:true, g:6, dc:4});
-    await essaie(S, A, {but:`Écris ${milliers(n)} avec un seul chiffre avant la virgule.`, nomme:() => A.avant() ? `Là, il y a ${plu(A.avant(), 'chiffre')} avant la virgule. Il en faut un seul.` : 'Là, il y a zéro avant la virgule. Il faut un chiffre qui n’est pas zéro.', indice:'Fais glisser : le premier chiffre doit arriver dans la colonne des unités.'});
-    S.note(`${milliers(n)} = ${A.lit()} × ${p10(-A.k())}. Un nombre entre 1 et 10, fois une puissance de 10 : c’est la notation scientifique.`); await S.suite(); }),
-  /* 7. Les petits nombres. */
-  S => qcm(S, {q:'La notation scientifique de 0,005, c’est…', opts:['5 × 10⁻³', '0,5 × 10⁻²', '5 × 10³'], oui:'5 millièmes : 5 × 10⁻³. Un petit nombre : un exposant négatif. Et un seul chiffre avant la virgule, pas zéro.'}),
-  /* 8. Multiplier deux puissances. */
-  S => qcm(S, {q:'10² × 10³ =', opts:['10⁵', '10⁶', '100⁵'], apres:() => S.svg.append(tx(170, 100, '100 × 1 000', 'etiq', 30), tx(170, 170, '= 100 000', 'etiq', 38), tx(170, 226, '2 zéros + 3 zéros : 5 zéros', 'etiq doux', 17)),
-    oui:'2 glissades, puis 3 glissades : 5 glissades. On additionne les exposants. On ne les multiplie pas.'}),
-  /* 9. Dans sa vie. */
-  async S => { await qcm(S, {ico:'☀️', q:'La distance de la Terre au Soleil : 1,5 × 10⁸ km. C’est…', opts:['150 000 000 km', '15 000 000 km', '1 500 000 000 km'], oui:'8 glissades : 150 millions de kilomètres. La notation scientifique évite d’écrire tous les zéros.'});
-    S.vide(); await qcm(S, {ico:'🦠', q:'Une bactérie mesure 2 × 10⁻⁶ m. C’est…', opts:['0,000002 m', '2 000 000 m', '0,0002 m'], oui:'6 glissades vers la droite : 2 millionièmes de mètre.'}); }
+  /* 0. Une caisse marquée 10³. Il parie, il remplit la caisse (10, puis 10 × 10, puis 10 × 10 × 10), puis on revient sur son pari. */
+  async S => { const M = c22_val(3); c22_ico(S, '📦', '10³ sucres');
+    const r = await c08_pari(S, 'Sur une caisse, il est écrit : 10³ sucres. Ton pari : combien de sucres ?', shuffle([M, '30', '13']), M);
+    c22_sucres(S, 1, 1, 1, '1 sucre'); S.ask('On remplit la caisse pour savoir. Voici 1 sucre. Fais une rangée de 10.'); await S.bouton('× 10'); c22_sucres(S, 10, 1, 1, '10 sucres');
+    await c22_q(S, {q:'On met 10 rangées de 10 sucres. Ça fait…', opts:['100', '20', '110'], apres:() => c22_sucres(S, 10, 10, 1, '10 × 10 = 100'), oui:'10 fois 10 sucres : 100 sucres. Une plaque.', non:r => r === 'x1' ? '20, ce serait 10 + 10 : deux rangées seulement. Ici, il y a 10 rangées : 100.' : 'Compte par rangées : 10, 20, 30… jusqu’à 10 rangées. Ça fait 100.'});
+    await c22_q(S, {q:'On met 10 plaques de 100 sucres. Ça fait…', opts:[M, '200', '110'], apres:() => c22_sucres(S, 10, 10, 10, `10 × 10 × 10 = ${M}`), oui:`10 fois 100 sucres : ${M} sucres. La caisse est pleine.`, non:r => r === 'x1' ? `200, ce serait 2 plaques. Ici, il y a 10 plaques : ${M}.` : `110, ce serait une plaque et une rangée. Ici, il y a 10 plaques de 100 : ${M}.`});
+    await c22_q(S, {q:'Regarde la multiplication sous la caisse. On a écrit le nombre 10 combien de fois ?', opts:['3 fois', '10 fois', '1 fois'], oui:'10, encore 10, encore 10. Le 10 est écrit 3 fois.', non:() => 'Lis : 10 × 10 × 10. Le 10 est écrit 3 fois.'});
+    S.vif(`10 × 10 × 10 = 10³`); $('vif').className = 'gros'; await c22_dis(S, 'On écrit plus court : 10³.', 'Le petit 3 dit combien de fois on écrit 10 dans la multiplication. On lit : « dix puissance trois ».');
+    await c22_dis(S, `Ton pari : ${r}.`, r === M ? `Oui. C’était le bon : 10 × 10 × 10 = ${M}.` : r === '30' ? `Regarde. 30, ce serait 10 × 3. Mais on ne multiplie pas par 3. On écrit 3 fois le 10 : 10 × 10 × 10 = ${M}.` : `Regarde. 13, ce serait 10 + 3. Mais on n’ajoute pas 3. On écrit 3 fois le 10 : 10 × 10 × 10 = ${M}.`, r !== M);
+    await c22_dis(S, 'Un mot nouveau.', 'Le petit 3, en haut, s’appelle l’<b>exposant</b>.');
+    await c22_dis(S, 'Et encore un.', 'Un 10 avec un exposant s’appelle une <b>puissance de 10</b>. 10³ est une puissance de 10.'); },
+
+  /* C'est lui qui choisit l'exposant. Puis la règle des zéros se voit sur la liste, avec sa limite. */
+  sc([], async S => { const M = c22_val(3);
+    let A = c22_regle(S, {haut:c22_dix(4), but:4});
+    const compte = b => v => `Là, l’exposant est ${v}. Ça veut dire : le 10 écrit ${v} fois. Compte les 10 en haut.`;
+    await essaie(S, A, {but:'Écris cette multiplication plus court. Règle l’exposant.', nomme:() => compte()(A.val()), indice:'Touche chaque 10 du doigt, en haut : 1, 2, 3, 4.', montre:'Le 10 est écrit 4 fois : l’exposant est 4.'});
+    await c22_dis(S, '10 × 10 × 10 × 10 = 10⁴', 'Le 10 est écrit 4 fois. On lit : dix puissance quatre.');
+    c22_vide(S); c22_lignes(S, ['10²'], 60, 110);
+    await c22_q(S, {q:'Et 10² ? C’est…', opts:['100', '20', '12'], apres:() => { S.svg.textContent = ''; c22_lignes(S, ['10² = 10 × 10', '= 100'], 32, 80, 50); }, oui:'Le 10 est écrit 2 fois : 10 × 10 = 100.', non:r => r === 'x1' ? '20, c’est 10 × 2. Ici, on écrit 2 fois le 10 : 10 × 10 = 100.' : '12, c’est 10 + 2. Ici, on écrit 2 fois le 10 : 10 × 10 = 100.'});
+    c22_vide(S); c22_lignes(S, ['10¹ = 10', '10² = 100', `10³ = ${M}`, `10⁴ = ${c22_val(4)}`], 27, 60, 48);
+    await c22_dis(S, 'Regarde la liste. 10¹, c’est le 10 écrit une seule fois : 10.', 'Compte les zéros : 1, 2, 3, 4. Comme l’exposant. À chaque « × 10 », un zéro de plus.');
+    await c22_q(S, {q:'Alors 10⁵, c’est un 1 suivi de…', opts:['5 zéros', '4 zéros', '50 zéros'], apres:() => { S.svg.append(c22_t(170, 252, `10⁵ = ${c22_val(5)}`, 'etiq fh', 27)); cadre(S, 19, 276); }, oui:`10⁵ = ${c22_val(5)}. 5 fois « × 10 » : 5 zéros.`, non:r => r === 'x1' ? '4 zéros, c’est 10⁴. L’exposant est 5 : 5 zéros.' : 'Le 10 est écrit 5 fois, pas 50 fois. Chaque « × 10 » donne un zéro : 5 zéros.'});
+    c22_vide(S); A = c22_regle(S, {haut:c22_val(6), but:6});
+    await essaie(S, A, {but:'Dans l’autre sens. Quel exposant donne ce nombre ?', nomme:() => `Là, ${c22_P(A.val())}, c’est ${c22_val(A.val())}. Il faut ${A.val() < 6 ? 'plus' : 'moins'} de zéros.`, indice:'Compte les zéros du nombre, en haut. Ils sont rangés par 3.', montre:'3 zéros, et encore 3 zéros : 6. L’exposant est 6.'});
+    await c22_dis(S, `${c22_val(6)} = 10⁶`, 'Attention. Compter les zéros marche quand la puissance est toute seule. Avec un autre nombre devant, ça change. Tu vas le voir.'); }, undefined, 'compter'),
+
+  /* 1. × 10³ : 3 glissades. Puis le piège des zéros, tout de suite. */
+  sc([pList('n', 'Le nombre', ['2,5', '0,48', '3,4', '1,25']), p('k', 'L’exposant', 2, 4, 3)], async (S, v) => { const {n, k} = v, q = `${n} × ${c22_P(k)}`, r = c22_fois(n, k), z = c22_zeros(r), d = n.split(',')[1].length;
+    c22_ico(S, '🔩', q); 
+    await c22_q(S, {q:`Une vis pèse ${n} g. Dans la caisse, il y a ${c22_P(k)} vis. Le poids : ${c22_ec(q)}. Multiplier par ${c22_P(k)}, c’est faire…`, opts:[`× 10, ${k} fois de suite`, `× ${k}`, `× 10, une seule fois`], oui:`${c22_P(k)} = ${c22_dix(k)}. Donc on fait × 10, ${k} fois de suite.`, non:x => x === 'x1' ? `L’exposant n’est pas un nombre à multiplier. Il dit : ${c22_dix(k)}. Donc × 10, ${k} fois de suite.` : `Une seule fois, c’est 10¹. Ici, le 10 est écrit ${k} fois : × 10, ${k} fois de suite.`}, true);
+    c22_vide(S); await c22_glisser(S, c22_glisse(S, {n, but:k, g:5, dc:3}), `Calcule ${c22_ec(q)}. Une glissade vers la gauche, c’est × 10.`);
+    await c22_dis(S, `${c22_ec(`${q} = ${r}`)}`, `${k} glissades : l’exposant dit le nombre de glissades. La caisse pèse ${r} g.`);
+    await c22_q(S, {q:`Regarde bien : ${k} glissades. Et dans ${r}, combien de zéros au bout ?`, opts:[...new Set([z, k, k + 1])].map(x => ({h:x > 1 ? x + ' zéros' : x ? '1 zéro' : 'aucun', v:x === z ? 'b' : 'x' + x})), oui:`${d > 1 ? `Les ${d} premières glissades font passer les chiffres` : `La première glissade fait passer le ${n.slice(-1)}`} devant la virgule, sans zéro.`, non:() => `Lis ${r} : ${z > 1 ? z + ' zéros' : z ? '1 zéro' : 'aucun zéro'} au bout. ${d > 1 ? `Les ${d} premières glissades font passer les chiffres` : `La première glissade fait passer le ${n.slice(-1)}`} de l’autre côté de la virgule, sans fabriquer de zéro.`});
+    await c22_dis(S, 'La règle qui marche toujours :', 'Avec un nombre devant, on compte les glissades. Pas les zéros.'); }),
+
+  /* 2. 10⁻¹ : il parie, puis il descend l'escalier lui-même. 10¹, 10⁰, 10⁻¹ arrivent chacun à leur tour. */
+  async S => { c22_ico(S, '🏷️', 'prix : 10⁻¹ €');
+    const r = await c08_pari(S, 'Une drôle d’étiquette. L’exposant a un signe moins. Ton pari : 10⁻¹, c’est…', shuffle(['0,1', '−10', '−1']), '0,1');
+    c22_vide(S); const E = c22_escalier(S, 3, -1, 3);
+    S.ask('Pour savoir, on descend un escalier. À chaque marche, on divise par 10.'); await S.bouton('÷ 10 : descendre'); E.va(2, true);
+    await c22_q(S, {q:`${c22_val(3)} ÷ 10 = 100. L’exposant était 3. Il devient…`, opts:['2', '1', '30'], apres:() => E.va(2), oui:'100, c’est 10². Un « ÷ 10 » : l’exposant baisse de 1.', non:() => '100, c’est 10 × 10 : le 10 est écrit 2 fois. L’exposant est 2. Il a baissé de 1.'});
+    S.ask('Encore une marche.'); await S.bouton('÷ 10 : descendre'); E.va(1); S.ask('100 ÷ 10 = 10. C’est 10¹. L’exposant a encore baissé de 1.'); await S.bouton('÷ 10 : descendre'); E.va(0, true);
+    await c22_q(S, {q:'10 ÷ 10 = 1. Les exposants : 3, 2, 1, et maintenant…', opts:['0', '1', '10'], apres:() => E.va(0), oui:'10⁰ = 1.', non:() => 'À chaque marche, l’exposant baisse de 1. Après 3, 2, 1, vient 0. Donc 10⁰ = 1.'});
+    await c22_dis(S, '10⁰ = 1. C’est bizarre ?', '10⁰ ne vaut pas zéro. On part de 1, et on ne fait aucun « × 10 ». Il reste 1.');
+    S.ask('On ne s’arrête pas là. Divise encore 1 par 10.'); await S.bouton('÷ 10 : descendre'); E.va(-1, true, true);
+    await c22_q(S, {q:'1 ÷ 10 =', opts:['0,1', '0', '−1'], apres:() => E.va(-1, true), oui:'1 coupé en 10 : un dixième. C’est 0,1.', non:x => x === 'x1' ? 'Il reste un petit morceau : 1 coupé en 10, c’est un dixième. 0,1.' : '1 coupé en 10, ça donne un petit morceau, pas une dette. Un dixième : 0,1.'});
+    await c22_q(S, {q:'Et l’exposant ? Il baisse encore de 1 : 3, 2, 1, 0, puis…', opts:['−1', '1', '0,1'], apres:() => E.va(-1), oui:'Un de moins que 0 : c’est −1. Donc 10⁻¹ = 0,1.', non:() => 'Juste sous 0, il y a −1. C’est l’exposant qui passe sous zéro, pas le nombre. 10⁻¹ = 0,1.'});
+    await c22_dis(S, `Ton pari : ${r}.`, r === '0,1' ? 'Oui. C’était le bon : 10⁻¹ = 0,1.' : `Regarde. 10⁻¹ = 0,1. Le signe moins est dans l’exposant. Il dit : on a divisé par 10. ${r}, ce serait sous zéro.`, r !== '0,1');
+    c22_vide(S); c22_ligne(S, -10, .1, '10⁻¹ = 0,1');
+    await c22_dis(S, 'Regarde où ils sont.', '10⁻¹ est tout petit, mais au-dessus de zéro. −10 est loin sous zéro. Ce n’est pas du tout le même nombre.');
+    c22_vide(S); S.svg.append(piece(92, 128, 10, 2.4), c22_t(236, 138, '10⁻¹ € = 0,1 €', 'etiq', 24)); cadre(S, 74, 184); await c22_dis(S, 'Et l’étiquette ?', '0,1 €, c’est 10 centimes. Un vrai prix.'); },
+
+  /* 10⁻², puis 10⁻³ : une marche à la fois. Le centime. La place du 1 après la virgule. */
+  sc([], async S => { c22_css(); const E = c22_escalier(S, 2, -2, -1);
+    S.ask('Reprends l’escalier à 10⁻¹. Descends d’une marche.'); await S.bouton('÷ 10 : descendre'); E.va(-2, false, true);
+    await c22_q(S, {q:'10⁻² : on divise encore par 10. 0,1 ÷ 10 =', opts:['0,01', '0,10', '1'], apres:() => E.va(-2), oui:'Un dixième coupé en 10 : un centième. 10⁻² = 0,01.', non:x => x === 'x1' ? '0,10, c’est encore 0,1. Diviser rend plus petit : un centième, 0,01.' : '1, c’est la marche au-dessus de 0,1. On descend : un centième, 0,01.'});
+    c22_vide(S); S.svg.append(piece(170, 120, 1, 3.2), c22_t(170, 206, '10⁻² €', 'etiq', 32)); cadre(S, 66, 222);
+    await c22_q(S, {q:'Tu connais déjà ce nombre. 10⁻² €, c’est…', opts:['1 centime', '10 centimes', 'une dette de 100 €'], oui:'0,01 € : 1 centime. L’euro divisé par 100.', non:x => x === 'x1' ? '10 centimes, c’est 0,1 € : 10⁻¹. Une marche plus bas : 0,01 €, 1 centime.' : 'Le signe moins de l’exposant ne fait pas une dette. Il dit : on divise. 0,01 €, c’est 1 centime.'});
+    c22_vide(S); c22_lignes(S, ['10² = 10 × 10 = 100', '10⁻² = 1 ÷ 10 ÷ 10 = 0,01'], 23, 80, 56);
+    await c22_dis(S, 'Compare 10² et 10⁻².', 'Exposant 2 : on multiplie 2 fois par 10. Exposant −2 : on part de 1, et on divise 2 fois par 10.');
+    c22_vide(S); await c22_glisser(S, c22_glisse(S, {n:'1', but:-3, g:3, dc:4, neg:true}), 'Fais 10⁻³ toi-même. Pars de 1, et divise 3 fois par 10.', '10⁻³');
+    await c22_q(S, {q:'10⁻³ = 0,001. Après la virgule, le 1 est à quelle place ?', opts:['La 3e place', 'La 2e place', 'La 4e place'], oui:'3 glissades : le 1 est à la 3e place après la virgule. Un millième.', non:() => 'Compte après la virgule : 0, 0, 1. Le 1 est à la 3e place. Comme l’exposant, −3.'});
+    await c22_dis(S, 'Pour lire un exposant négatif :', '10⁻³ : le 1 est à la 3e place après la virgule. On compte les places, pas les zéros.');
+    c22_vide(S); c22_lignes(S, ['10⁻⁴'], 58, 110); await c22_q(S, {q:'Et 10⁻⁴, c’est…', opts:['0,0001', '0,001', `−${c22_val(4)}`], apres:() => { S.svg.textContent = ''; c22_glisse(S, {n:'1', but:-4, k0:-4, g:2, dc:5, neg:true, stat:true}); }, oui:'Le 1 est à la 4e place après la virgule.', non:x => x === 'x1' ? 'Dans 0,001, le 1 est à la 3e place : c’est 10⁻³. Pour 10⁻⁴, il est à la 4e place : 0,0001.' : 'Un exposant négatif ne rend pas le nombre négatif. On divise 4 fois par 10 : 0,0001.'}); }, undefined, 'moins2'),
+
+  /* 3. × 10⁻² : des pièces de 1 centime. On divise 2 fois par 10, donc c'est plus petit. */
+  sc([pList('n', 'Le nombre', ['45', '3', '128', '62']), p('k', 'L’exposant', -3, -1, -2, {aff:x => '−' + (-x)})], async (S, v) => { const {n, k} = v, N = -k, q = `${n} × ${c22_P(k)}`, r = c22_fois(n, k), F = {1:['10 centimes', 'un dixième d’euro'], 2:['1 centime', 'un centième d’euro']}[N];
+    c22_css(); if(F) S.svg.append(piece(170, 116, N === 1 ? 10 : 1, N === 1 ? 2.6 : 3.2)); else S.svg.append(tx(170, 140, '📎', 'ico', 76)); S.svg.append(c22_t(170, 206, q, 'etiq', 28)); S.svg.classList.add('stable'); cadre(S, 62, 224);
+    await c22_q(S, {q:(F ? `Tu as ${n} pièces de ${F[0]}. Une pièce : ${c22_P(k)} €. En tout : ${c22_ec(q)}.` : `${n} trombones de 1 gramme. Un gramme : 10⁻³ kilo. En tout : ${c22_ec(q)}.`) + ` Multiplier par ${c22_P(k)}, c’est faire…`, opts:[`÷ 10, ${N === 1 ? '1 fois' : N + ' fois de suite'}`, `× 10, ${N === 1 ? '1 fois' : N + ' fois de suite'}`, `− ${c22_esp(10**N)}`], oui:`${c22_P(k)} = 1 ${Array(N).fill('÷ 10').join(' ')}. Donc on divise ${N} fois par 10.`, non:x => x === 'x1' ? `× 10, c’est pour un exposant sans signe moins. Le moins dit : on divise. ÷ 10, ${N} fois.` : `On n’enlève rien. Le moins de l’exposant dit : on divise par 10, ${N} fois.`}, true);
+    c22_vide(S); await c22_glisser(S, c22_glisse(S, {n, but:k, g:4, dc:4, neg:true}), `Calcule ${c22_ec(q)}. Une glissade vers la droite, c’est ÷ 10.`);
+    await c22_dis(S, c22_ec(`${q} = ${r}`), `${c22_ec(`× ${c22_P(k)}`)}, c’est ÷ 10, ${N} fois : ${plu(N, 'glissade')} vers la droite.` + (F ? ` ${n} pièces de ${F[0]} : ${r}${/,\d$/.test(r) ? '0' : ''} €.` : ` ${n} trombones : ${r} kilo.`));
+    await c22_q(S, {q:`On a multiplié, et ${r} est plus petit que ${n}. C’est normal ?`, opts:[{h:'Oui', v:'b'}, {h:'Non', v:'x'}], fixe:true, oui:`${c22_P(k)} = ${c22_val(k)} : c’est moins que 1. Multiplier par un nombre plus petit que 1 rend plus petit.`, non:() => `Si, c’est normal. ${c22_P(k)} = ${c22_val(k)} : c’est moins que 1. On prend moins d’une fois ${n}, donc c’est plus petit.`}); }),
+
+  /* Les deux sens mélangés. Il dit d'abord « plus grand » ou « plus petit ». Puis sans tableau. */
+  sc([], async S => { for(const [n, k, g, dc] of [['0,36', 4, 5, 3], ['7', -3, 3, 4]]){ const q = `${n} × ${c22_P(k)}`; c22_vide(S); c22_lignes(S, [q], 42, 120);
+      await c22_q(S, {q:`${c22_ec(q)}. Regarde l’exposant. Le résultat sera…`, opts:[{h:`Plus grand que ${n}`, v:k > 0 ? 'b' : 'x'}, {h:`Plus petit que ${n}`, v:k > 0 ? 'x' : 'b'}], fixe:true, oui:k > 0 ? `L’exposant est ${k}, sans signe moins : on multiplie ${k} fois par 10. Vers la gauche.` : `L’exposant est −${-k} : on divise ${-k} fois par 10. Vers la droite.`});
+      c22_vide(S); await c22_glisser(S, c22_glisse(S, {n, but:k, g, dc, neg:true}), `Fais-le : ${c22_ec(q)}.`); await c22_dis(S, c22_ec(`${q} = ${c22_fois(n, k)}`), k > 0 ? `4 glissades, et 2 zéros seulement : les 2 premières ont fait passer le 3 et le 6 devant la virgule.` : '3 glissades. Le 7 est à la 3e place après la virgule.'); }
+    for(const [n, k, fin] of [['0,63', 3, '3 glissades vers la gauche. Le 6 et le 3 passent devant la virgule. Puis un zéro garde la place.'], ['52', -2, '2 glissades vers la droite. Plus petit que 52 : le sens est bon.']]){ c22_vide(S); await c22_ecrire(S, n, k, k > 0 ? 'Sans tableau. Compte les glissades sur tes doigts. Écris le résultat.' : 'Encore un. Regarde le signe de l’exposant. Écris.'); await c22_dis(S, c22_ec(`${n} × ${c22_P(k)} = ${c22_fois(n, k)}`), fin); } }, undefined, 'melange'),
+
+  /* 4. Kilo, méga, giga : on part du kilo, et on monte de mille en mille. */
+  async S => { const M = c22_val(3); c22_ico(S, '⚖️', `1 kg = ${M} g`);
+    await c22_q(S, {q:`1 kilo de sucre : ${M} grammes. Avec une puissance de 10, ${M} s’écrit…`, opts:['10³', '10²', '10⁴'], oui:'« Kilo » veut dire mille. 1 kilomètre, c’est 10³ mètres.', non:() => `${M} : un 1 suivi de 3 zéros. C’est 10³. « Kilo » veut dire mille.`});
+    c22_vide(S); let A = c22_glisse(S, {n:'1', but:6, k0:3, g:10, dc:0, neg:true}); await c22_glisser(S, A, `Voici mille. Va jusqu’à mille fois plus : encore 3 glissades.`, 'Mille fois plus');
+    await c22_dis(S, `Mille fois mille : ${c22_val(6)}`, 'On dit : un million. 6 glissades depuis 1 : c’est 10⁶. « Méga » veut dire un million.');
+    A.vise(9); await c22_glisser(S, A, 'Encore mille fois plus : encore 3 glissades.', 'Mille fois plus');
+    await c22_dis(S, `Mille millions : ${c22_val(9)}`, 'On dit : un milliard. 9 glissades depuis 1 : c’est 10⁹. « Giga » veut dire un milliard.');
+    c22_vide(S); c22_ico(S, '📱', '128 Go'); await c22_dis(S, 'Sur un téléphone : 128 Go.', 'Go : gigaoctets. G pour giga, o pour octet. Un octet, c’est une toute petite case de mémoire.');
+    await c22_q(S, {q:'128 Go, c’est 128…', opts:['milliards d’octets', 'millions d’octets', 'mille octets'], oui:'Giga : un milliard. 10⁹.', non:x => x === 'x1' ? 'Un million, c’est méga : 10⁶. Giga, c’est mille fois plus : un milliard, 10⁹.' : 'Mille, c’est kilo : 10³. Giga, c’est un milliard : 10⁹.'}, true);
+    c22_vide(S); c22_lignes(S, ['kilo : 10³, mille', 'méga : 10⁶, un million', 'giga : 10⁹, un milliard'], 23, 70, 50);
+    await c22_q(S, {q:'Une photo pèse 5 Mo : 5 mégaoctets. C’est 5…', opts:['millions d’octets', 'milliards d’octets', 'mille octets'], oui:'Méga : un million. À chaque mot, mille fois plus : kilo, méga, giga.', non:() => 'M pour méga. Regarde la liste : méga, c’est un million.'}, true); },
+
+  /* Les petits mots : le centime, le millimètre, la boîte de médicament. */
+  sc([], async S => { c22_css(); S.svg.append(piece(100, 118, 1, 3), c22_t(222, 126, '0,01 €', 'etiq', 28)); cadre(S, 62, 180);
+    await c22_q(S, {q:'1 centime : l’euro coupé en 100. En euros, on écrit…', opts:['10⁻² €', '10² €', '10⁻¹ €'], oui:'0,01 € = 10⁻² €. « Centi » veut dire un centième. 1 centimètre : 10⁻² mètre.', non:x => x === 'x1' ? '10² €, c’est 100 euros. Un centime est tout petit : 0,01 €, donc 10⁻² €.' : '10⁻¹ €, c’est 0,1 € : 10 centimes. Un centime : 0,01 €, donc 10⁻² €.'});
+    c22_vide(S); S.svg.append(tx(170, 140, '📏', 'ico', 84), tx(170, 206, '1 mm', 'etiq', 26)); cadre(S, 62, 222);
+    await c22_q(S, {q:`1 millimètre : le mètre coupé en ${c22_val(3)}. En mètres, on écrit…`, opts:['10⁻³ m', '10³ m', '10⁻² m'], oui:'0,001 m = 10⁻³ m. « Milli » veut dire un millième. Les petites parts de ta règle.', non:x => x === 'x1' ? `10³ m, c’est ${c22_val(3)} mètres : 1 kilomètre. Un millimètre est tout petit : 10⁻³ m.` : '10⁻² m, c’est 0,01 m : 1 centimètre. Un millimètre est encore plus petit : 10⁻³ m.'});
+    c22_vide(S); c22_ico(S, '💊', '500 mg');
+    await c22_q(S, {q:'Sur une boîte de médicament : 500 mg. Le petit « m » devant « g » veut dire…', opts:['milli : des millièmes de gramme', 'mille : des milliers de grammes', 'méga : des millions de grammes'], oui:'500 millièmes de gramme : la moitié d’un gramme.', non:x => x === 'x1' ? '500 mille grammes, ce serait 500 kilos ! Le petit m, c’est milli : un millième.' : 'Méga s’écrit avec un grand M. Le petit m, c’est milli : un millième.'});
+    c22_vide(S); c22_lignes(S, ['centi : 10⁻²', 'milli : 10⁻³'], 28, 86, 54); await c22_dis(S, 'Tu les connais déjà.', '1 centime, c’est 10⁻² €. 1 millimètre, c’est 10⁻³ m. Et 1 kilomètre, c’est 10³ m.'); }, undefined, 'centi'),
+
+  /* À quoi ça sert : un nombre vraiment trop long. */
+  sc([], async S => { const D = c22_esp('1400000000'); c22_ico(S, '🪐', `${D} km`, 24);
+    await c22_q(S, {q:'Saturne est une planète. Voici sa distance au Soleil. Quelle copie est la bonne ?', opts:[D, c22_esp('140000000'), c22_esp('14000000000')], oui:'Tu as compté les zéros un par un. C’est long.', non:x => (x === 'x1' ? 'Dans ta copie, il manque un zéro.' : 'Dans ta copie, il y a un zéro de trop.') + ' Avec un nombre si long, c’est facile de se tromper.'}, true);
+    c22_vide(S); c22_lignes(S, [D, '= 1,4 × 10⁹'], 31, 90, 56); await c22_dis(S, 'Les savants ont une écriture plus courte.', '1,4 × 10⁹ : 1,4, puis 9 glissades. Plus besoin d’écrire tous les zéros. Tu vas apprendre à le faire.'); }, undefined, 'long'),
+
+  /* 5. 32 000 = 3,2 × 10⁴ : il divise 4 fois, puis il rattrape. L'exposant vient de lui. */
+  sc([pList('n', 'Le nombre', ['32000', '4500', '150000'], '32000', milliers)], async (S, v) => { const n = v.n, N = n.length - 1, E = c22_esp(n), r = c22_fois(n, -N), d = n[0];
+    c22_ico(S, '🏟️', `${E} spectateurs`); await c22_dis(S, `${E} personnes dans un stade.`, 'On va écrire ce nombre plus court. Le but : un seul chiffre avant la virgule. Un chiffre de 1 à 9.');
+    c22_vide(S); let A = c22_glisse(S, {n, but:-N, g:N + 2, dc:2, neg:true});
+    await essaie(S, A, {but:`Fais glisser ${E}. Je veux un seul chiffre avant la virgule.`, nomme:() => A.avant() ? `Là, c’est ${A.lit()} : ${plu(A.avant(), 'chiffre')} avant la virgule. Il en faut un seul.` : `Là, c’est ${A.lit()}. Le chiffre de devant est 0. Il faut un chiffre de 1 à 9.`, indice:`Le ${d} doit arriver dans la colonne des unités, juste avant la virgule. Vers la droite.`, montre:`Le ${d} arrive dans les unités : ${r}.`}); $('outils').textContent = '';
+    await c22_q(S, {q:`Tu as fait ÷ 10, ${N} fois. Maintenant, on a ${r}. C’est encore ${E} personnes ?`, opts:[{h:'Non', v:'b'}, {h:'Oui', v:'x'}], fixe:true, oui:`${r}, c’est ${r.includes(',') ? 'moins de ' + (+d + 1) : d} personnes ! On a divisé. Il faut rattraper.`, non:() => `${r}, c’est moins de ${+d + 1} personnes. On a divisé ${N} fois par 10. Il faut rattraper.`});
+    await c22_q(S, {q:`Pour retrouver ${E}, il faut faire…`, opts:[`× 10, ${N} fois`, `÷ 10, ${N} fois`, '× 10, 1 fois'], oui:`Tu as divisé ${N} fois. Tu multiplies ${N} fois. On va vérifier.`, non:x => x === 'x1' ? `Diviser encore rendrait le nombre encore plus petit. Il faut le contraire : × 10, ${N} fois.` : `Tu as divisé ${N} fois. Une seule fois ne suffit pas : × 10, ${N} fois.`}, true);
+    c22_vide(S); A = c22_glisse(S, {n:r, but:N, g:N + 2, dc:2, neg:true}); await c22_glisser(S, A, `Vérifie. Pars de ${r}. Fais × 10, ${N} fois.`, 'Revenir au départ');
+    await c22_q(S, {q:`On retrouve ${E}. Faire × 10, ${N} fois, ça s’écrit…`, opts:[`× ${c22_P(N)}`, `× ${10*N}`, `× ${c22_P(-N)}`], apres:() => { S.vif(c22_ec(`${E} = ${r} × ${c22_P(N)}`)); }, oui:`${c22_ec(`${E} = ${r} × ${c22_P(N)}`)}. Le « × ${c22_P(N)} » rattrape tes ${N} divisions.`, non:x => x === 'x1' ? `× 10, ${N} fois de suite, ce n’est pas × ${10*N}. C’est ${c22_P(N)} : le 10 écrit ${N} fois.` : `Le signe moins veut dire diviser. Ici, on multiplie : ${c22_P(N)}.`});
+    c22_vide(S); c22_lignes(S, [E, `= ${r} × ${c22_P(N)}`], 32, 84, 54); await c22_dis(S, 'C’est le même nombre, écrit autrement.', 'Cette écriture s’appelle la <b>notation scientifique</b>. Un chiffre de 1 à 9 avant la virgule, puis × une puissance de 10.'); }),
+
+  /* Tout seul : le nombre ET l'exposant. */
+  sc([], async S => { const A = c22_sci(S, {n:'640000', g:7, dc:2}); await essaie(S, A, {but:`Écris ${c22_esp('640000')} en notation scientifique. Fais glisser, puis règle l’exposant.`, nomme:() => A.dit(), indice:() => A.aide(), montre:'5 glissades vers la droite : 6,4. Puis l’exposant 5 rattrape.'});
+    await c22_dis(S, c22_ec(`${c22_esp('640000')} = 6,4 × 10⁵`), '5 glissades vers la droite. Pour rattraper : × 10⁵.');
+    c22_vide(S); c22_lignes(S, ['64 × 10⁴', `= ${c22_esp('640000')}`], 32, 84, 54);
+    await c22_q(S, {q:'Tom écrit 64 × 10⁴. Ça fait bien le même nombre. Est-ce la notation scientifique ?', opts:[{h:'Non : 64 a deux chiffres', v:'b'}, {h:'Oui : le calcul est juste', v:'x'}], fixe:true, oui:'Le calcul est juste. Mais il faut un seul chiffre avant la virgule : 6,4 × 10⁵.', non:() => 'Le calcul est juste, c’est vrai. Mais la notation scientifique veut un seul chiffre avant la virgule : 6,4 × 10⁵.'}); }, undefined, 'scien2'),
+
+  /* 6. Un petit nombre : le même geste, dans l'autre sens. Et 0,5 × 10⁻², juste mais pas scientifique. */
+  async S => { c22_ico(S, '🐜', '0,005 m'); await c22_dis(S, 'Une fourmi mesure 0,005 m.', 'Même but : un chiffre de 1 à 9 avant la virgule. Mais ici, le 5 est après la virgule.');
+    c22_vide(S); const A = c22_glisse(S, {n:'0,005', but:3, g:3, dc:4, neg:true});
+    await essaie(S, A, {but:'Fais glisser 0,005. Amène le 5 juste avant la virgule. Compte les glissades.', nomme:() => A.avant() ? `Là, c’est ${A.lit()} : ${plu(A.avant(), 'chiffre')} avant la virgule. Il en faut un seul.` : `Là, c’est ${A.lit()}. Devant, c’est un 0. Il faut un chiffre de 1 à 9.`, indice:'Le 5 est dans les millièmes. Il doit aller dans les unités : vers la gauche.', montre:'3 glissades vers la gauche : le 5 arrive dans les unités.'}); $('outils').textContent = '';
+    await c22_q(S, {q:'Tu as fait × 10, 3 fois. Pour rattraper, il faut…', opts:['÷ 10, 3 fois', '× 10, 3 fois', '÷ 10, 5 fois'], oui:'On a multiplié 3 fois. On divise 3 fois.', non:x => x === 'x1' ? 'Multiplier encore rendrait le nombre encore plus grand. Il faut le contraire : ÷ 10, 3 fois.' : 'Le 5, c’est le chiffre. Compte les glissades : 3. Donc ÷ 10, 3 fois.'}, true);
+    await c22_q(S, {q:'÷ 10, 3 fois, ça s’écrit × 10 avec l’exposant…', opts:['−3', '3', '−5'], apres:() => S.vif(c22_ec('0,005 = 5 × 10⁻³')), oui:'0,005 = 5 × 10⁻³. 5 millièmes : 5 millimètres.', non:x => x === 'x1' ? `Avec l’exposant 3, on multiplie : 5 × 10³ = ${c22_val(3).replace('1', '5')}. Une fourmi de 5 kilomètres ! Pour diviser : −3.` : 'Compte les glissades, pas le chiffre 5. 3 glissades : −3.'});
+    c22_vide(S); c22_glisse(S, {n:'0,5', but:-2, k0:-2, g:3, dc:4, neg:true, stat:true}); S.vif(c22_ec('0,5 × 10⁻² = 0,005')); $('vif').className = 'gros';
+    await c22_q(S, {q:'Et 0,5 × 10⁻² ? Regarde : ça fait aussi 0,005. Est-ce la notation scientifique ?', opts:[{h:'Non : devant, c’est un 0', v:'b'}, {h:'Oui : le calcul est juste', v:'x'}], fixe:true, oui:'Le calcul est juste. Mais il faut un chiffre de 1 à 9 devant, et 0 ne compte pas. On écrit 5 × 10⁻³.', non:() => 'Le calcul est juste, c’est vrai. Mais il faut un chiffre de 1 à 9 devant, et 0 ne compte pas. On écrit 5 × 10⁻³.'});
+    c22_vide(S); const B = c22_sci(S, {n:'0,00072', g:2, dc:5}); await essaie(S, B, {but:`Écris ${c22_esp('0,00072')} en notation scientifique. Fais glisser, puis règle l’exposant.`, nomme:() => B.dit(), indice:() => B.aide(), montre:'4 glissades vers la gauche : 7,2. Puis l’exposant −4 rattrape.'});
+    await c22_dis(S, c22_ec(`${c22_esp('0,00072')} = 7,2 × 10⁻⁴`), 'Un nombre plus petit que 1 : un exposant négatif. Un grand nombre : un exposant sans signe moins.'); },
+
+  /* 7. 10² × 10³ : il parie, il glisse 2 fois puis 3 fois, il lit 10⁵. */
+  async S => { c22_css(); c22_lignes(S, ['10² × 10³'], 44, 120); const r = await c08_pari(S, 'Ton pari : 10² × 10³ =', shuffle(['10⁵', '10⁶', '10²³']), '10⁵');
+    c22_vide(S); const A = c22_glisse(S, {n:'1', but:2, g:7, dc:1, neg:true}); await c22_glisser(S, A, 'On vérifie en glissant. Pars de 1. Fais d’abord × 10².');
+    A.vise(5); await c22_glisser(S, A, 'Tu es à 100. Fais maintenant × 10³, sans revenir en arrière.', 'Faire × 10³');
+    await c22_q(S, {q:'2 glissades, puis 3 glissades. En tout…', opts:['5 glissades', '6 glissades', '23 glissades'], apres:() => S.vif(c22_ec('10² × 10³ = 10⁵')), oui:`2 + 3 = 5 glissades depuis 1. C’est 10⁵ : ${c22_val(5)}.`, non:x => x === 'x1' ? '6, c’est 2 × 3. Mais les glissades se suivent : 2, puis encore 3. Ça fait 5.' : 'Compte les flèches au-dessus du tableau : 1, 2, 3, 4, 5.'});
+    await c22_dis(S, `Ton pari : ${r}.`, r === '10⁵' ? 'Oui. C’était le bon. On ajoute les exposants, parce qu’on ajoute les glissades.' : r === '10⁶' ? 'Regarde. Tu as multiplié 2 et 3. Mais les glissades s’ajoutent : 2 + 3 = 5. Donc 10⁵.' : 'Regarde. Tu as collé le 2 et le 3. Mais les glissades s’ajoutent : 2 + 3 = 5. Donc 10⁵.', r !== '10⁵');
+    c22_vide(S); c22_lignes(S, ['10² × 10³', '(10 × 10) × (10 × 10 × 10)'], 24, 86, 52); await c22_dis(S, 'On peut aussi compter les 10.', '2 fois le 10, puis 3 fois le 10. Le 10 est écrit 5 fois : 10⁵.');
+    c22_vide(S); c22_lignes(S, ['10⁴ × 10²'], 42, 120); await c22_q(S, {q:'Un autre : 10⁴ × 10² =', opts:['10⁶', '10⁸', '10⁴²'], apres:() => { S.svg.textContent = ''; c22_lignes(S, ['10⁴ × 10²', '4 + 2 = 6', '10⁶'], 30, 76, 50); }, oui:'4 glissades, puis 2 : 6 glissades. 10⁶.', non:x => x === 'x1' ? '8, c’est 4 × 2. On ajoute : 4 glissades, puis 2, ça fait 6. 10⁶.' : 'On ne colle pas le 4 et le 2. On ajoute : 4 + 2 = 6. 10⁶.'}); },
+
+  /* 8. Dans la vraie vie : le Soleil (8 glissades, 7 zéros) et la bactérie. Il déplie lui-même. */
+  async S => { c22_ico(S, '☀️', '1,5 × 10⁸ km'); const bon = c22_fois('1,5', 8), dix = c22_fois('1,5', 9), pt = c22_fois('1,5', 7);
+    const P = c08_pari(S, 'De la Terre au Soleil : 1,5 × 10⁸ km. Ton pari : c’est…', shuffle([bon, dix, pt]), bon); $('ans').classList.add('long'); lie.serre && lie.serre(); const r = await P;
+    c22_vide(S); await c22_glisser(S, c22_glisse(S, {n:'1,5', but:8, g:9, dc:1, neg:true}), 'Vérifie. Pars de 1,5. Fais les 8 glissades, une par une.');
+    await c22_dis(S, `${bon} km`, 'On lit : 150 millions de kilomètres.');
+    await c22_q(S, {q:'8 glissades, mais seulement 7 zéros. Pourquoi ?', opts:['Le 5 a passé la virgule', 'On a oublié un zéro', 'C’est toujours un de moins'], oui:'À la première glissade, le 5 passe la virgule : pas de zéro. Les 7 autres glissades : 7 zéros.', non:x => x === 'x1' ? 'Rien n’est oublié. La première glissade fait passer le 5 devant la virgule, sans zéro. Les 7 autres font 7 zéros.' : 'Pas toujours : 10⁸ tout seul a 8 zéros. Ici, la première glissade fait passer le 5 devant la virgule, sans zéro.'}, true);
+    await c22_dis(S, `Ton pari : ${r} km.`, r === bon ? 'Oui. C’était le bon. Tu as compté les glissades, pas les zéros.' : r === dix ? 'Regarde. Tu as mis 8 zéros. C’est le piège : avec 1,5 devant, on compte les glissades, pas les zéros.' : 'Regarde. Ici, il n’y a que 7 glissades. Il en faut 8.', r !== bon);
+    c22_vide(S); c22_ico(S, '🦠', '2 × 10⁻⁶ m'); await c22_q(S, {q:'Une bactérie mesure 2 × 10⁻⁶ m. C’est…', opts:['Beaucoup plus petit que 1 mètre', 'Beaucoup plus grand que 1 mètre', 'Sous zéro'], oui:'L’exposant est −6 : on divise 6 fois par 10.', non:x => x === 'x1' ? 'Le signe moins de l’exposant dit : on divise. 6 fois par 10 : c’est tout petit.' : 'Une longueur n’est jamais sous zéro. L’exposant −6 dit : on divise 6 fois par 10.'}, true);
+    c22_vide(S); await c22_glisser(S, c22_glisse(S, {n:'2', but:-6, g:2, dc:7, neg:true}), 'Déplie ce nombre. Pars de 2. Fais les 6 glissades.');
+    await c22_dis(S, `2 × 10⁻⁶ m = ${c22_fois('2', -6)} m`, 'Le 2 est à la 6e place après la virgule. On dit : 2 millionièmes de mètre. Un millionième : un million de fois plus petit.'); }
 ];
+
+/* le défi : 8 questions, dont 4 où il produit la réponse. Jamais les nombres de la leçon. */
+const c22_tab = (S, n, k, g, dc) => { const A = c22_glisse(S, {n, but:k, g, dc, neg:true, muet:true}), N = Math.abs(k); return uneFois(S, A, `Calcule ${c22_ec(`${n} × ${c22_P(k)}`)}.`, () => (A.k() ? `Tu avais fait ${plu(Math.abs(A.k()), 'glissade')} vers la ${c22_sens(A.k())}. ` : '') + `Faire ${c22_ec(`× ${c22_P(k)}`)}, c’est ${k > 0 ? '× 10' : '÷ 10'}, ${N} fois : ${plu(N, 'glissade')} vers la ${c22_sens(k)}. ${c22_ec(`${n} × ${c22_P(k)} = ${c22_fois(n, k)}`)}.`); };
 const DPU = [
-  S => { const n = pick([2, 3, 4, 6]); return qcm(S, {q:`${p10(n)} =`, opts:[milliers(10**n), String(10*n), milliers(10**(n + 1))]}); },
-  S => { const [n, k] = pick([['3,2', 2], ['0,47', 3], ['650', -2], ['8', -3], ['1,25', 4]]); return uneFois(S, glisseN(S, {n, but:k, muet:true, puiss:true, g:5, dc:4}), `Calcule ${n} × ${p10(k)}.`); },
-  S => { const q = pick([{q:'10⁻² =', o:['0,01', '−100', '−20']}, {q:'10⁻³ =', o:['0,001', '−1 000', '−30']}, {q:'10⁻¹ =', o:['0,1', '−10', '−1']}]); return qcm(S, {q:q.q, opts:q.o}); },
-  S => { const q = pick([{q:'La notation scientifique de 7 300 :', o:['7,3 × 10³', '73 × 10²', '0,73 × 10⁴']}, {q:'La notation scientifique de 0,06 :', o:['6 × 10⁻²', '0,6 × 10⁻¹', '6 × 10²']}, {q:'La notation scientifique de 250 000 :', o:['2,5 × 10⁵', '25 × 10⁴', '2,5 × 10⁶']}]); return qcm(S, {q:q.q, opts:q.o}); },
-  S => { const q = pick([{q:'10³ × 10⁴ =', o:['10⁷', '10¹²', '100⁷']}, {q:'3 × 10⁶, c’est…', o:['3 millions', '3 milliards', '3 mille']}, {q:'« Kilo » veut dire…', o:['Mille : 10³', 'Un million : 10⁶', 'Cent : 10²']}, {q:'5 × 10⁻³ =', o:['0,005', '5 000', '0,0005']}]); return qcm(S, {q:q.q, opts:q.o}); }
+  QD('Choisir l’exposant', 'compter', S => { const [haut, but, pq] = pick([[c22_dix(5), 5, 'Le 10 est écrit 5 fois'], [c22_dix(6), 6, 'Le 10 est écrit 6 fois'], [c22_val(7), 7, 'Un 1 suivi de 7 zéros'], [c22_val(8), 8, 'Un 1 suivi de 8 zéros']]), A = c22_regle(S, {haut, but}); return uneFois(S, A, 'Écris-le avec un exposant. Règle l’exposant.', () => `Tu avais mis ${A.val()}. ${pq} : l’exposant est ${but}.`); }),
+  QD('Multiplier par 10² ou 10³', 1, S => c22_tab(S, ...pick([['0,47', 3, 5, 3], ['3,2', 2, 5, 3], ['6,05', 3, 5, 3], ['0,9', 4, 5, 3]]))),
+  QD('L’exposant négatif, et 10⁰', 2, S => { const q = pick([{e:-5, o:['0,00001', '−50', '−100 000']}, {e:-6, o:['0,000001', '−60', '−1 000 000']}, {e:0, o:['1', '0', '10']}]);
+    return c22_liste(qcm(S, {avant:() => c22_lignes(S, [c22_P(q.e)], 56, 110), q:`${c22_P(q.e)}, c’est…`, opts:q.o.map(t => c22_ec(t.startsWith('−') ? '−' + c22_esp(t.slice(1)) : c22_esp(t))), pq:q.e ? `Un exposant négatif ne rend pas le nombre négatif : il dit de diviser. ${c22_P(q.e)}, c’est 1 divisé ${-q.e} fois par 10 : ${c22_val(q.e)}.` : 'Dans l’escalier : 100, 10, puis 1. 10⁰ = 1. On part de 1, et on ne fait aucun « × 10 ».'})); }),
+  QD('Multiplier par 10⁻²', 3, S => c22_tab(S, ...pick([['650', -2, 4, 4], ['8', -3, 4, 4], ['37', -2, 4, 4], ['94', -1, 4, 4]]))),
+  QD('Kilo, méga, giga, milli', 4, S => { const q = pick([{i:'🎬', t:'700 Mo', q:'Un film de 700 Mo : 700 mégaoctets. C’est 700…', o:['millions d’octets', 'milliards d’octets', 'mille octets'], pq:'Méga : un million, 10⁶.'}, {i:'💾', t:'64 Go', q:'Une clé de 64 Go : 64 gigaoctets. C’est 64…', o:['milliards d’octets', 'millions d’octets', 'mille octets'], pq:'Giga : un milliard, 10⁹.'},
+      {i:'🧂', t:'3 mg', q:'Un grain de sel : 3 mg, 3 milligrammes. C’est…', o:['3 × 10⁻³ g', '3 × 10³ g', '3 × 10⁶ g'], pq:'Milli : un millième, 10⁻³.'}, {i:'🏙️', t:'7 × 10⁶ habitants', q:`Combien d’habitants dans cette ville ? ${c22_ec('7 × 10⁶')}, c’est…`, o:['7 millions', '7 milliards', '7 mille'], pq:'10⁶ : 1 suivi de 6 zéros. C’est un million.'}]); return c22_liste(qcm(S, {avant:() => c22_ico(S, q.i, q.t), q:q.q, opts:q.o, pq:q.pq})); }),
+  QD('La notation scientifique', 5, S => { const [n, g, dc] = pick([['7300', 6, 3], ['0,06', 3, 5], ['280000', 7, 2], ['0,0094', 3, 5]]), A = c22_sci(S, {n, g, dc}); return uneFois(S, A, `Écris ${c22_esp(n)} en notation scientifique.`, () => `${A.dit()} ${A.but < 0 ? `On divise ${-A.but} fois par 10, puis on rattrape` : `On multiplie ${A.but} fois par 10, puis on rattrape`} : ${c22_ec(`${c22_esp(n)} = ${c22_fois(n, A.but)} × ${c22_P(A.X)}`)}.`); }),
+  QD('Multiplier deux puissances', 7, S => { const [a, b] = pick([[3, 4], [5, 2], [2, 6], [6, 3]]), q = `${c22_P(a)} × ${c22_P(b)}`; return qcm(S, {avant:() => c22_lignes(S, [q], 44, 120), q:`${c22_ec(q)} =`, opts:[c22_P(a + b), c22_P(a*b), c22_P(+(String(a) + b))], pq:`${a} glissades, puis ${b} : on ajoute. ${a} + ${b} = ${a + b}. C’est ${c22_P(a + b)}.`}); }),
+  QD('Compter les glissades, pas les zéros', 8, S => { const [n, k] = pick([['2,4', 5], ['3,7', 6], ['6,8', 4], ['9,1', 5]]), q = `${n} × ${c22_P(k)}`, r = c22_fois(n, k); return c22_liste(qcm(S, {avant:() => c22_lignes(S, [q], 44, 120), q:`${c22_ec(q)} =`, opts:[r, c22_fois(n, k + 1), c22_fois(n, k - 1)], pq:`${k} glissades. La première fait passer le ${n.slice(-1)} devant la virgule. Il reste ${k - 1} zéros : ${r}.`})); })
 ];
-PLUS.push({id:'puissances', t:'Puissances de 10', d:'10³ = 1 000 · 10⁻² = 0,01', scenes:CPU, defi:DPU, seuil:4,
-  sait:['10³ = 10 × 10 × 10 = 1 000. L’exposant compte les zéros.', 'Multiplier par 10³ : 3 glissades vers la gauche.', '10⁻² = 0,01. Exposant négatif : un petit nombre, pas un nombre négatif.', 'Notation scientifique : un seul chiffre avant la virgule. 32 000 = 3,2 × 10⁴', '10² × 10³ = 10⁵ : on additionne les exposants.'],
-  vie:'Dans ta vie : les gigaoctets du téléphone, les distances dans l’espace, la taille d’un microbe.'});
+
+/* le Coup d'œil : [écriture, valeur, raison, [piège, raison du piège]…] */
+const c22_PAIRES = [
+  ['10³', '1 000', '10 × 10 × 10 = 1 000.', ['30', '30, c’est 10 × 3. Mais 10³ = 10 × 10 × 10 = 1 000.']],
+  ['10²', '100', '10 × 10 = 100.', ['20', '20, c’est 10 × 2. Mais 10² = 10 × 10 = 100.'], ['12', '12, c’est 10 + 2. Mais 10² = 10 × 10 = 100.']],
+  ['10⁴', '10 000', 'Le 10 écrit 4 fois : 10 000.', ['40', '40, c’est 10 × 4. Mais 10⁴ = 10 000.']],
+  ['10¹', '10', 'Le 10 écrit une seule fois : 10.', ['11', '11, c’est 10 + 1. Mais 10¹ = 10 : le 10 écrit une seule fois.']],
+  ['10⁰', '1', 'La marche sous 10 : 10 ÷ 10 = 1.', ['0', '10⁰ = 1. On part de 1, et on ne fait aucun « × 10 ».']],
+  ['10⁻¹', '0,1', '1 ÷ 10 = 0,1.', ['−10', '10⁻¹ = 0,1. Le moins de l’exposant divise. Il ne fait pas passer sous zéro.']],
+  ['10⁻²', '0,01', '1 ÷ 10 ÷ 10 = 0,01.', ['−100', '10⁻² = 0,01. Le moins de l’exposant divise. Il ne fait pas passer sous zéro.'], ['−20', '10⁻² = 0,01. On ne fait pas 10 × 2. On divise 2 fois par 10.']],
+  ['10⁻³', '0,001', '1 divisé 3 fois par 10 : 0,001.', ['−1 000', '10⁻³ = 0,001. Tout petit, mais au-dessus de zéro.']],
+  ['3 × 10²', '300', '3, puis 2 glissades : 300.', ['60', '60, c’est 3 × 20. Mais 10² = 100. Donc 3 × 10² = 300.']],
+  ['1,2 × 10²', '120', '2 glissades : 12, puis 120.', ['1 200', '1,2 × 10² = 120. On compte 2 glissades, pas 2 zéros.']],
+  ['5 × 10⁻¹', '0,5', '5 ÷ 10 = 0,5.', ['−50', '5 × 10⁻¹ = 0,5. On divise 5 par 10. Rien ne passe sous zéro.']]
+];
+{ const avant = oeilPourquoi; oeilPourquoi = p => p.d && p.d.c22 ? (p.pareil ? 'C’était le même nombre. ' : 'Ce n’était pas le même nombre. ') + p.d.c22 : avant(p); }
+
+/* dans le pont et le Coup d'œil aussi : de vrais exposants, tous à la même hauteur (le « ⁴ » de la police est trop petit) */
+const c22_expo = g => { (g.tagName === 'text' ? [g] : g.querySelectorAll('text')).forEach(t => { if(t.querySelector('tspan') || !/10[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(t.textContent)) return; const m = t.textContent.split(/([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)/); let haut = false; t.textContent = '';
+    m.forEach((x, i) => { if(!x) return; const p = s('tspan', i % 2 ? {dy:'-.5em', style:'font-size:.72em'} : haut ? {dy:'.36em'} : {}); haut = i % 2 === 1; p.textContent = i % 2 ? [...x].map(c => c === '⁻' ? '−' : '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).join('') : x; t.append(p); }); }); return g; };
+{ const avant = pDessin; pDessin = (sp, B) => { const D = avant(sp, B); if(sp.type === 'ecrit') c22_expo(D.g); return D; }; }
+{ const avant = nomSvg; nomSvg = (...a) => c22_expo(avant(...a)); }
+PLUS.push({id:'puissances', t:'Puissances de 10', d:'10³ = 1 000 · 10⁻² = 0,01', scenes:CPU, defi:DPU, seuil:6,
+  sait:['10³ se lit « dix puissance trois ». Le 10 est écrit 3 fois : 10 × 10 × 10 = 1 000.',
+    'L’escalier, ÷ 10 à chaque marche : 10² = 100, 10¹ = 10, 10⁰ = 1, 10⁻¹ = 0,1, 10⁻² = 0,01. Petit, mais jamais sous zéro.',
+    '10³ tout seul : 3 zéros. Avec un nombre devant, compte les glissades. 2,5 × 10³ = 2 500.',
+    '× 10⁻² : on divise 2 fois par 10. 2 glissades vers la droite.',
+    'Notation scientifique : un chiffre de 1 à 9 avant la virgule, puis la puissance qui rattrape. 32 000 = 3,2 × 10⁴',
+    '10² × 10³ = 10⁵ : on ajoute les exposants, parce qu’on ajoute les glissades.'],
+  vie:'Tu les connais déjà : 1 centime, c’est 10⁻² €. 1 kilomètre, c’est 10³ m. 1 millimètre, c’est 10⁻³ m.',
+  mission:'Cherche chez toi un « k » ou un petit « m » devant une unité : kg, km, mm, mL, mg. Trouves-en 3. Pour chacun, dis tout haut : 10³, ou 10⁻³.'});
 VIE.push({ico:'💾', q:'Une clé USB de 64 Go. « Giga », c’est…', opts:['Un milliard', 'Un million', 'Mille'], dit:'Giga : 10⁹, un milliard.'},
   {ico:'🌍', q:'Sur Terre : environ 8 × 10⁹ habitants. C’est…', opts:['8 milliards', '8 millions', '80 milliards'], dit:'10⁹ : un milliard. 8 milliards.'});
 
@@ -7566,9 +8023,10 @@ VIE.push({ico:'🧾', q:'2 menus à 9 € et 1 dessert à 4 €. Le total :', op
 
 /* ═════════ LE CHEMIN ═════════ */
 const CH = [
-  {id:'part', t:'Une part', d:'Un quart, c’est quoi ?', scenes:C1, defi:D1, seuil:4,
-    sait:[`${fr(1, 4)} : <b>1 part</b>, quand on coupe en <b>4 parts égales</b>.`, 'Plus le nombre du bas est grand, plus la part est petite.', '4 morceaux pas égaux : ce ne sont pas des quarts.'],
-    vie:'Dans ta vie : un quart d’heure, une demi-heure, la moitié d’une pizza.'},
+  {id:'part', t:'Une part', d:'Un quart, c’est quoi ?', scenes:C1, defi:D1, seuil:6, titre:'Chapitre 1 réussi. Tu\u00a0sais\u00a0maintenant\u00a0:',
+    sait:[`${fr(1, 4)} : <b>1 part</b>, quand on coupe en <b>4 parts égales</b>.` + c01_mini(4), 'Une fraction : en bas, en combien de parts égales on coupe. En haut, combien de parts on prend.', 'Plus le nombre du bas est grand, plus la part est petite.', '4 morceaux pas égaux : ce ne sont pas des quarts.' + c01_mini(4, [.13, .2, .29, .38]), 'Un quart de quoi ? Un quart d’une grande pizza est plus gros qu’un quart d’une petite.'],
+    vie:'Dans ta vie : un quart d’heure, c’est 15 minutes. Une demi-heure, c’est 30 minutes. La moitié d’une pizza, c’est un demi.',
+    mission:'Prends une feuille. Plie-la en 2, puis encore en 2. Ouvre-la : 4 parts égales. Colorie une part, et dis tout haut : « un quart ».'},
   {id:'parts', t:'Plusieurs parts', d:'Trois quarts, cinq quarts', scenes:C2, defi:D2, seuil:5,
     sait:[`${fr(3, 4)} : le bas dit <b>quelles parts</b> (des quarts). Le haut dit <b>combien</b> (3).`, `${fr(4, 4)} = 1 : toutes les parts, c’est l’objet entier.`, `${fr(5, 4)} : plus que 1. Il faut un deuxième objet.`, 'Les mots de l’école : en bas, le dé<b>nom</b>inateur. En haut, le <b>num</b>érateur.'],
     vie:'Dans ta vie : trois quarts d’heure, un litre et demi, deux tiers du trajet.'},
@@ -9941,14 +10399,14 @@ function oeil(o){ const f = async S => { const C = CH[ici.ci], neuf = () => { S.
 
 /* ───────── ce que chaque chapitre reçoit ───────── */
 { const F = fr, PONTS = {
-  part:[pont([
-    {ex:{type:'pizza', a:1, b:4}, cible:{type:'barre', libre:true}, exact:true, dis:'Refais la même part dans la tablette.',
-      phrases:[{q:'La pizza est coupée en 4. Alors la tablette aussi, en', opts:['4 parts égales', '1 part', '4 tablettes'], non:'Même nombre de parts égales : 4. Sinon, ce n’est plus un quart.'},
-        {q:'1 part sur 4, ça s’écrit', opts:[F(1, 4), F(4, 1), '1,4'], non:'En bas : en combien on coupe (4). En haut : combien on prend (1).'}], fin:`Pizza ou tablette : c’est ${F(1, 4)}.`},
-    {ex:{type:'barre', a:1, b:6}, cible:{type:'pizza', libre:true}, exact:true, dis:'Refais la même part dans la pizza.',
-      phrases:[{q:'La tablette est coupée en 6. Alors la pizza aussi, en', opts:['6 parts égales', '1 part', '6 pizzas'], non:'Même nombre de parts égales : 6. Sinon, ce n’est plus un sixième.'},
-        {q:'1 part sur 6, ça s’écrit', opts:[F(1, 6), F(6, 1), '1,6'], non:'En bas : en combien on coupe (6). En haut : combien on prend (1).'}], fin:`Tablette ou pizza : c’est ${F(1, 6)}.`}]),
-    oeil({pool:[[1, 2], [1, 3], [1, 4], [1, 5], [1, 6], [1, 8], [1, 10]], types:['barre', 'pizza'], lisse:true, min:.09})],
+  part:[c01_pont([
+    {ex:{type:'pizza', a:1, b:4, c01:true}, cible:{type:'barre', libre:true}, exact:true, dis:'Refais la même part dans la tablette.',
+      phrases:[{q:'La pizza est coupée en 4. Alors la tablette aussi, en', opts:['4 parts égales', '1 part', '4 tablettes'], non:{1:'1, c’est la part que tu prends. Mais on coupe en 4 parts égales, comme la pizza.', 2:'Il y a une seule tablette. On la coupe en 4 parts égales.'}},
+        {q:'1 part sur 4, ça s’écrit', opts:[F(1, 4), F(4, 1), F(1, 3)], non:{1:'C’est inversé. En bas : en combien on coupe, 4. En haut : combien on prend, 1.', 2:'En bas, il faut toutes les parts, même l’orange : 4. Pas seulement les 3 autres.'}}], fin:`Pizza ou tablette : c’est ${F(1, 4)}. En bas : coupé en 4. En haut : 1 part prise.`},
+    {ex:{type:'barre', a:1, b:6, c01:true}, cible:{type:'pizza', libre:true}, exact:true, dis:'Refais la même part dans la pizza.',
+      phrases:[{q:'La tablette est coupée en 6. Alors la pizza aussi, en', opts:['6 parts égales', '1 part', '6 pizzas'], non:{1:'1, c’est la part que tu prends. Mais on coupe en 6 parts égales, comme la tablette.', 2:'Il y a une seule pizza. On la coupe en 6 parts égales.'}},
+        {q:'1 part sur 6, ça s’écrit', opts:[F(1, 6), F(6, 1), F(1, 5)], non:{1:'C’est inversé. En bas : en combien on coupe, 6. En haut : combien on prend, 1.', 2:'En bas, il faut toutes les parts, même l’orange : 6. Pas seulement les 5 autres.'}}], fin:`Tablette ou pizza : c’est ${F(1, 6)}. En bas : coupé en 6. En haut : 1 part prise.`}]),
+    oeil({q:'La même fraction ?', intro:'Deux cartes. La même fraction, ou pas ? Compte toutes les parts, puis les parts orange.', paires:c01_paires()})],
   parts:[pont([
     {ex:{type:'barre', a:3, b:5}, cible:{type:'droite', libre:true}, exact:true, dis:'Place la même quantité sur la droite.',
       phrases:[{q:'Les 3 parts orange, sur la droite, ce sont', opts:['3 pas depuis 0', '5 pas depuis 0', '3 pas depuis 1'], non:{1:'5, ce sont toutes les parts : ça mène à 1. L’orange, c’est 3 parts : 3 pas.', 2:'On part toujours de 0. 3 parts : 3 pas depuis 0.'}},
@@ -10119,13 +10577,14 @@ function oeil(o){ const f = async S => { const C = CH[ici.ci], neuf = () => { S.
       {q:'5 − 9 =', opts:['−4', '4', '−14'], oui:'5 pas jusqu’à zéro, puis encore 4 : −4.', non:r => (r === 'x1' ? '4, c’est 9 − 5. Ici, on part de 5 et on enlève plus que 5 : on passe sous zéro.' : '−14, ce serait partir de −5. On part de 5.') + ' 5 pas jusqu’à zéro, puis encore 4 : −4.'}]}]),
     c20_oeil()],
   puissances:[pont([
-    {tag:'L’écriture', ex:E('10³', 1000, 1), cible:{type:'tableau', rangs:[3, 2, 1, 0]}, dis:'Écris 10³ dans le tableau.', aide1:'Pas encore. 10³ : 10 × 10 × 10. Trois fois le nombre 10.', aide2:'10 × 10 = 100. 100 × 10 = 1 000 : un 1 dans les milliers.',
-      phrases:[{q:'10³ veut dire', opts:['10 × 10 × 10', '10 × 3', '10 + 10 + 10'], non:'Le petit 3 dit combien de fois on écrit 10 dans la multiplication.'},
-        {q:'10³ s’écrit avec', opts:['3 zéros', '2 zéros', '30 zéros'], non:'10³ = 1 000 : un 1 suivi de 3 zéros. Le petit nombre compte les zéros.'}], fin:'10³ = 1 000.'},
-    {tag:'L’écriture', ex:E('10⁻²', 1, 100), cible:{type:'tableau', cols:3}, dis:'Écris 10⁻² dans le tableau.', aide1:'Pas encore. Le signe moins dit : on divise. 10⁻² : 1 divisé par 100.', aide2:'1 ÷ 100 : un centième. Mets 1 dans les centièmes.',
-      phrases:[{q:'10⁻², c’est', opts:['1 divisé par 100', 'moins 100', '10 × (−2)'], non:'Un exposant négatif ne rend pas le nombre négatif. Il divise : 1 ÷ 10 ÷ 10.'},
-        {q:'10⁻² =', opts:['0,01', '−100', '0,02'], non:'1 ÷ 100 = 0,01 : un centième.'}], fin:'10⁻² = 0,01. Tout petit, mais pas négatif.'}]),
-    oeil(Object.assign({paires:duo([['10³', '1 000', '30', '100'], ['10²', '100', '20', '1 000'], ['10⁻¹', '0,1', '−10', '0,01'], ['10⁻²', '0,01', '−100', '0,1'], ['10⁴', '10 000', '40', '100 000'], ['10⁻³', '0,001', '−1 000', '0,0001'], ['10⁶', '1 000 000', '60', '100 000'], ['10⁵', '100 000', '50', '10 000'], ['10⁻⁴', '0,0001', '−10 000', '0,001'], ['10⁷', '10 000 000', '70', '1 000 000']])}, NB, {intro:'Une puissance, un nombre. Le même nombre, ou pas ? Réponds d’un coup d’œil.'}))],
+    {tag:'L’écriture', ex:E('4 × 10³', 4000, 1), cible:{type:'tableau', rangs:[3, 2, 1, 0]}, dis:'Écris 4 × 10³ dans le tableau.', aide1:'Pas encore. 10³, c’est 10 × 10 × 10 : mille. Ici, il y en a 4.', aide2:'4 × 1 000 : mets 4 dans les milliers, et 0 dans les autres colonnes.',
+      phrases:[{q:'10³ veut dire', opts:['10 × 10 × 10', '10 × 3', '10 + 10 + 10'], non:{1:'10 × 3, ça fait 30. Le petit 3 dit combien de fois on écrit 10 dans la multiplication.', 2:'10 + 10 + 10, ça fait 30. On multiplie : 10 × 10 × 10.'}},
+        {q:'4 × 10³ =', opts:['4 000', '120', '43'], non:{1:'120, c’est 4 × 10 × 3. L’exposant ne se multiplie pas : 3 glissades, 4 000.', 2:'On ne colle pas les chiffres. 4, puis 3 glissades vers la gauche : 4 000.'}}], fin:'4 × 10³ = 4 000. 3 glissades vers la gauche.'},
+    {tag:'L’écriture', ex:E('7 × 10⁻²', 7, 100), cible:{type:'tableau', cols:3}, dis:'Écris 7 × 10⁻² dans le tableau.', aide1:'Pas encore. Le signe moins dit : on divise. 7 divisé 2 fois par 10.', aide2:'7 ÷ 10 ÷ 10 : 7 centièmes. Mets 7 dans les centièmes, et 0 ailleurs.',
+      phrases:[{q:'10⁻², c’est', opts:['1 ÷ 10 ÷ 10', 'moins 100', '10 × (−2)'], non:'Un exposant négatif ne rend pas le nombre négatif. Il divise : 1\u00a0÷\u00a010\u00a0÷\u00a010.'},
+        {q:'7 × 10⁻² =', opts:['0,07', '−700', '700'], non:{1:'Rien ne passe sous zéro. Le moins de l’exposant dit : on divise 2 fois par 10. 0,07.', 2:'700, c’est 7 × 10². Avec −2, on divise : 0,07.'}}], fin:'7 × 10⁻² = 0,07. Tout petit, mais pas négatif.'}]),
+    /* des exposants de −3 à 4 seulement : pas de zéros à compter un par un. Les pièges sont des idées fausses, avec leur raison. */
+    oeil({q:'Le même nombre ?', intro:'Une puissance, un nombre. Le même nombre, ou pas ? Prends ton temps.', paires:c22_PAIRES.flatMap(([c, bon, oui, ...F]) => [[bon, true, oui], ...F.map(([f, pq]) => [f, false, pq])].map(([d, pareil, pq]) => Object.assign(P(c, d, pareil, (c + ' = ' + bon + (pareil ? '' : ', pas ' + d)).replace(/(\d) (\d{3})/g, '$1\u00a0$2')), {d:{type:'ecrit', txt:d, c22:pq}})))})],
   brevet:[pont([
     {tag:'Le calcul', ex:E('2 + 3 × 4', 14, 1), cible:{type:'droite', n:1, U:20, pasLab:5}, sol:{n:1, k:14}, nom:'14', dis:'Place le résultat sur la droite.', aide1:'Pas encore. Lequel passe en premier : le + ou le × ?', aide2:'D’abord 3 × 4 = 12. Puis 2 + 12 = 14.',
       phrases:[{q:'On calcule d’abord', opts:['3 × 4', '2 + 3', 'de gauche à droite'], non:'La multiplication passe avant l’addition, même écrite après.'},
@@ -10545,6 +11004,11 @@ function nomSvg(x, y, txt, z){ const T = String(txt).split(' '), W = T.map(t => 
 /* après chaque mise à jour des vues, le dessin reprend la place libre (voir lie.regonfle) */
 { const maj0 = lie.maj; lie.maj = function(){ const r = maj0.apply(lie, arguments); try { if(ici.ecran === 'play' && lie.regonfle) lie.regonfle(); } catch(e){} return r; }; }
 
+/* réponses rangées après une erreur : côte à côte si les deux textes sont courts, l'une sous l'autre sinon (un texte long dans un demi-bouton tenait sur 4 lignes) */
+new MutationObserver(() => { const A = $('ans'); if(!A.classList.contains('court')){ if(A.classList.contains('empile')) A.classList.remove('empile'); return; }
+  const long = [...A.querySelectorAll('button.bon, button.pasbon')].some(b => { const c = b.cloneNode(true); c.querySelectorAll('.fr').forEach(x => x.replaceWith('00')); return c.textContent.replace(/[✓✗×]?\s*(la bonne|ta réponse)/, '').trim().length > 16; });
+  if(long !== A.classList.contains('empile')) A.classList.toggle('empile', long); }).observe($('ans'), {attributes:true, attributeFilter:['class'], childList:true});
+
 
 /* ═════════ SECTION 17 : LES MOTS ═════════
    Un mot du métier (fraction, tiers, encadrer…) est souligné en pointillé dans la consigne et dans la boîte. On le touche : sa définition s'ouvre,
@@ -10584,8 +11048,8 @@ const LEX = [
   ['oppose', 'opposés?', 'L’opposé', 'Le même nombre, de l’autre côté de zéro. L’opposé de 3, c’est −3.', LEXD.ligne(-3, 3, [-3, 3])],
   ['negatif', 'négati(?:f|fs|ve|ves)', 'Négatif', 'Plus petit que zéro. Il s’écrit avec un signe moins : −3. Comme −3 degrés en hiver.', LEXD.ligne(-3, 3, [-2])],
   ['relatif', 'relati(?:f|fs)', 'Un nombre relatif', 'Un nombre avec son signe : plus (au-dessus de zéro) ou moins (en dessous).', LEXD.ligne(-3, 3, [-2, 2])],
-  ['exposant', 'exposants?', 'L’exposant', 'Le petit nombre écrit en haut à droite. Il dit combien de fois on multiplie : 10³ = 10 × 10 × 10.'],
-  ['puissance', 'puissances?', 'Une puissance', 'Un nombre multiplié plusieurs fois par lui-même. 10³ est une puissance de 10.'],
+  ['exposant', 'exposants?', 'L’exposant', 'Le petit nombre écrit en haut à droite. Il dit combien de fois on écrit 10 dans la multiplication : 10³ = 10 × 10 × 10.'],
+  ['puissance', 'puissances?', 'Une puissance', 'Un 10 avec un exposant : 10², 10³, 10⁴. 10³ se lit « dix puissance trois ». C’est 10 × 10 × 10.'],
   ['litre', 'litres?', 'Un litre', 'Une mesure pour les liquides. Une grande brique de lait contient 1 litre.'],
   ['kilo', 'kilos?|kilogrammes?', 'Un kilo', '1 kilo, c’est 1 000 grammes. Un paquet de sucre pèse 1 kilo.']
 ].map(([k, re, t, d, f]) => ({k, re:new RegExp('(^|[^\\p{L}])(' + re + ')(?![\\p{L}])', 'iu'), t, d, f}));

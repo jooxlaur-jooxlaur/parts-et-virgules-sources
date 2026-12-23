@@ -1,0 +1,72 @@
+/* ───────── les outils refaits (AOU) ───────── */
+.ob{display:flex;flex-direction:column}
+.ob .ovisu{flex:1 0 170px;position:relative}
+.ob .ohaut,.ob .ojeu,.ob .otxt,.ob .octl{flex:none}
+.ohaut{display:flex;align-items:center;gap:10px}
+.ogeste{flex:1;min-width:0;line-height:1.25}
+.ogeste b{display:block;font-size:15px;font-weight:600}
+.ogeste small{display:block;font-size:12.5px;color:var(--doux);margin-top:2px}
+.omode{flex:none;display:inline-flex;border:1.5px solid var(--trait2);border-radius:12px;overflow:hidden;background:var(--carte)}
+.omode button{border:0;background:transparent;min-height:44px;padding:2px 9px;font-size:14px;font-weight:600;color:var(--doux);white-space:nowrap}
+.omode button + button{border-left:1.5px solid var(--trait)}
+.omode button[aria-pressed="true"]{background:var(--accent);color:#fff}
+.ojeu{border:1.5px solid var(--accent);border-radius:14px;background:var(--accentdoux);padding:8px 10px;display:flex;flex-direction:column;gap:6px;font-size:16px}
+.ojeu p{margin:0} .ojeu .oq{font-size:19px;font-weight:600;line-height:1.3} .ojeu .oq .ph{display:block}
+.ojeu .obon{color:var(--ok);font-weight:700} .ojeu .verd{margin:0}
+.orep{display:flex;flex-wrap:wrap;gap:8px}
+.orep button{flex:1 1 auto;min-height:48px;min-width:72px;border-radius:12px;border:1.5px solid var(--trait2);background:var(--carte);font-size:17px;font-weight:600;padding:4px 12px;box-shadow:var(--ombre)}
+.orep button.agir{background:var(--accent);border-color:var(--accent);color:#fff}
+.ob.cache .otxt,.ob.cache .octl,.ob.faire .otxt,.ob.sansctl .octl,.ob.apres .octl{display:none}
+.ob.cache .ovisu svg{pointer-events:none}
+.ovoile{position:absolute;inset:0;border-radius:12px;background:var(--carte);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:10px}
+.ovoile b{font-size:30px;font-weight:700} .ovoile i{font-style:normal;color:var(--doux);margin:0 .3em} .ovoile small{font-size:14.5px;color:var(--doux)}
+.olims{order:9;flex-basis:100%} .olims:not(:has(p:not([hidden]))){display:none} .olim{margin:0;font-size:14px;font-weight:600;color:#7A4E00}
+.champB{display:flex;flex-direction:column;gap:1px;max-width:100%} .cdit{margin:0;font-size:12.5px;line-height:1.25;color:var(--doux);max-width:250px} .cdit.non{color:#7A4E00;font-weight:600}
+.champ{border-bottom:3px solid var(--accent);cursor:text} .champ .cray{width:17px;height:17px;color:var(--accent)} .champ input{width:4.2em}
+.st small.apres{padding:0 8px 0 2px} .st small.apres:empty{display:none}
+.octl .pt.pfr{display:inline-flex;align-items:center;gap:6px;min-height:44px}
+.octl .pt.rep{min-width:52px}
+.pasts{display:flex;align-items:center;gap:4px;width:100%} .pasts small{flex:0 0 54px;font-size:13px;line-height:1.15;color:var(--doux)}
+.past{flex:1 1 0;min-width:0;max-width:64px;min-height:44px;padding:0 1px;border-radius:10px;border:1.5px solid var(--trait2);background:var(--carte);font-size:15px;font-weight:600} .past.rare{color:var(--doux);font-weight:400;border-color:var(--trait);background:transparent} .past[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.ob .plateau{fill:#F3ECDD;stroke:var(--trait2)}
+.vide{fill:none;stroke:var(--trait2);stroke-width:2;stroke-dasharray:6 5}
+.lfond{fill:var(--carte);stroke:var(--encre);stroke-width:2} .lpris{fill:var(--prisdoux);stroke:var(--encre);stroke-width:1.5} .lpris.deux{fill:var(--centdoux)} .lpris.ote{fill:var(--prisdoux);opacity:.35;stroke-dasharray:5 4}
+.ob .part.hach .corps{fill:url(#hachO)}
+.uplein{fill:var(--prisdoux);stroke:#D9793A;stroke-width:1.5}
+.coupes line{stroke:var(--encre);stroke-width:3;stroke-linecap:round} .grille .gcase.seul{fill:#E4DCCB}
+.gcol10{stroke:#8C8470;stroke-width:1.6;pointer-events:none}
+.colle{fill:var(--prisdoux);fill-opacity:.85;stroke:var(--accent);stroke-width:4;transition:transform .42s ease-in-out;pointer-events:none}
+.gcase.neuf{stroke:var(--accent) !important;stroke-width:3.5 !important} .ttab td.neuf{outline:3px solid var(--accent);outline-offset:-1px}
+.ttab td button{display:block;width:100%;min-width:44px;height:44px;border:0;background:none;padding:0;font-weight:700;font-size:23px;color:inherit;font-variant-numeric:tabular-nums} .ttab td:has(button){padding:0;height:44px} .ttab td.mi{color:var(--mil)}
+.loupe{fill:none;stroke:var(--mil);stroke-width:3.5} .lfil{stroke:var(--mil);stroke-width:2;stroke-dasharray:4 4}
+.zoomM.grandit{animation:grandit .7s ease-out} @keyframes grandit{from{transform:scale(.1)}to{transform:scale(1)}}
+.monN{fill:var(--accent)} .pcoupe{stroke:var(--encre);stroke-width:1.5;stroke-dasharray:4 4}
+.sous{fill:#DCE8F8} .tube{fill:var(--carte);stroke:var(--encre);stroke-width:2} .mercure{fill:var(--haut)}
+.bh{fill:var(--bas)} .tasP{fill:var(--prisdoux);stroke:var(--haut);stroke-width:1.2} .route{fill:var(--prisdoux);stroke:var(--haut);stroke-width:1.2} .route.b{fill:#FBE3CC}
+.rc.deco{cursor:default}
+.otxt .lexm{cursor:pointer}
+/* l'outil qui dort */
+.odort{display:none} .fen.tait .ob{display:none} .fen.tait .odort{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;height:100%;padding:16px;text-align:center;overflow:auto;background:repeating-linear-gradient(135deg,#FFFCF5 0 12px,#F6F0E3 12px 24px)}
+.odort p{margin:0;font-size:18px;font-weight:600} .odort p + p{font-weight:400;font-size:16px;color:var(--doux)} .odort button{min-height:48px;border-radius:12px;border:1.5px solid var(--trait2);background:var(--carte);font-size:16px;font-weight:600;padding:4px 16px} .odort button.agir{background:var(--accent);border-color:var(--accent);color:#fff}
+.fsuit .fr{font-size:.86em}
+/* la barre des outils : un mot sous chaque dessin */
+.fhead .fb{width:auto;min-width:50px;height:46px;padding:1px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0} .fhead .fb .ic{width:18px;height:18px} .fhead .fb span{font-size:10.5px;line-height:1.05;font-weight:600;white-space:nowrap} .fhead .fplus span{white-space:normal;width:50px;text-align:center}
+.fhead .fb:disabled{display:none}
+.ogeste .ph{display:block}
+.fnom small{display:block;font-size:12px;font-weight:500;color:var(--doux)}
+#feuille[data-etat="bas"] .fplus,#feuille[data-etat="bas"] .fbas{display:none}
+.fquest{flex:none;display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--carte);border-bottom:1.5px solid var(--trait2)} .fquest p{flex:1;min-width:0;margin:0;font-size:16px;font-weight:600;line-height:1.25;max-height:7.6em;overflow-y:auto} .fquest .ph{display:block}
+.frev{flex:none;display:inline-flex;align-items:center;gap:6px;max-width:138px;min-height:46px;border-radius:12px;border:1.5px solid var(--accent);background:var(--accent);color:#fff;font-size:14px;font-weight:600;line-height:1.15;padding:3px 10px;text-align:left} .frev .ic{width:18px;height:18px}
+#tiroir .tch{color:var(--accent);font-weight:600;margin-top:2px}
+#lienOutils{display:flex;align-items:center;gap:8px;text-align:left} #lienOutils span{flex:1} #lienOutils b{border-radius:8px;padding:2px 10px;background:var(--accent);color:#fff} #lienOutils[aria-pressed="false"] b{background:var(--trait2);color:var(--encre)}
+@container fen (max-height: 600px){ .ogeste small{display:none} }
+@container fen (min-aspect-ratio: 13/10) and (min-width: 450px){
+  .ob{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:auto auto minmax(min-content,1fr) auto;align-content:stretch}
+  .ob .ohaut{grid-column:1 / -1;grid-row:1} .ob .ovisu{grid-column:1;grid-row:2 / 5;min-height:170px;height:calc(100cqh - 124px);align-self:start;position:sticky;top:0} .ob .ojeu{grid-column:2;grid-row:2} .ob .otxt{grid-column:2;grid-row:3} .ob .octl{grid-column:2;grid-row:4;align-self:end}
+}
+@media (prefers-reduced-motion: reduce){ .colle{transition:none} .zoomM.grandit{animation:none} }
+
+.zsrc{fill:none;stroke:var(--mil);stroke-width:2}
+
+@container fen (min-aspect-ratio: 13/10) and (min-width: 450px){ #feuille .ob .ovisu{height:calc(100cqh - 78px)} }
+@container fen (min-height:480px) and (max-aspect-ratio: 13/10){ .ob .ovisu{flex-basis:max(170px,var(--hd))} }

@@ -129,3 +129,8 @@ function nomSvg(x, y, txt, z){ const T = String(txt).split(' '), W = T.map(t => 
 
 /* après chaque mise à jour des vues, le dessin reprend la place libre (voir lie.regonfle) */
 { const maj0 = lie.maj; lie.maj = function(){ const r = maj0.apply(lie, arguments); try { if(ici.ecran === 'play' && lie.regonfle) lie.regonfle(); } catch(e){} return r; }; }
+
+/* réponses rangées après une erreur : côte à côte si les deux textes sont courts, l'une sous l'autre sinon (un texte long dans un demi-bouton tenait sur 4 lignes) */
+new MutationObserver(() => { const A = $('ans'); if(!A.classList.contains('court')){ if(A.classList.contains('empile')) A.classList.remove('empile'); return; }
+  const long = [...A.querySelectorAll('button.bon, button.pasbon')].some(b => { const c = b.cloneNode(true); c.querySelectorAll('.fr').forEach(x => x.replaceWith('00')); return c.textContent.replace(/[✓✗×]?\s*(la bonne|ta réponse)/, '').trim().length > 16; });
+  if(long !== A.classList.contains('empile')) A.classList.toggle('empile', long); }).observe($('ans'), {attributes:true, attributeFilter:['class'], childList:true});

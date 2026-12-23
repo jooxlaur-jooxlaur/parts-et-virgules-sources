@@ -15,13 +15,16 @@ const c25_page = (S, y0, y1) => { S.svg.textContent = ''; S.svg.classList.remove
 const c25_net = S => { ['note', 'ans', 'outils'].forEach(x => { $(x).textContent = ''; $(x).className = ''; }); $('outils').hidden = false; S.svg.classList.remove('petit'); S.svg.style.maxHeight = ''; };
 const c25_c = t => `<span class="nw">${t}</span>`;                                                      // un calcul ne se coupe jamais en fin de ligne
 const c25_v = x => String(Math.round(x*100)/100).replace('.', ',');
+const c25_E = c => c % 100 ? EURO(c) : c/100 + ' €';
+/* trois réponses de 10 ou 11 signes ne tiennent pas côte à côte : on les empile (le moteur empile à partir de 12 signes) */
+const c25_opt = L => { const lg = t => String(t).replace(/<[^>]*>/g, '').length, M = Math.max(...L.map(x => lg(x.h || x))); return M >= 10 && M < 14 && L.length > 2 ? L.map(x => typeof x === 'string' ? (lg(x) === M ? x + '\u2060'.repeat(14 - M) : x) : x) : L; };
 const c25_l = (pas, n) => Array.from({length:n}, (_, i) => c25_v(pas*(i + 1))).join(', ');
 async function c25_dis(S, ask, note, ko){ S.ask(ask, !!note); if(note) S.note(note, ko); await S.suite(); c25_net(S); }
 /* une question au milieu d'une page. non : [raison de la 2e réponse, raison de la 3e], suivies de la bonne raison. anime(ok, r) : le dessin prouve */
 async function c25_q(S, o){ let P = null; const non = Array.isArray(o.non) ? r => (o.non[+r.slice(1) - 1] || '') + ' ' + o.oui : o.non;
-  const r = await quest(S, Object.assign({}, o, {non, apres:(ok, x) => { if(o.anime) P = Promise.resolve(o.anime(ok, x)).catch(() => {}); }})); if(P) await P; c25_net(S); return r; }
+  const r = await quest(S, Object.assign({}, o, {opts:o.bon ? o.opts : c25_opt(o.opts), non, apres:(ok, x) => { if(o.anime) P = Promise.resolve(o.anime(ok, x)).catch(() => {}); }})); if(P) await P; c25_net(S); return r; }
 /* un pari : rien n'est jugé, le geste répondra. La 1re réponse de la liste est la bonne. Rend 'b', 'x1' ou 'x2' */
-async function c25_pari(S, q, list, fixe){ S.ask(q); $('ans').textContent = ''; $('ans').className = ''; S.bon = 'b'; const L = list.map((t, i) => ({h:t, v:i ? 'x' + i : 'b'}));
+async function c25_pari(S, q, list, fixe){ S.ask(q); $('ans').textContent = ''; $('ans').className = ''; S.bon = 'b'; const L = c25_opt(list).map((t, i) => ({h:t, v:i ? 'x' + i : 'b'}));
   const r = await new Promise(res => { (fixe ? L : shuffle(L)).forEach(x => { const b = h('button', {html:nb(x.h)}); b.dataset.v = x.v; b.onclick = () => res(x.v); $('ans').append(b); }); if([...$('ans').children].some(x => x.textContent.length >= 11)) $('ans').classList.add('long'); lie.serre && lie.serre(); });
   S.bon = undefined; c25_net(S); return r; }
 /* un compteur. o = {min, max, pas, val, mot, mots, aff(x), on(x)} */
@@ -42,10 +45,10 @@ function c25_tas(S, L, y){ const col = 4, d = 21, W = 96, pas = Math.min(112, 33
 /* une rangée de billes, et des places vides en pointillés au bout */
 const c25_rang = (g, nomR, n, vide, y, cls) => { g.append(tx(12, y - 16, nomR, 'etiq g', 16)); for(let i = 0; i < n + vide; i++) g.append(s('circle', {cx:20 + i*19.5, cy:y, r:8, class:'c25b ' + (i < n ? cls || '' : 'off')})); };
 /* LA bande : n parts, les k premières en orange. dans(i) : écrit dans la part. haut(i), bas(i) : écrit au bout de la part (centre : au milieu). paq : [taille, combien] entoure des paquets */
-function c25_bande(S, o){ const g = s('g'), D = Object.assign({x:22, y:86, w:290, h:52, n:1, k:0, dans:null, haut:null, bas:null, centre:false, paq:null, t:'', b:''}, o); S.svg.append(g);
+function c25_bande(S, o){ const g = s('g'), D = Object.assign({x:22, y:86, w:(o.haut || o.bas) && !o.centre && !o.paq ? 272 : 290, h:52, n:1, k:0, dans:null, haut:null, bas:null, centre:false, paq:null, t:'', b:''}, o); S.svg.append(g);
   D.draw = () => { g.textContent = ''; const F = barre({x:D.x, y:D.y, w:D.w, h:D.h, n:D.n}), pw = D.w/D.n; g.append(F.g); D.F = F;
     F.parts.forEach((q, i) => { prendre(q, i < D.k); const t = D.dans && D.dans(i); if(t){ const z = Math.max(9, Math.min(20, pw*.86/(String(t).length*.6))); g.append(tx(q.cx, q.cy + z*.36, t, 'numero', z)); }
-      const px = D.centre ? q.cx : q.x0 + q.w, zz = Math.min(16, pw*.62); [[D.haut, D.y - 9], [D.bas, D.y + D.h + 19]].forEach(([f, y], r) => { const t2 = f && f(i); if(t2 !== null && t2 !== undefined && t2 !== '' && t2 !== false) g.append(tx(px, y, t2, 'etiq' + (r ? ' fh' : ''), Math.max(11, zz))); }); });
+      const px = D.centre ? q.cx : q.x0 + q.w, zz = Math.min(16, pw*.62); [[D.haut, D.y - 9], [D.bas, D.y + D.h + 19]].forEach(([f, y], r) => { const t2 = f && f(i); if(t2 !== null && t2 !== undefined && t2 !== '' && t2 !== false) g.append(tx(px, y, t2, 'etiq' + (r ? ' fh' : ''), D.paq ? 16 : Math.max(11, zz))); }); });
     if(D.paq) for(let j = 0; j < D.paq[1]; j++) g.append(s('rect', {x:D.x + j*D.paq[0]*pw, y:D.y - 5, width:D.paq[0]*pw, height:D.h + 10, rx:8, class:'c25paq'}));
     if(D.t) g.append(tx(D.x, D.y - (D.haut ? 32 : 14), D.t, 'etiq g', Math.min(17, 310/(D.t.length*.56)))); if(D.b) g.append(tx(170, D.y + D.h + (D.bas ? 50 : 32), D.b, 'etiq fh', Math.min(20, 330/(D.b.length*.56)))); return D; };
   D.met = x => { Object.assign(D, x); return D.draw(); }; return D.draw(); }
@@ -66,9 +69,9 @@ function c25_quarts(S, q, U){ const n = U || Math.max(1, Math.ceil(q/4)), r = n 
 /* une seule horloge remplie de m minutes */
 function c25_minutes(S, m, mot){ const H = horloge(170, 106, 92); H.g.classList.remove('pubq'); S.svg.append(H.g); if(m) H.balaye(m/60); H.aiguille(m/60); if(mot) S.svg.append(tx(170, 226, mot, 'etiq fh', 19)); }
 /* p pizzas de b parts, a parts demandées. nu : aucune part comptée */
-function c25_pizzas(S, a, b, p, nu){ const N = Math.max(p, 1), r = N > 4 ? 30 : N > 3 ? 38 : N > 2 ? 48 : 62, pas = Math.min(150, 326/N); if(!p) S.svg.append(tx(170, 90, 'aucune pizza', 'etiq doux', 18)); for(let u = 0; u < p; u++){ const P = pizza({cx:170 + (u - (N - 1)/2)*pas, cy:80, r, n:b}); P.parts.forEach((q, i) => prendre(q, !nu && u*b + i < a)); S.svg.append(P.g); if(!nu) S.svg.append(tx(170 + (u - (N - 1)/2)*pas, 80 + r + 26, String(b*(u + 1)), 'etiq fh', 18)); } }
+function c25_pizzas(S, a, b, p, nu){ const N = Math.max(p, 1), r = N > 4 ? 30 : N > 3 ? 38 : N > 2 ? 48 : 58, pas = Math.min(150, 326/N); if(!p) S.svg.append(tx(170, 90, 'aucune pizza', 'etiq doux', 18)); for(let u = 0; u < p; u++){ const P = pizza({cx:170 + (u - (N - 1)/2)*pas, cy:78, r, n:b}); P.parts.forEach((q, i) => prendre(q, !nu && u*b + i < a)); S.svg.append(P.g); if(!nu) S.svg.append(tx(170 + (u - (N - 1)/2)*pas, 78 + r + 24, String(b*(u + 1)), 'etiq fh', 18)); } }
 /* la route : 1 heure en haut, les kilomètres en bas. n parts égales dans l'heure, k parts faites */
-const c25_route = (S, v, n, k, o) => c25_bande(S, Object.assign({y:92, h:50, n, k, t:'1 heure : 60 minutes', dans:() => n > 1 && c25_v(v/n).length < 5 ? c25_v(v/n) + (n < 5 ? ' km' : '') : '', b:`1 heure : ${v} km`}, o || {}));
+const c25_route = (S, v, n, k, o) => c25_bande(S, Object.assign({y:92, w:272, h:50, n, k, t:'1 heure : 60 minutes', dans:() => n > 1 && c25_v(v/n).length < 5 ? c25_v(v/n) + (n < 5 ? ' km' : '') : '', b:`1 heure : ${v} km`}, o || {}));
 /* des bouteilles de 1 litre coupées en n, q parts versées */
 function c25_litres(S, q, n, U){ for(let u = 0; u < U; u++){ const cx = 170 + (u - (U - 1)/2)*Math.min(130, 330/U), F = bouteille({cx, cy:112, r:88, n}); F.parts.forEach((p, i) => { prendre(p, u*n + i < q); if(u*n + i < q) S.svg.append(s('g')); }); S.svg.append(F.g); F.parts.forEach((p, i) => { if(u*n + i < q) S.svg.append(tx(p.cx, p.cy + 6, u*n + i + 1, 'numero', 16)); }); S.svg.append(tx(cx, 224, 'litre ' + (u + 1), 'etiq doux', 15)); } }
 /* des jours : p jours de pluie sur n */
@@ -77,7 +80,7 @@ function c25_jours(S, p, n, paq){ const w = Math.min(64, 320/Math.min(n, 5)), rg
 /* un ticket : des lignes « nom … prix ». Un prix vide = « ? » */
 function c25_ticket(S, L){ const H = 26 + L.length*34; S.svg.append(s('rect', {x:36, y:12, width:268, height:H, rx:8, class:'c25papier'})); L.forEach(([a, b, on], i) => S.svg.append(tx(52, 45 + i*34, a, 'etiq g' + (on ? ' fh' : ''), 17), tx(288, 45 + i*34, b, 'etiq dr' + (on ? ' fh' : b === '?' ? ' doux' : ''), 18))); return H + 24; }
 /* la toise : de 1,40 m à 1,60 m, un trait par centimètre */
-function c25_toise(S, a, k, lo, fin){ const X = 24, W = 292, y = 96, px = v => X + W*(v - lo)/20; S.svg.append(s('rect', {x:X - 12, y, width:W + 24, height:50, rx:6, class:'c25toise'})); for(let i = 0; i <= 20; i++){ const m = i % 10 === 0; S.svg.append(s('line', {x1:px(lo + i), y1:y, x2:px(lo + i), y2:y + (m ? 20 : i % 5 ? 9 : 14), class:'c25t'})); if(m) S.svg.append(tx(px(lo + i), y + 40, EURO(lo + i).replace(' €', ' m'), 'etiq', 15)); }
+function c25_toise(S, a, k, lo, fin){ const X = 36, W = 268, y = 96, px = v => X + W*(v - lo)/20; S.svg.append(s('rect', {x:X - 28, y, width:W + 56, height:50, rx:6, class:'c25toise'})); for(let i = 0; i <= 20; i++){ const m = i % 10 === 0; S.svg.append(s('line', {x1:px(lo + i), y1:y, x2:px(lo + i), y2:y + (m ? 20 : i % 5 ? 9 : 14), class:'c25t'})); if(m) S.svg.append(tx(px(lo + i), y + 40, EURO(lo + i).replace(' €', ' m'), 'etiq', 15)); }
   for(let i = 0; i < k; i++) S.svg.append(s('path', {d:`M${px(a + i)},${y - 4} Q${px(a + i + .5)},${y - 24} ${px(a + i + 1)},${y - 4}`, class:'c25fl'}), tx(px(a + i + .5), y - 20, i + 1, 'etiq fh', 12)); S.svg.append(s('circle', {cx:px(a), cy:y - 4, r:6, class:'c25pt'}), tx(px(a), y + 74, 'avant : ' + EURO(a).replace(' €', ' m'), 'etiq', 16)); if(fin) S.svg.append(s('circle', {cx:px(a + k), cy:y - 4, r:8, class:'c25pt'}), tx(px(a + k), y - 44, fin, 'etiq fh', 20)); }
 /* un prix qui baisse (moins) ou qui monte (plus) : la bande du chapitre 19, déjà remplie */
 const c25_prix = (S, N, n, o) => c19_bande(S, Object.assign({haut:`Le prix : ${N} €`, base:o.plus ? 300*n/(n + o.plus) - 4 : 300, y:70, n, val:N/n}, o));
@@ -86,7 +89,7 @@ const c25_prix = (S, N, n, o) => c19_bande(S, Object.assign({haut:`Le prix : ${N
 lexAjoute('horstaxe', 'hors taxe', 'Le prix hors taxe', '« Hors » veut dire : sans. C’est le prix avant la taxe. Il faut encore l’ajouter.');
 lexAjoute('tva', 'TVA', 'La TVA', 'C’est le nom de la taxe qu’on ajoute à presque tous les prix. Souvent, elle est de 20 %.');
 lexAjoute('taxe', 'taxes?', 'Une taxe', 'Un peu d’argent ajouté au prix. Il va à l’État. Il paie les écoles, les routes, les hôpitaux.');
-lexAjoute('kmh', 'km/h|kilomètres par heure', 'Kilomètres par heure', 'On écrit : km/h. 15 km/h, c’est 15 kilomètres en 1 heure.');
-lexAjoute('vitesse', 'vitesses?', 'La vitesse', 'Elle dit combien de chemin tu fais en 1 heure.');
+lexAjoute('kmh', 'km/h|kilomètres par heure', 'Kilomètres par heure', 'On écrit : km/h. 15 km/h, c’est 15 kilomètres en 1 heure.');
+lexAjoute('vitesse', 'vitesses?', 'La vitesse', 'Elle dit combien de chemin tu fais en 1 heure.');
 lexAjoute('metrecarre', 'mètres? carrés?', 'Un mètre carré', 'Un carré de 1 mètre de côté. On s’en sert pour dire si un mur est grand.');
 lexAjoute('risque', 'risques?', 'Un risque', 'Ça peut arriver, mais ce n’est pas sûr. 20 % : à peu près 1 fois sur 5.');
