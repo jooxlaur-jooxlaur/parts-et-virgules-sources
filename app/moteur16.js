@@ -126,3 +126,6 @@ function pqGrand(p){ const A = p.g, B = p.d, X = p.grand === 'd' ? B : A, Y = p.
 /* un nom écrit dans le dessin (« 8/10 et 3/10 ») : chaque fraction l'une sur l'autre, comme partout */
 function nomSvg(x, y, txt, z){ const T = String(txt).split(' '), W = T.map(t => /^\d+\/\d+$/.test(t) ? Math.max(...t.split('/').map(q => q.length))*z*.6 + 6 : t.length*z*.56), esp = z*.32, tot = W.reduce((a, b) => a + b, 0) + esp*(T.length - 1), g = s('g'); let cx = x - tot/2;
   T.forEach((t, i) => { const m = /^(\d+)\/(\d+)$/.exec(t), c = cx + W[i]/2; g.append(m ? fsvg(c, y - z*.5, +m[1], +m[2], z*.8) : tx(c, y, t, 'etiq', z)); cx += W[i] + esp; }); return g; }
+
+/* après chaque mise à jour des vues, le dessin reprend la place libre (voir lie.regonfle) */
+{ const maj0 = lie.maj; lie.maj = function(){ const r = maj0.apply(lie, arguments); try { if(ici.ecran === 'play' && lie.regonfle) lie.regonfle(); } catch(e){} return r; }; }

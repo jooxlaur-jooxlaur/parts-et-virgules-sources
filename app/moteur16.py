@@ -153,7 +153,7 @@ rep(r"""montre('play'); boutonVoix(); return defi(S, CH[ci].defi, CH[ci].seuil)"
 # pendant la question, rien ; à la pause (« Continuer »), une petite pastille « Vues · Ouvrir » dans le coin du dessin.
 # Un toucher ouvre la barre comme avant. Une vue ouverte reste ouverte dans tout le chapitre (comme avant).
 rep(r"""    const c = lie.conf(), et = !!c && lie.etroit(); lieEl.hidden = !c || et; lieCache.hidden = !et;""",
-    r"""    const calme = !$('next').hidden && !$('note').classList.contains('ko'); lie.pause = calme && lie.moi && lie.lis().L.length > 0; const c = lie.conf(), ferme = !!c && (!c.ouv.length || lie.moi) && !lie.voulu && ici.ecran === 'play' && getComputedStyle(cadreEl).flexDirection !== 'row', et = !!c && (lie.etroit() || ferme); lieEl.hidden = !c || et; lieCache.hidden = !et || (ferme && !calme); lieCache.classList.toggle('coin', ferme);""")
+    r"""    const calme = !$('next').hidden && !$('note').classList.contains('ko'); lie.pause = calme && lie.moi && lie.lis().L.length > 0; const c = lie.conf(), ferme = !!c && (!c.ouv.length || lie.moi) && !lie.voulu && ici.ecran === 'play' && getComputedStyle(cadreEl).flexDirection !== 'row', et = !!c && (lie.etroit() || ferme); lieEl.hidden = !c || et; lieCache.hidden = !et || (ferme && (!calme || !lie.lis().L.length || /^(oeil|pont)$/.test(((CH[ici.ci] || {}).scenes || [])[ici.i] && CH[ici.ci].scenes[ici.i].id || ''))); lieCache.classList.toggle('coin', ferme);""")
 rep(r"""lieCache.onclick = () => { if(lie.plie || !(lie.rouvre && lie.rouvre())){ lie.force = true; lie.maj(); } };""",
     r"""lieCache.onclick = () => { lie.voulu = true; if(lie.plie || !(lie.rouvre && lie.rouvre())){ lie.force = true; } lie.maj(); };
 new MutationObserver(() => { try { if(ici.ecran === 'play') lie.maj(); } catch(e){} }).observe($('next'), {attributes:true, attributeFilter:['hidden']});""")
@@ -162,3 +162,35 @@ rep(r"""  page(){ lie.fermeGrand(true); lie.plie = false;""", r"""  page(){ lie.
 # Une page qui a coupé les vues (« lie.moi ») les retrouve à la pause, si elle a publié un nombre : la pastille « Vues · Ouvrir » revient,
 # la réponse est déjà donnée, les vues ne peuvent plus la souffler.
 rep(r"""  conf(){ const C = lie.aide(); if(!C || lie.moi) return null;""", r"""  conf(){ const C = lie.aide(); if(!C || (lie.moi && !lie.pause)) return null;""")
+
+# Le compteur et les boutons d'un atelier ne restent jamais cachés par une explication d'avant (S.note cache #outils).
+rep(r"""    compteur(o){ let val = o.val, bloc = false; const id = o.id || '';""", r"""    compteur(o){ $('outils').hidden = false; let val = o.val, bloc = false; const id = o.id || '';""")
+rep(r"""async function essaie(S, A, o){ let e = 0, touche = TEST, montre = false; S.ask(o.but);""", r"""async function essaie(S, A, o){ let e = 0, touche = TEST, montre = false; if($('outils').childElementCount) $('outils').hidden = false; S.ask(o.but);""")
+
+# La pastille « Juste » se pose à cheval sur le bord du haut du dessin (elle cachait un coin du dessin pendant 1 seconde).
+rep(r"""const f = h('div', {id:'flash', role:'status'}, '✓ Juste'); c.append(f); setTimeout(() => f.remove(), 1100); }""",
+    r"""const f = h('div', {id:'flash', role:'status'}, '✓ Juste'), r = c.getBoundingClientRect(); f.style.top = Math.max(4, r.top - 16) + 'px'; f.style.right = Math.max(6, innerWidth - r.right + 10) + 'px'; document.body.append(f); setTimeout(() => f.remove(), 1100); }""")
+
+# Bilan du Coup d'œil : score moins écrasant, seuil à 8 sur 10, mots plus lisibles (A12-38).
+rep(r"""sv.append(tx(170, 54, pts + ' sur ' + P.length, 'etiq', 44));""", r"""sv.append(tx(170, 48, pts + ' sur ' + P.length, 'etiq', 32));""")
+rep(r"""'etiq doux', o.grand ? 13 : 14)); });
+    if(!M.length)""", r"""'etiq doux', o.grand ? 15 : 16)); });
+    if(!M.length)""")
+rep(r"""    S.ask(pts >= 9 ? 'Coup d’œil réussi.' :""", r"""    S.ask(pts >= 8 ? 'Coup d’œil réussi.' :""")
+rep(r"""    if(pts < 9){ S.note(`Pour réussir : 9 sur 10. Tu peux refaire 10 autres paires, ou continuer.""", r"""    if(pts < 8){ S.note(`Pour réussir : 8 sur 10. Tu peux refaire 10 autres paires, ou continuer.""")
+
+# Écran de fin : titre sur deux lignes, boutons toujours visibles en bas (A12-45, A14-51).
+rep(r"""$('finTitre').textContent = C.titre || 'Chapitre ' + (ci + 1) + ' réussi. Tu sais maintenant :';""",
+    r"""if(C.titre) $('finTitre').textContent = C.titre; else { $('finTitre').textContent = 'Chapitre ' + (ci + 1) + ' réussi.'; $('finTitre').append(h('small', null, 'Tu sais maintenant :')); } $('fin').scrollTop = 0;""")
+
+rep(r"""const r = h('button', null, '↻ Refaire ce chapitre'); r.onclick = () => jouer(ci, 0); B.append(r);""", r"""const r = h('button', {'aria-label':'Refaire ce chapitre'}, '↻ Refaire'); r.onclick = () => jouer(ci, 0); B.append(r);""")
+
+# Le dessin reprend la place libre aussi après une mise à jour des vues (elle effaçait la hauteur rendue : le dessin restait petit, avec un vide dessous).
+rep(r"""  $('milieu').onscroll = suiteBas; lie.serre = () => { if(ici.ecran === 'play') serre(); };""", r"""  $('milieu').onscroll = suiteBas; lie.regonfle = regonfle; lie.serre = () => { if(ici.ecran === 'play') serre(); };""")
+
+# Quand l'explication ne tient pas : d'abord les réponses se rangent (ta réponse | la bonne, côte à côte), ensuite seulement le dessin rétrécit.
+rep(r"""    if(M.scrollHeight > M.clientHeight + 6){ trop = true; sv.classList.add('petit'); }""",
+    r"""    if(M.scrollHeight > M.clientHeight + 6 && $('note').textContent && $('ans').classList.contains('vu')) $('ans').classList.add('court');
+    if(M.scrollHeight > M.clientHeight + 6){ trop = true; sv.classList.add('petit'); }""")
+# À la pause, une page qui avait fait taire les vues ne les voile plus (« Valide d'abord » alors que tout est validé).
+rep(r"""  voile(){ return lie.pari || lie.moi || """, r"""  voile(){ return lie.pari || (lie.moi && !lie.pause) || """)

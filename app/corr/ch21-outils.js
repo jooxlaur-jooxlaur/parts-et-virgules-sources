@@ -4,7 +4,7 @@
 const C21_CSS = `#scene.c21 .c21axe{stroke:var(--encre);stroke-width:3;stroke-linecap:round} #scene.c21 .c21t{stroke:var(--encre);stroke-width:2.2;stroke-linecap:round} #scene.c21 .c21t.fin{stroke-width:1.4} #scene.c21 .c21t.z{stroke:var(--bas);stroke-width:4.5}
 #scene.c21 .c21pas,.c21min .c21pas{fill:none;stroke:var(--haut);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round} #scene.c21 .c21pas.neg,.c21min .c21pas.neg{stroke:var(--cent)} #scene.c21 .c21p{fill:var(--haut);stroke:#fff;stroke-width:3} #scene.c21 .c21p.neg{fill:var(--cent)} #scene.c21 .c21p.z{fill:var(--bas)} #scene.c21 .c21dep{fill:var(--carte);stroke:var(--encre);stroke-width:2.5}
 #scene.c21 .etiq.o{fill:var(--haut)} #scene.c21 .etiq.n{fill:var(--cent)} #scene.c21 .etiq.z{fill:var(--bas)} #scene.c21 .c21tube{fill:var(--carte);stroke:var(--encre);stroke-width:2.5} #scene.c21 .c21liq{fill:var(--pris)} #scene.c21 .c21liq.neg{fill:var(--cent)} #scene.c21 .c21rep{stroke:var(--cent);stroke-width:2;stroke-dasharray:3 4}
-#scene.c21 .c21case{fill:var(--carte);stroke:var(--cent);stroke-width:1.8} #scene.c21 .c21case.pris{fill:var(--cent)} #scene.c21 .c21case.dette{fill:var(--centdoux)} #scene.c21 .c21papier{fill:none;stroke:var(--cent);stroke-width:3} #scene.c21 .c21hors{fill:var(--carte);stroke:var(--trait2);stroke-width:1.5} #scene.c21.touche .c21case.t{cursor:pointer}
+#scene.c21 .c21case{fill:var(--carte);stroke:var(--cent);stroke-width:1.8} #scene.c21 .c21case.dette{fill:var(--centdoux)} #scene.c21 .c21case.pris{fill:var(--cent);stroke:#fff;stroke-width:2.5} #scene.c21 .c21papier{fill:none;stroke:var(--cent);stroke-width:3} #scene.c21 .c21hors{fill:var(--carte);stroke:var(--trait2);stroke-width:1.5} #scene.c21.touche .c21case.t{cursor:pointer}
 #scene.c21 .c21carte{fill:var(--carte);stroke:var(--accent);stroke-width:2} #scene.c21.touche .c21carte{cursor:pointer} #scene.c21 .c21bil{fill:var(--pris);stroke:var(--haut);stroke-width:2}
 .c21fl{display:flex;align-items:stretch;justify-content:center;gap:14px;width:100%} .c21fl button{flex:1;max-width:180px;min-height:58px;border-radius:16px;border:1.5px solid var(--trait2);background:var(--carte);color:var(--accent);font-size:16px;font-weight:600;line-height:1.15;box-shadow:var(--ombre);padding:4px 6px} .c21fl button b{display:block;font-size:24px;line-height:1} .c21fl button:disabled{opacity:.3;box-shadow:none}
 .c21ps{border-bottom:3px solid var(--bas);padding:0 .12em} #vif.gros .c21l{display:block;line-height:1.35}
@@ -13,7 +13,7 @@ const c21_seul = S => { if(!$('c21css')) document.head.append(h('style', {id:'c2
 const c21_vide = (S, y0, y1) => { S.vide(); c21_seul(S); if(y1) cadre(S, y0, y1); };
 const c21_net = S => { ['note', 'ans', 'outils'].forEach(x => { $(x).textContent = ''; $(x).className = ''; }); $('outils').hidden = false; S.svg.classList.remove('petit'); S.svg.style.maxHeight = ''; };
 /* le signe moins ne quitte jamais sa fraction ; un calcul ne se coupe jamais en fin de ligne */
-const c21_c = t => `<span class="nw">${String(t).replace(/ /g, '\u00a0')}</span>`;
+const c21_c = t => `<span class="nw">${String(t).replace(/<[^>]+>| /g, x => x === ' ' ? '\u00a0' : x)}</span>`;
 const c21_f = (a, b, p) => `<span class="nw">${fr(a, b)}${p || ''}</span>`;
 const c21_n = (a, b, p) => `<span class="nw">−${fr(a, b)}${p || ''}</span>`;
 /* un nombre en k n-ièmes, tel qu'il se compte : « −3/4 », « 0 », « −1 » */
@@ -43,7 +43,8 @@ function c21_boutons(S, o){ const mk = (d, f, t) => { const b = h('button', {typ
    M.k où il est · M.dep le départ · M.pts [[k, étiquette, 'bas']] · M.sauts [[de, vers, texte]] */
 function c21_mob(S, o){ const g = s('g', {class:'c21m pubq'}), li = o.type !== 'th', M = {g, o, n:o.n || 1, k:o.k || 0, dep:o.dep === undefined ? o.k || 0 : o.dep, pts:[], sauts:[], trace:!o.muet, pion:!o.sanspion, libre:false, su:false}; S.svg.append(g);
   const X0 = 26, W = 288, y0 = o.y || 130, yh = 20, H = 200, cx = 104, E = () => (o.max - o.min)*M.n;
-  g.__q = () => M.pion && M.su && !M.libre ? {a:M.k, b:M.n} : null;
+  /* les vues liées lisent ce qui est déjà dessiné ; tant qu'une question attend sa réponse, elles se taisent */
+  g.__q = () => { const q = $('next').hidden, L = M.pion ? (M.su && !M.libre ? [M.k] : []) : M.pts.map(x => x[0]); return L.length && L.length <= 3 && L.every(Number.isInteger) ? L.map(k => ({a:k, b:M.n, secret:q})) : null; };
   M.px = k => X0 + W*(k/M.n - o.min)/(o.max - o.min); M.py = k => yh + H*(o.max - k/M.n)/(o.max - o.min);
   const XY = (k, h0) => li ? [M.px(k), y0 - h0] : [cx + 14 + (h0 - 14), M.py(k)];
   const arc = (a, b, h0, ht, cl, bout, num, z) => { const d = Math.sign(b - a), [x1, y1] = XY(a, h0), [x2, y2] = XY(b, h0), c = cl ? ' neg' : '', q = 1.5*d; if(li){ g.append(s('path', {d:`M${x1 + q},${y1} Q${(x1 + x2)/2},${y1 - 2*ht} ${x2 - q},${y2}`, class:'c21pas' + c})); if(bout) g.append(s('path', {d:`M${x2 - 8*d},${y2 - 3} L${x2 - q},${y2} L${x2},${y2 - 10}`, class:'c21pas' + c})); if(num !== '') g.append(c21_lab((x1 + x2)/2, y1 - ht - (/\//.test(num) ? z*1.15 : z*.55), num, z, cl ? ' n' : ' o')); }
@@ -54,8 +55,11 @@ function c21_mob(S, o){ const g = s('g', {class:'c21m pubq'}), li = o.type !== '
     for(let i = 0; i <= N; i++){ const k = o.min*n + i, e = k % n === 0, l = k === 0 ? 15 : e ? 11 : 6, c = 'c21t' + (k === 0 ? ' z' : e ? '' : ' fin'), v = Math.round(k/n);
       if(li) g.append(s('line', {x1:M.px(k), y1:y0 - l, x2:M.px(k), y2:y0 + l, class:c})); else g.append(s('line', {x1:cx - 13 - l, y1:M.py(k), x2:cx - 10, y2:M.py(k), class:c}));
       if(e) g.append(li ? tx(M.px(k), y0 + 33, o.nomU ? o.nomU(v) : rel(v), 'etiq' + (v < 0 ? ' n' : v ? '' : ' z'), o.zl || 17) : tx(cx - 32, M.py(k) + 6, rel(v), 'etiq dr' + (v < 0 ? ' n' : v ? '' : ' z'), 17)); }
-    M.pts.forEach(([k, lab, bas]) => { const z = lab && /\//.test(lab) ? 20 : 18; if(li) g.append(s('circle', {cx:M.px(k), cy:y0, r:8.5, class:'c21p' + (k < 0 ? ' neg' : k ? '' : ' z')})); else g.append(s('line', {x1:cx + 12, y1:M.py(k), x2:cx + 118, y2:M.py(k), class:'c21rep'}));
-      if(lab) g.append(li ? c21_lab(M.px(k), bas ? y0 + 70 : y0 - 46, lab, z, c21_cl(k)) : c21_lab(cx + 158, M.py(k), lab, 22, c21_cl(k))); });
+    /* deux fractions trop proches : leurs noms s'écartent, un fil les relie à leur point */
+    const PX = new Map(); if(li) [false, true].forEach(b0 => { const Q = M.pts.filter(p => p[1] && !!p[2] === b0).sort((a, b) => a[0] - b[0]), x = Q.map(p => M.px(p[0])); for(let t = 0; t < 30; t++) for(let i = 1; i < x.length; i++){ const m = 50 - (x[i] - x[i - 1]); if(m > .5){ x[i] += m/2; x[i - 1] -= m/2; } } Q.forEach((p, i) => PX.set(p, x[i])); });
+    M.pts.forEach(p => { const [k, lab, bas] = p, lx = PX.has(p) ? PX.get(p) : 0; if(lab && li && Math.abs(lx - M.px(k)) > 3) g.append(s('line', {x1:M.px(k), y1:y0 - 10, x2:lx + 3, y2:y0 - 22, class:'c21rep'}));
+      const z = lab && /\//.test(lab) ? 20 : 18; if(li) g.append(s('circle', {cx:M.px(k), cy:y0, r:8.5, class:'c21p' + (k < 0 ? ' neg' : k ? '' : ' z')})); else g.append(s('line', {x1:cx + 12, y1:M.py(k), x2:cx + 118, y2:M.py(k), class:'c21rep'}));
+      if(lab) g.append(li ? c21_lab(lx, bas ? y0 + 66 : y0 - 46, lab, z, c21_cl(k)) : c21_lab(cx + 158, M.py(k), lab, 22, c21_cl(k))); });
     M.sauts.forEach(([a, b, lab]) => arc(a, b, li ? 18 : 16, li ? Math.min(46, 14 + Math.abs(b - a)*un*.22) : 30, a + b < 0, true, lab || '', /\//.test(lab) ? 18 : 17));
     if(M.pion){ const d = Math.sign(M.k - M.dep); if(d && M.trace){ for(let p = M.dep, i = 1; p !== M.k; p += d, i++) arc(p, p + d, 16, Math.min(li ? 13 : 12, un*.55), 2*p + d < 0, p + d === M.k, un < 13 && i % 2 ? '' : i, Math.min(16, un < 13 ? 13 : un*.8));
         if(li) g.append(s('circle', {cx:M.px(M.dep), cy:y0, r:7, class:'c21dep'}), tx(Math.max(32, Math.min(308, M.px(M.dep))), y0 + 54, 'départ', 'etiq doux', 14)); }
@@ -73,7 +77,7 @@ function c21_mob(S, o){ const g = s('g', {class:'c21m pubq'}), li = o.type !== '
 /* dire ce qu'il a fait, et ce qu'il reste à faire */
 function c21_nomme(M){ const f = M.k - M.dep, F = M.but - M.dep, th = M.o.type === 'th', G = th ? ['vers le bas', 'vers le haut'] : ['vers la gauche', 'vers la droite'], w = x => G[x > 0 ? 1 : 0], n = M.n, P = x => c21_q(Math.abs(x), n);
   if(!f) return `Le pion est encore au départ. Il faut aller ${w(F)}.`; if(Math.sign(f) !== Math.sign(F)) return `Le pion est allé ${w(f)}. Il faut aller de l’autre côté, ${w(F)}.`;
-  const d = Math.abs(f) - Math.abs(F); return d > 0 ? `Tu as fait ${P(f)}. C’est trop loin : il en faut ${Math.abs(F)}. Reviens de ${P(d)}.` : `Tu as fait ${P(f)}. Ce n’est pas assez : il en faut ${Math.abs(F)}. Avance encore de ${P(d)}, ${w(F)}.`; }
+  const d = Math.abs(f) - Math.abs(F); return d > 0 ? `Tu as fait ${P(f)}. C’est trop loin : il en faut ${Math.abs(F)}. Reviens de ${P(d)}.` : `Tu as fait ${P(f)}. Ce n’est pas assez : il en faut ${Math.abs(F)}. Encore ${P(d)} ${w(F)}.`; }
 async function c21_trajet(S, M, but, o){ o = o || {}; const A = M.joue(but); await c21_geste(S, A, Object.assign({nomme:() => c21_nomme(M), indice:`Compte ${c21_q(Math.abs(but - M.dep), M.n)}, un par un, ${but < M.dep ? 'vers la gauche' : 'vers la droite'}.`}, o)); }
 
 /* des papiers de dette de 1 € : chacun est coupé en k parts. Il touche les parts qu'il prend. o = {N, k, tot (parts qui sont vraiment de la dette, sinon toutes), noms, y, but, meme (une seule part par papier)} */

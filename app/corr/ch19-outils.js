@@ -36,7 +36,8 @@ async function c19_regle(S, o, T){ const c = c19_cpt(S, o), min = o.min || 0, pa
 /* LA BANDE D'UN PRIX. base : sa longueur à l'écran. n parts. val : les euros d'une part.
    plus : parts violettes ajoutées au bout. moins : parts marron qui descendent. trou : parts absentes (pointillés).
    labs : ['+20 %', '+12 €'] à côté de ce qui change. tot : le prix écrit sous l'accolade du bas. cumul : combien de parts on a comptées. */
-function c19_bande(S, o){ const g = s('g'), D = Object.assign({g, x:20, y:84, h:58, base:250, n:1, val:null, plus:0, moins:0, trou:0, labs:null, tot:null, cumul:0, haut:'', sous:null, eur:true}, o); S.svg.append(g);
+function c19_bande(S, o){ const g = s('g', {class:'pubq'}), D = Object.assign({g, x:20, y:84, h:58, base:250, n:1, val:null, plus:0, moins:0, trou:0, labs:null, tot:null, cumul:0, haut:'', sous:null, eur:true}, o); S.svg.append(g);
+  g.__q = () => null;   // les vues liées se taisent : elles liraient 11 parts orange et violettes comme « 100 % »
   D.draw = () => { g.textContent = ''; const {x, y, h:hh, base} = D, pw = base/D.n, reste = D.n - D.moins - D.trou, eu = D.eur && pw >= 44, z = D.val ? Math.max(9, Math.min(20, pw*.8/((String(D.val).length + (eu ? 1.6 : .2))*.74))) : 0, F = barre({x, y, w:base, h:hh, n:D.n}); g.append(F.g); D.F = F;
     const num = (q, dy) => { if(D.val) g.append(tx(q.cx, q.cy + z*.36 + dy, D.val + (eu ? ' €' : ''), 'numero', z)); };
     F.parts.forEach((q, i) => { const off = i >= reste, tr = off && i >= D.n - D.trou; prendre(q, !off); if(tr) q.classList.add('c19trou'); else { if(off) bouge(q, 0, 16); num(q, off ? 16 : 0); } });

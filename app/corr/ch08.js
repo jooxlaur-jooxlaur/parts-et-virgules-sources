@@ -158,7 +158,7 @@ function c08_oeil(o){ const base = oeil(o), f = async S => { const orig = S.choi
       S.choix = async (list, bon) => { if(S.q === 0) rates.clear(); const c = S.svg.querySelector('.ocarte'), t = c && c.nextSibling ? c.nextSibling.textContent.replace(/[\s\u00a0\u202f]/g, '') : '', r = await orig.call(S, list, bon); if(r !== bon && t) rates.add(t); return r; };
       try { await base(S); } finally { S.choix = orig; }
       const L = [...rates].map(t => t.match(/^([\d,]+)([×÷])(\d+)$/)).filter(Boolean).slice(0, 3).map(m => ({n:m[1], but:(m[2] === '×' ? 1 : -1)*(m[3].length - 1)}));
-      if(!L.length || S.pts >= 9) return;
+      if(!L.length || S.pts >= 8) return;
       S.vide(); lie.moi = true; lie.sale(); L.forEach((q, i) => S.svg.append(tx(170, 100 + i*46, `${c08_esp(q.n)} ${c08_op(q.but)}`, 'etiq', 28))); cadre(S, 50, 220);
       if(await avis(S, L.length > 1 ? 'Tu veux refaire ces calculs dans le tableau ?' : 'Tu veux refaire ce calcul dans le tableau ?', [{h:'Oui, je les refais', v:'oui'}, {h:'Non, je continue', v:'non'}].map((x, i) => i || L.length > 1 ? x : {h:'Oui, je le refais', v:'oui'})) !== 'oui') return;
       for(const {n, but} of L){ const [e, d = ''] = n.split(','), p = e === '0' ? -1 - d.search(/[1-9]/) : e.length - 1, g = Math.max(2, e.length, p + 1 + Math.max(but, 0)), dc = Math.max(1, d.length, d.length + Math.max(-but, 0) - (d ? 0 : (e.match(/0*$/)[0].length)));
