@@ -134,3 +134,24 @@ function nomSvg(x, y, txt, z){ const T = String(txt).split(' '), W = T.map(t => 
 new MutationObserver(() => { const A = $('ans'); if(!A.classList.contains('court')){ if(A.classList.contains('empile')) A.classList.remove('empile'); return; }
   const long = [...A.querySelectorAll('button.bon, button.pasbon')].some(b => { const c = b.cloneNode(true); c.querySelectorAll('.fr').forEach(x => x.replaceWith('00')); return c.textContent.replace(/[✓✗×]?\s*(la bonne|ta réponse)/, '').trim().length > 16; });
   if(long !== A.classList.contains('empile')) A.classList.toggle('empile', long); }).observe($('ans'), {attributes:true, attributeFilter:['class'], childList:true});
+
+/* un bouton de réponse dont le texte se coupe en deux lignes (« 20 | minutes ») : on empile les réponses au lieu de les serrer en colonnes */
+{ const plie = b => { if(b.querySelector('br, .fr, svg, small') || !b.textContent.trim()) return false; const r = document.createRange(); r.selectNodeContents(b); const T = [...r.getClientRects()].filter(q => q.width > 1).map(q => Math.round(q.top)); return T.length > 1 && Math.max(...T) - Math.min(...T) > 8; };
+  new MutationObserver(() => { const A = $('ans'); if(A.classList.contains('long') || A.classList.contains('vu') || A.classList.contains('court')) return; const B = [...A.children].filter(x => x.tagName === 'BUTTON'); if(B.length < 2 || B.length !== A.children.length) return;
+    try { if(B.some(plie)){ A.classList.add('long'); lie.serre && lie.serre(); } } catch(e){} }).observe($('ans'), {childList:true}); }
+
+/* vues liées : quand la page n'a rien publié, à la pause on prend le dernier nombre à virgule écrit en grand (le résultat que l'élève vient d'obtenir).
+   Jamais pendant une question, jamais après une erreur, jamais un nombre négatif ou un grand nombre coupé par une espace. */
+{ const lis0 = lie.lis; lie.lis = function(){ const r = lis0.call(lie); try {
+    if(r.L.length || ici.ecran !== 'play' || ici.ci < 4 || $('next').hidden || $('note').classList.contains('ko')) return r;
+    if(/^(oeil|pont)$/.test((CH[ici.ci].scenes[ici.i] || {}).id || '') || sceneEl.querySelector('.pubq, .forme')) return r;
+    const V = $('vif'), B = $('ans').querySelector('button.bon'), src = V && !V.hidden && /\d,\d/.test(V.textContent) ? V : B && !B.querySelector('.fr, svg') && /^\D{0,3}\d+,\d{1,3}\D{0,12}$/.test(B.textContent.replace(/(la bonne|ta réponse)/g, '').replace(/[✓✗×]/g, '').trim()) ? B : null;
+    if(!src || src.querySelector('.fr, svg')) return r;
+    const T = src.textContent.replace(/(la bonne|ta réponse)/g, '').replace(/[\u00a0\u202f]/g, ' '); let m, der = null; const re = /\d+,\d{1,3}(?!\d)/g; while((m = re.exec(T))) der = m;
+    if(!der || /[−\-–]\s?$/.test(T.slice(0, der.index)) || /\d $/.test(T.slice(0, der.index)) || /^\s?(%|°)/.test(T.slice(der.index + der[0].length))) return r;
+    const [e, d] = der[0].split(','), b = 10**d.length, a = +e*b + +d; if(!(a > 0) || a/b > 20) return r; return {L:[{a, b, tout:0}], recoit:null};
+  } catch(x){} return r; }; }
+
+/* l'élève a touché « Vues » : s'il n'y a aucune vue ouverte par défaut dans ce chapitre, on ouvre la première qui sait dessiner ce nombre (pas une barre de boutons vide) */
+{ const conf0 = lie.conf; let dedans = false; lie.conf = function(){ const c = conf0.call(lie); if(!c || dedans || !lie.voulu || c.ouv.length || c.perso || !c.dock.length) return c;
+    dedans = true; try { const D = lie.lis().L; if(D.length){ const v = c.dock.find(id => { try { return lie.peut(id, D); } catch(e){ return false; } }); if(v) c.ouv = [v]; } } catch(e){} dedans = false; return c; }; }
