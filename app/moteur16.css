@@ -34,3 +34,9 @@
 #note .arv{display:block;padding-left:1.1em;position:relative}
 #note .arv::before{content:"";position:absolute;left:.25em;top:.62em;width:.38em;height:.38em;border-radius:50%;background:currentColor;opacity:.55}
 #note .arv.doux::before{display:none}
+/* correction longue : on ne garde que « ta réponse » et « la bonne », côte à côte. Le dessin garde plus de place. */
+#ans.court.vu:has(.pasbon) button:not(.bon):not(.pasbon){display:none}
+#ans.court.long.vu:has(.pasbon){display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:stretch}
+/* pastille des vues, à la pause seulement : petite, à droite sous le dessin, jamais posée sur le dessin */
+#lieCache.coin{align-self:flex-end;margin:0 8px 6px 0;min-height:30px;padding:0 9px 0 7px;font-size:12px}
+#lieCache.coin .ic{width:16px;height:16px}

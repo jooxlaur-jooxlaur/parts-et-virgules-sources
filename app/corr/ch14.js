@@ -8,7 +8,7 @@ const CAV = [
       : P.v === 'x1' ? `Regarde. Tu avais dit 0,${t}. Le 0 veut dire : aucune unité entière. Mais il y en a une ! Donc ${bon}.` : `Regarde. Tu avais dit 0,${a}${b} : tu as collé les chiffres. 0,${a}${b}, ce serait ${sa} et seulement ${b} centièmes. Ici, on ajoute ${b} dixièmes : ${bon}.`, P.v !== 'b'); await S.suite();
     c14_neuf(S); cadre(S, 40, 200); S.svg.append(tx(170, 90, `${v.q} = 0,${t}`, 'etiq', 34), tx(170, 145, 'possible ?', 'etiq doux', 22));
     await quest(S, {q:`Sans l’appli, comment voir que 0,${t} est faux ?`, opts:[{h:`${sa} tout seul, c’est déjà plus que 0,${t}`, v:'b'}, {h:`0,${t} a trop de chiffres`, v:'x1'}, {h:'On ne peut pas le voir', v:'x2'}],
-      oui:`Quand on ajoute, le total est plus grand que chaque nombre. 0,${t} est plus petit que ${sa} : impossible.`, non:r => (r === 'x1' ? 'Le nombre de chiffres ne dit rien : 0,25 est un vrai nombre. ' : 'Si, on peut. ') + `Quand on ajoute, le total est plus grand que chaque nombre. 0,${t} est plus petit que ${sa} : impossible.`}); }),
+      oui:`Quand on ajoute, le total est plus grand que chaque nombre. 0,${t} est plus petit que ${sa} : impossible.`, non:r => (r === 'x1' ? 'Le nombre de chiffres ne dit rien. ' : 'Si, on peut. ') + `Le total est plus grand que chaque nombre. 0,${t} est plus petit que ${sa} : impossible.`}); }),
 
   /* Encore trois fois : sans échange, pile 10, et avec échange. Il écrit le total lui-même. L'idée « je colle » marche une fois, puis rate. */
   sc([], async S => { for(const [a, b] of [[6, 2], [7, 3], [9, 6]]){ const t = a + b, q = `${dec(a)} + ${dec(b)}`; await c14_verse(S, a, b); const yb = t > 10 ? 172 : 96, G = c14_cases(S, {but:dec(t), y:yb,
@@ -47,9 +47,9 @@ const CAV = [
     const Q = c14_aligne(S, a, b, {muet:true}); Q.fige(); S.at = null; S.svg.append(tx(294, 164, `Léo trouve ${faux}`, 'etiq fb dr', 22)); cadre(S, 0, 178);
     await quest(S, {q:`${v.q} : Léo cale les deux nombres à droite. Il trouve ${faux}. Possible ?`, opts:[{h:`Non : ${a} tout seul, c’est déjà plus`, v:'b'}, {h:'Oui, c’est bien calé', v:'x1'}, {h:'Non : c’est trop grand', v:'x2'}],
       oui:`${a} et encore quelque chose : le total doit dépasser ${a}. ${faux} est trop petit.`, non:() => `Compare : ${faux} est plus petit que ${a}. Mais on a ajouté ! Le total doit dépasser ${a}. Impossible.`});
-    await quest(S, {q:`La colonne de droite de Léo : un ${da} en haut, un ${db} en bas. Il a mélangé…`, opts:[{h:'des dixièmes et des centièmes', v:'b'}, {h:'des unités et des dixièmes', v:'x1'}, {h:'rien du tout', v:'x2'}],
+    await quest(S, {q:`La colonne de droite de Léo : un ${da} en haut, un ${db} en bas. Il a mélangé…`, opts:[{h:'dixièmes et centièmes', v:'b'}, {h:'unités et dixièmes', v:'x1'}, {h:'rien du tout', v:'x2'}],
       apres:() => { S.svg.textContent = ''; for(let i = 0; i < da; i++) S.svg.append(piece(50 + i*48, 60, 10, 1.2)); for(let i = 0; i < db; i++) S.svg.append(piece(50 + i*48, 140, 1, 1.2)); S.svg.append(tx(26, 28, `${a} : ${da} dixièmes, ${da} pièces de 10 c`, 'etiq fh g', 14.5), tx(26, 112, `${b} : ${db} centièmes, ${db} pièces de 1 c`, 'etiq fc g', 14.5)); cadre(S, 6, 170); },
-      oui:`Le ${da} du haut : des dixièmes. Le ${db} du bas : des centièmes. Ce ne sont pas les mêmes pièces : on ne les compte pas ensemble.`});
+      oui:`Le ${da} du haut : des dixièmes. Le ${db} du bas : des centièmes. On ne les compte pas ensemble.`});
     c14_neuf(S); const A = c14_aligne(S, a, b);
     await essaie(S, A, {but:`Déplace le nombre du bas : mets les virgules l’une sous l’autre.`, nomme:() => `${A.dit()} Regarde les deux virgules orange.`, indice:() => `${A.dit()} Touche le bouton « ${A.k() < 0 ? 'vers la droite →' : '← vers la gauche'} ».`, montre:'Les deux virgules sont sur la même ligne.'});
     $('outils').textContent = ''; S.ask('Les virgules sont l’une sous l’autre.'); S.note('Oui. Alors les unités sont sous les unités, les dixièmes sous les dixièmes. Écrire deux nombres comme ça, on dit : <b>poser</b> l’opération.'); await S.suite(); $('note').textContent = ''; $('note').className = '';
@@ -112,7 +112,7 @@ const CAV = [
 
   /* Soustraire en colonnes, sans rien casser. */
   sc([pList('q', 'Le calcul', ['2,78 − 1,25', '3,69 − 1,24', '4,87 − 2,36'])], async (S, v) => { c14_seul(S); const o = c14_op(v.q), t = c14_t(c14_c(o.a) - c14_c(o.b)), G = c14_grille(S, o);
-    $('outils').firstChild.hidden = true; $('outils').firstChild.style.display = 'none'; await c14_seulGrille(S, G, `On peut aussi enlever en colonnes : ${v.q}. Pars de la droite : en haut, moins en bas.`, `${v.q} = ${t}.`); $('outils').textContent = '';
+    $('outils').firstChild.hidden = true; $('outils').firstChild.style.display = 'none'; await c14_seulGrille(S, G, `En colonnes aussi : ${v.q}. Pars de la droite : en haut, moins en bas.`, `${v.q} = ${t}.`); $('outils').textContent = '';
     S.ask(`${v.q} = ${t}`); S.note(`Oui. Vérifie en ajoutant : ${o.b} + ${t} = ${o.a}. Même règle : les centièmes avec les centièmes, les dixièmes avec les dixièmes.`); await S.suite(); }, undefined, 'enleve'),
 
   /* 5. Casser une pièce : il manque des centimes en haut. D'abord avec les mains, puis en colonnes. */

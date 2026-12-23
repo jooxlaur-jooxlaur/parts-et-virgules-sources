@@ -8,8 +8,8 @@ const C15_CSS = '.part.c15vide .corps,.part.pris.c15parti .corps,.c15v2 .part.pr
   + '@media (prefers-reduced-motion:reduce){.c15vol{transition:none}}';
 const c15_css = () => { if(typeof document !== 'undefined' && document.head && !$('c15css')) document.head.append(h('style', {id:'c15css'}, C15_CSS)); };
 c15_css();
-/* la leçon dessine tout elle-même (deux couleurs) : les vues liées se taisent, elles donneraient les hauts qu'on demande à l'élève */
-const c15_seul = S => { c15_css(); lie.moi = true; lie.sale(); S.svg.classList.add('stable'); };
+/* le dessin garde sa taille. Les vues liées restent au moteur (guide, §4 bis) */
+const c15_seul = S => { c15_css(); S.svg.classList.add('stable'); };
 const c15_neuf = S => { S.vide(); c15_seul(S); };
 const c15_net = () => { ['note', 'ans', 'outils'].forEach(x => { $(x).textContent = ''; $(x).className = ''; }); $('outils').hidden = false; };
 const c15_dit = async (S, q, note, mot) => { S.ask(q); if(note) S.note(note); await S.suite(mot); c15_net(); };
@@ -65,7 +65,7 @@ function c15_duo(S, f1, f2, o){ o = o || {}; c15_seul(S); const sv = S.svg, X = 
 
 /* trouver la même coupe. mode 'une' : un compteur « morceaux par part » pour la tablette du haut. 'un' : un seul compteur pour les deux tablettes. 'listes' : un compteur par tablette, qui lit sa liste (3, 6, 9, 12…). */
 async function c15_cherche(S, D, f1, f2, o){ const [a, b] = f1, [c, d] = f2, N = ppcm(b, d), F1 = fr(a, b), F2 = fr(c, d), O = $('outils'); let A;
-  if(o.mode === 'une'){ let k = 1; const cp = S.compteur({min:1, max:Math.max(4, N/b + 1), val:1, mot:'morceau par part', on:v => { k = v; D.set(b*k, d); const m = O.querySelector('small'); if(m) m.textContent = k > 1 ? 'morceaux par part' : 'morceau par part'; if(!o.cache) S.vif(fr(a*k, b*k)); }});
+  if(o.mode === 'une'){ let k = 1; const cp = S.compteur({min:1, max:Math.max(4, N/b + 1), val:1, mot:'morceau par part', on:v => { k = v; D.set(b*k, d); const m = O.querySelector('small'); if(m) m.textContent = k > 1 ? 'morceaux par part' : 'morceau par part'; }});
     A = {ok:() => b*k === N, gagne(){ cp.set(N/b); }, rate(){ cp.set(N/b === 2 ? 3 : N/b - 1); }, hasard(){ cp.set(1 + Math.floor(Math.random()*4)); }, fige(){ cp.bloque(true); },
       dit:{nomme:() => `En haut : ${b*k} parts. En bas : ${d}. Ce ne sont pas les mêmes.`, indice:`Au départ, ${b} grandes parts en haut. Il en faut ${d} : coupe chacune en ${N/b}.`, montre:`Chaque part coupée en ${N/b} : ${N} parts en haut, ${N} en bas.`}}; }
   else if(o.mode === 'un'){ let n = 1; D.mode('juste'); const cp = S.compteur({min:1, max:N*2, val:1, mot:'parts partout', on:v => { n = v; if(n > 1) D.set(n, n); else { D.set(b, d); D.R.forEach(q => { q.liste.textContent = ''; }); } }});
@@ -92,7 +92,7 @@ async function c15_tout(S, f1, f2, o){ const [a, b] = f1, [c, d] = f2, op = o.op
   await S.suite(); c15_net(); if(!o.sans) D.mode('');
   for(const [i, x, y] of [[0, a, b], [1, c, d]]){ const k = n/y; if(k === 1 || !D.R[i].cache) { D.montre(i); continue; }
     await quest(S, {q:`${fr(x, y)}, ${c15_en(n)}, ça fait…`, opts:c15_hauts(x, k, n), apres:() => { D.montre(i); D.numerote(i); }, oui:c15_chaque(x, y, k, n),
-      non:r => r === 'x1' ? `${plu(x, 'part')} sur ${n}, c’est tout petit. ${c15_chaque(x, y, k, n)}` : `Compte les parts ${i ? 'violettes' : 'orange'} : il y en a ${x*k}. ${c15_chaque(x, y, k, n)}`}); }
+      non:r => r === 'x1' ? `${x} en haut, comme avant ? Les parts sont plus petites. ${c15_chaque(x, y, k, n)}` : `Compte les parts ${i ? 'violettes' : 'orange'} : il y en a ${x*k}. ${c15_chaque(x, y, k, n)}`}); }
   const chaine = (sg, t) => c15_eg(`${F1} ${sg} ${F2}`, `${fr(A1, n)} ${sg} ${fr(A2, n)}`, frp(t, n, '.'));
   if(op === '<'){ const g = A1 > A2; D.signe('');
     await quest(S, {q:`Alors, le plus grand : ${F1} ou ${F2} ?`, opts:[{h:F1, v:g ? 'b' : 'x'}, {h:F2, v:g ? 'x' : 'b'}], fixe:true, apres:() => { D.numerote(0); D.numerote(1); const q = D.R[g ? 0 : 1], pt = Math.min(A1, A2), p = q.F.parts[pt]; for(let j = pt; j < Math.max(A1, A2); j++){ const z = q.F.parts[j]; q.num.append(s('rect', {x:z.x0 - 1, y:q.y - 3, width:z.w + 2, height:D.H + 6, rx:6, class:'c15mq'})); }
@@ -106,7 +106,7 @@ async function c15_tout(S, f1, f2, o){ const [a, b] = f1, [c, d] = f2, op = o.op
   const t = A1 - A2; D.numerote(1); S.ask(`Enlève ${plu(A2, PART[n] || 'part')}. Touche la tablette orange : une part s’en va à chaque fois.`);
   await D.enleve(A2, k => S.ask(k < A2 ? `${k} de moins. Encore ${A2 - k}.` : 'Voilà.', true));
   await quest(S, {q:`${fr(A1, n)} − ${frp(A2, n, '.')} Il reste…`, opts:trois(fr(t, n), fr(A1, n), a > c && b !== d ? fr(a - c, Math.abs(b - d)) : fr(t, 2*n), fr(t + 1, n)), apres:() => D.numerote(0), oui:`${plu(A1, PART[n])} − ${plu(A2, PART[n])} : il reste ${plu(t, PART[n])}.`,
-    non:r => r === 'x1' ? `${fr(A1, n)}, c’était avant d’enlever. ${A1} − ${A2} = ${t} : ${frp(t, n, '.')}` : `On n’enlève pas les bas : les parts gardent leur taille. Ce sont des ${PL(n)}. ${A1} − ${A2} = ${t} : ${frp(t, n, '.')}`});
+    non:r => r === 'x1' ? `${fr(A1, n)}, c’était avant d’enlever. <span class="nw">${A1} − ${A2} = ${t} : ${frp(t, n, '.')}</span>` : `On n’enlève pas les bas : les parts gardent leur taille. Ce sont des ${PL(n)}. ${A1} − ${A2} = ${t} : ${frp(t, n, '.')}`});
   S.ask(chaine('−', t)); S.note((o.fin ? o.fin + ' ' : '') + `Vérifie : il reste moins que ${frp(a, b, '.')} C’est possible.`); await S.suite(); return D; }
 
 /* les listes de deux bas, écrites sous les fractions : la béquille pour choisir son chemin. ok : le nombre commun entouré */

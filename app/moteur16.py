@@ -142,8 +142,23 @@ rep(r"""    if(rates.length) S.note('À revoir : ' + rates.slice(0, 3).map(x => 
 rep(r"""h('div', {class:'cval'}, out, h('small', null, o.mot || 'parts')), plus));
       const maj = () => { out.textContent = val;""",
     r"""h('div', {class:'cval'}, out, h('small', null, o.mot || 'parts')), plus));
-      const motC = o.mot || 'parts', motS = (() => { const W = motC.split(' '); for(let i = 0; i < W.length; i++){ if(/^(par|dans|de|du|des|d’\S*|à|au|aux|sur|en|pour|qui|que)$/.test(W[i])) break; if(/^(pas|fois|tas|plus|moins|tous)$/.test(W[i])) continue; W[i] = W[i].replace(/eaux$/, 'eau').replace(/aux$/, 'al').replace(/s$/, ''); } return W.join(' '); })(), petitC = out.parentNode.querySelector('small');
+      const motC = o.mot || 'parts', motS = (() => { const W = motC.split(' '); for(let i = 0; i < W.length; i++){ if(/^(par|dans|de|du|des|d’\S*|à|au|aux|sur|en|pour|qui|que|depuis|avant|après|entre|sous|chez|avec|sans|et|ou|vers)$/.test(W[i])) break; if(/^(pas|fois|tas|plus|moins|tous)$/.test(W[i])) continue; W[i] = W[i].replace(/eaux$/, 'eau').replace(/aux$/, 'al').replace(/s$/, ''); } return W.join(' '); })(), petitC = out.parentNode.querySelector('small');
       const maj = () => { out.textContent = val; petitC.textContent = val <= 1 ? motS : motC;""")
 # le défi lancé seul (tests, raccourcis) est bien un défi : les explications d'erreur s'y affichent
 rep(r"""montre('play'); boutonVoix(); return defi(S, CH[ci].defi, CH[ci].seuil)""",
     r"""montre('play'); boutonVoix(); S.etape = 'defi'; return defi(S, CH[ci].defi, CH[ci].seuil)""")
+
+# ── vues liées discrètes ──────────────────────────────────────────────────────────────────────────
+# Tant qu'aucune vue n'est ouverte, la barre « Tableau · Droite · Vues · Lié » ne prend plus de place sous le dessin :
+# pendant la question, rien ; à la pause (« Continuer »), une petite pastille « Vues · Ouvrir » dans le coin du dessin.
+# Un toucher ouvre la barre comme avant. Une vue ouverte reste ouverte dans tout le chapitre (comme avant).
+rep(r"""    const c = lie.conf(), et = !!c && lie.etroit(); lieEl.hidden = !c || et; lieCache.hidden = !et;""",
+    r"""    const calme = !$('next').hidden && !$('note').classList.contains('ko'); lie.pause = calme && lie.moi && lie.lis().L.length > 0; const c = lie.conf(), ferme = !!c && (!c.ouv.length || lie.moi) && !lie.voulu && ici.ecran === 'play' && getComputedStyle(cadreEl).flexDirection !== 'row', et = !!c && (lie.etroit() || ferme); lieEl.hidden = !c || et; lieCache.hidden = !et || (ferme && !calme); lieCache.classList.toggle('coin', ferme);""")
+rep(r"""lieCache.onclick = () => { if(lie.plie || !(lie.rouvre && lie.rouvre())){ lie.force = true; lie.maj(); } };""",
+    r"""lieCache.onclick = () => { lie.voulu = true; if(lie.plie || !(lie.rouvre && lie.rouvre())){ lie.force = true; } lie.maj(); };
+new MutationObserver(() => { try { if(ici.ecran === 'play') lie.maj(); } catch(e){} }).observe($('next'), {attributes:true, attributeFilter:['hidden']});""")
+rep(r"""  page(){ lie.fermeGrand(true); lie.plie = false;""", r"""  page(){ lie.fermeGrand(true); lie.voulu = false; lie.plie = false;""")
+
+# Une page qui a coupé les vues (« lie.moi ») les retrouve à la pause, si elle a publié un nombre : la pastille « Vues · Ouvrir » revient,
+# la réponse est déjà donnée, les vues ne peuvent plus la souffler.
+rep(r"""  conf(){ const C = lie.aide(); if(!C || lie.moi) return null;""", r"""  conf(){ const C = lie.aide(); if(!C || (lie.moi && !lie.pause)) return null;""")

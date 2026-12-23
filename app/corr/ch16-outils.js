@@ -16,7 +16,7 @@ const c16_net = () => { ['note', 'ans', 'outils'].forEach(x => { $(x).textConten
 const c16_dit = async (S, q, note) => { S.ask(q); if(note) S.note(note); await S.suite(); c16_net(); };
 const c16_eg = (...t) => `<span class="nw">${t.join(' = ')}</span>`;
 const c16_x = (f, g) => `${fr(...f)} × ${fr(...g)}`;
-const c16_li = (b, n) => Array.from({length:n}, (_, i) => b*(i + 1)).join(', ');      // 4, 8, 12
+const c16_li = (b, n) => { const L = Array.from({length:n}, (_, i) => b*(i + 1)); return L.length < 2 ? L.join('') : L.slice(0, -2).join(', ') + (L.length > 2 ? ', ' : '') + L.slice(-2).join(',\u00a0'); };      // 4, 8, 12
 /* une quantité trouvée : elle est donnée aux vues (droite, tablette…), seulement une fois que l'élève a répondu */
 const c16_pub = (S, a, b, u) => { S.svg.querySelectorAll('.c16pub').forEach(x => x.remove()); const g = s('g', {class:'pubq c16pub'}); g.__q = () => ({a, b, u}); S.svg.append(g); lie.sale(); };
 /* un pari : rien n'est jugé, c'est le geste qui répondra */

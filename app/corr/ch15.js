@@ -5,7 +5,7 @@ const CAF = [
   /* 1. Les deux morceaux sont dessinés. Il parie. Puis, sous ses yeux : le demi se coupe en 2 quarts, le quart vient se coller. Et 2/6 est dessiné à côté du demi. */
   sc([], async S => { c15_seul(S); const sv = S.svg; cadre(S, 0, 220);
     c15_pizza(S, 82, 100, 66, 'o.'); c15_pizza(S, 258, 100, 66, 'v...'); sv.append(tx(170, 112, '+', 'etiq', 34), fsvg(82, 194, 1, 2, 19), fsvg(258, 194, 1, 4, 19));
-    await quest(S, {q:`Tu prends ${fr(1, 2)} pizza. Puis encore ${fr(1, 4)} de pizza. En tout, tu as…`, opts:[fr(3, 4), fr(2, 6), fr(2, 4)],
+    await quest(S, {q:`Tu prends ${fr(1, 2)} de pizza. Puis encore ${fr(1, 4)} de pizza. En tout, tu as…`, opts:[fr(3, 4), fr(2, 6), fr(2, 4)],
       apres:async (ok, r) => { sv.textContent = ''; const seul = ok, cx = seul ? 170 : 88, R = seul ? 88 : 74, mot = tx(cx, 208, 'un demi', 'etiq fh', 18); sv.append(mot); let P = c15_pizza(S, cx, 100, R, 'o.'); await S.wait(800);
         P.g.remove(); P = c15_pizza(S, cx, 100, R, 'oo..'); mot.textContent = '2 quarts'; await S.wait(800);
         const q = c15_pizza(S, cx, 100, R, '..v.'); q.parts.forEach((p, i) => { if(i !== 2) p.remove(); }); q.parts[2].classList.add('c15vol'); bouge(q.parts[2], seul ? -60 : 150, 20); await S.wait(60); bouge(q.parts[2], 0, 0); await S.wait(420); mot.textContent = '3 quarts';
@@ -50,20 +50,20 @@ const CAF = [
     await quest(S, {q:'Que faire, pour pouvoir compter ?', opts:[{h:'Recouper, pour avoir des parts de la même taille', v:'b'}, {h:'Ajouter les deux nombres du bas', v:'x1'}],
       apres:(ok, r) => { F.g.remove(); const G = c15_barre(S, {y:34, h:58}, 'oov.'); G.parts.slice(0, 3).forEach((p, i) => S.svg.append(tx(p.cx, p.cy + 7, i + 1, 'numero', 20))); if(r === 'x1'){ c15_barre(S, {y:134, h:44}, 'oommmm'); S.svg.append(tx(20, 200, '2 parts sur 6 : trop court', 'etiq g', 20)); } },
       oui:'Le demi, recoupé : 2 quarts. Maintenant, toutes les parts ont la même taille. On compte : 1, 2, 3 quarts.',
-      non:() => `2 + 4 = 6 : ce serait des sixièmes. Mais tu n’as aucun sixième ! ${fr(2, 6)}, en bas : trop court. Recoupe le demi en quarts, et compte : 1, 2, 3 quarts.`}); }, undefined, 'taille'),
+      non:() => `2 parts sur 6 : trop court, regarde en bas. Recoupe le demi en quarts. Compte : 1, 2, 3 quarts.`}); }, undefined, 'taille'),
 
   /* 3. Il recoupe le demi lui-même. Puis il rassemble : le quart violet vient se poser, 2/4 devient 3/4. Une 2e fois en trouvant le nouveau haut. */
-  sc([pList('q', 'Le calcul', ['1/2 + 1/4', '1/2 + 1/8', '1/4 + 1/8', '1/2 + 3/10'])], async (S, v) => { const [f1, f2] = v.q.split(' + ').map(lisF); $('vif').className = 'gros';
+  sc([pList('q', 'Le calcul', ['1/2 + 1/4', '1/2 + 1/8', '1/4 + 1/8', '1/2 + 3/10'])], async (S, v) => { const [f1, f2] = v.q.split(' + ').map(lisF);
     await c15_tout(S, f1, f2, {mode:'une', but:`${fr(...f1)} + ${frp(...f2, '.')} Recoupe la tablette du haut, pour avoir les mêmes parts qu’en bas.`});
-    c15_neuf(S); $('vif').className = 'gros';
+    c15_neuf(S);
     await c15_tout(S, [1, 3], [1, 6], {mode:'une', cache:true, but:`${fr(1, 3)} + ${frp(1, 6, '.')} Recoupe la tablette du haut, pour avoir les mêmes parts qu’en bas.`}); }),
 
   /* Le nom le plus simple : 3/6, c'est aussi 1/2. Les deux sont justes. Il recolle lui-même. */
   sc([], async S => { c15_seul(S); const A = simplifie(S, 3, 6);
     await essaie(S, A, {but:`Tu viens de trouver ${frp(3, 6, '.')} Recolle les parts : cherche le nom le plus simple.`, nomme:() => `Tu en es à ${frp(A.a(), A.b(), '.')} On peut encore recoller.`, indice:'3 parts orange, 3 parts marron. Recolle-les 3 par 3.', montre:'3 par 3 : il reste 2 grosses parts, dont 1 orange.'});
     c15_net(); $('vif').textContent = '';
-    await quest(S, {q:`Toi, tu as écrit ${frp(3, 6, '.')} Léa a écrit ${frp(1, 2, '.')} Qui a juste ?`, opts:['Toutes les deux réponses', 'Seulement la mienne', 'Seulement celle de Léa'], fixe:true, bon:'Toutes les deux réponses',
-      oui:`${c15_eg(fr(3, 6), frp(1, 2, '.'))} La même quantité, deux noms. À l’école, on aime le nom le plus simple. Si on te le demande, recolle à la fin.`, non:() => `L’orange n’a pas bougé quand tu as recollé. ${c15_eg(fr(3, 6), frp(1, 2, '.'))} Les deux réponses sont justes. Le nom le plus simple, c’est ${frp(1, 2, '.')}`});
+    await quest(S, {q:`Tu as écrit ${fr(3, 6)} et Léa ${frp(1, 2, '.')} Qui a juste ?`, opts:['Toutes les deux réponses', 'Seulement la mienne', 'Seulement celle de Léa'], fixe:true, bon:'Toutes les deux réponses',
+      oui:`${c15_eg(fr(3, 6), frp(1, 2, '.'))} La même quantité, deux noms. À l’école, on aime le nom le plus simple. Si on te le demande, recolle à la fin.`, non:() => `${c15_eg(fr(3, 6), frp(1, 2, '.'))} L’orange n’a pas bougé : les deux sont justes.`});
     c15_neuf(S); cadre(S, 0, 130); S.svg.append(fsvg(100, 62, 5, 8, 46), tx(170, 80, '+', 'etiq', 40), fsvg(240, 62, 1, 8, 46));
     await quest(S, {q:'Ça fait…', opts:[fr(6, 8), fr(6, 16), fr(5, 8)], apres:() => { S.svg.textContent = ''; cadre(S, 40, 170); c15_barre(S, {y:70, h:72}, 'ooooovmm'); }, oui:'5 huitièmes + 1 huitième : 6 huitièmes.', non:r => r === 'x1' ? 'Les parts restent des huitièmes. 5 + 1 = 6 huitièmes.' : 'Tu as oublié la part violette. 5 + 1 = 6 huitièmes.'});
     await quest(S, {q:`${fr(6, 8)} : son nom le plus simple, c’est…`, opts:[fr(3, 4), fr(1, 2), fr(3, 8)], apres:() => { S.svg.textContent = ''; cadre(S, 30, 210); c15_barre(S, {y:44, h:56}, 'oooooomm'); c15_barre(S, {y:134, h:56}, 'ooom'); },
@@ -76,7 +76,7 @@ const CAF = [
     c15_neuf(S); await c15_tout(S, [1, 2], [1, 3], {mode:'un', cache:true, but:'Cherche une coupe qui tombe juste en haut et en bas : chaque trait noir doit tomber sur un trait de coupe.'}); }),
 
   /* 5. Il cherche avec les deux listes : 3, 6, 9, 12… et 4, 8, 12… Il trouve les deux hauts, il rassemble, il dit le total. Le mot de l'école vient à la fin. */
-  sc([pList('q', 'Le calcul', ['1/3 + 1/4', '1/2 + 1/5', '1/2 + 2/5', '2/3 + 1/5'])], async (S, v) => { const [f1, f2] = v.q.split(' + ').map(lisF), N = ppcm(f1[1], f2[1]);
+  sc([pList('q', 'Le calcul', ['1/3 + 1/4', '1/2 + 1/5', '1/2 + 2/5', '3/4 + 1/6'])], async (S, v) => { const [f1, f2] = v.q.split(' + ').map(lisF), N = ppcm(f1[1], f2[1]);
     await c15_tout(S, f1, f2, {mode:'listes', cache:true, but:`${fr(...f1)} + ${frp(...f2, '.')} Avance dans les deux listes. Arrête-toi quand tu as le même nombre en haut et en bas.`, plus:` ${2*N} irait aussi. Mais avec ${N}, il y a moins de parts à compter.`});
     c15_neuf(S); S.svg.append(fsvg(80, 64, ...f1, 40), tx(140, 80, '=', 'etiq', 34), fsvg(200, 64, f1[0]*N/f1[1], N, 40), fsvg(80, 180, ...f2, 40), tx(140, 196, '=', 'etiq', 34), fsvg(200, 180, f2[0]*N/f2[1], N, 40)); cadre(S, 10, 240);
     S.ask(`Les deux fractions ont maintenant ${N} en bas.`); S.note('Le nombre du bas s’appelle le dénominateur. À l’école, on dit : mettre au même dénominateur.'); await S.suite(); }),
@@ -91,11 +91,11 @@ const CAF = [
     const O = [{h:'Je compte tout de suite', v:'compte'}, {h:'J’en recoupe une seule', v:'une'}, {h:'Je recoupe les deux', v:'deux'}];
     for(const [f1, f2, bon, dit] of [[[2, 9], [4, 9], 'compte', `Des neuvièmes et des neuvièmes. 2 + 4 = 6 : ${frp(6, 9, '.')}`], [[1, 2], [3, 10], 'une', 'De 2 en 2 : 2, 4, 6, 8, 10. On tombe sur 10. Je recoupe seulement les demis.'], [[1, 2], [1, 5], 'deux', '5 n’est pas dans la liste de 2. Je recoupe les deux, en 10.'], [[1, 6], [2, 3], 'une', 'De 3 en 3 : 3, 6. On tombe sur 6. Je recoupe seulement les tiers.']]){
       c15_neuf(S); const L = c15_listes(S, f1, f2); await quest(S, {q:`${fr(...f1)} + ${frp(...f2, '.')} Que fais-tu ?`, opts:O, bon, fixe:true, apres:() => L.montre(), oui:dit,
-        non:r => r === 'compte' ? `Pas encore : ${c15_de(f1[1])} et ${c15_de(f2[1])}, ce ne sont pas les mêmes parts. ${dit}` : bon === 'compte' ? `Pas besoin : les bas sont déjà les mêmes. ${dit}` : dit}); } }, undefined, 'trois'),
+        non:r => r === 'compte' ? `Ce ne sont pas les mêmes parts. ${dit}` : bon === 'compte' ? `Pas besoin : les bas sont déjà les mêmes. ${dit}` : dit}); } }, undefined, 'trois'),
 
   /* 6. Enlever. Orange : ce que j'ai. Il recoupe le demi à enlever, il enlève 2 quarts un par un. */
   sc([], async S => { c15_seul(S); cadre(S, 0, 220); const sv = S.svg; let P = c15_pizza(S, 82, 100, 66, 'ooom'), Q = c15_pizza(S, 258, 100, 66, 'v.'); const m1 = tx(82, 208, 'tu as : 3 quarts', 'etiq fh', 15), m2 = tx(252, 208, 'à donner : un demi', 'etiq fc', 15); sv.append(m1, tx(170, 112, '−', 'etiq', 34), m2);
-    await quest(S, {q:`Tu as ${fr(3, 4)} de pizza. Tu donnes ${fr(1, 2)} pizza à Tom. Pour enlever un demi, combien de quarts faut-il enlever ?`, opts:['2 quarts', '1 quart', '3 quarts'], fixe:true, bon:'2 quarts', apres:() => { Q.g.remove(); Q = c15_pizza(S, 258, 100, 66, 'vv..'); m2.textContent = 'à donner : 2 quarts'; },
+    await quest(S, {q:`Tu as ${fr(3, 4)} de pizza. Tu donnes ${fr(1, 2)} de pizza à Tom. Pour enlever un demi, combien de quarts faut-il enlever ?`, opts:['2 quarts', '1 quart', '3 quarts'], fixe:true, bon:'2 quarts', apres:() => { Q.g.remove(); Q = c15_pizza(S, 258, 100, 66, 'vv..'); m2.textContent = 'à donner : 2 quarts'; },
       oui:'Même règle que pour ajouter : les mêmes parts d’abord. Un demi, c’est 2 quarts.', non:r => r === '1 quart' ? '1 quart, c’est la moitié d’un demi. Regarde à droite : le demi recoupé donne 2 quarts.' : '3 quarts, c’est tout ce que tu as. Regarde à droite : le demi recoupé donne 2 quarts.'});
     sv.classList.add('touche'); S.ask('Enlève 2 quarts. Touche ta pizza : une part s’en va à chaque fois.'); let n = 0;
     await new Promise(res => P.g.addEventListener('click', () => { if(n >= 2) return; const p = P.parts[2 - n]; prendre(p, false); p.classList.add('c15ote', 'c15vide'); n++; m1.textContent = 'ce qui reste'; if(n === 1) S.ask('1 quart de moins. Encore 1.', true); else { sv.classList.remove('touche'); res(); } }));
@@ -140,7 +140,7 @@ const CAF = [
     await quest(S, {q:`Tes devoirs : ${fr(1, 3)} d’heure. L’horloge a 12 parts de 5 minutes. Ça fait combien de minutes ?`, opts:['20 min', '3 min', '30 min'], oui:'4 parts sur 12. 4 fois 5 minutes : 5, 10, 15, 20 minutes.', non:r => r === 'x1' ? 'Un tiers d’heure, ce n’est pas 3 minutes : c’est l’heure coupée en 3. Ici, 4 parts sur 12. 5, 10, 15, 20 minutes.' : '30 minutes, c’est une demi-heure. Un tiers, c’est moins. 4 parts : 5, 10, 15, 20 minutes.'});
     c15_neuf(S); const K = c15_heure(S, 12); K.set(4, 0); cadre(S, 0, 260);
     await quest(S, {q:`Puis ${fr(1, 4)} d’heure pour ranger. En tout, quelle fraction de l’heure ?`, opts:[fr(7, 12), fr(2, 7), fr(7, 24)], apres:async () => { for(let j = 1; j <= 3; j++){ await S.wait(400); K.set(4, j); } },
-      oui:'4 parts + 3 parts : 7 parts sur 12. Et 20 minutes + 15 minutes = 35 minutes. 7 fois 5 : 35. Tout est d’accord.', non:r => r === 'x1' ? `${fr(2, 7)} d’heure : même pas un tiers d’heure. Impossible. Les bas ne s’ajoutent pas. 4 parts + 3 parts : 7 parts sur 12. 35 minutes.` : 'L’horloge a toujours 12 parts : le bas reste 12. 4 parts + 3 parts : 7 parts sur 12. 35 minutes.'});
+      oui:'4 parts + 3 parts : 7 parts sur 12. Et 20 minutes + 15 minutes = 35 minutes. 7 fois 5 : 35. Tout est d’accord.', non:r => r === 'x1' ? `${fr(2, 7)}, c’est moins qu’un tiers : impossible. 4 parts + 3 parts : 7 parts sur 12.` : 'L’horloge a toujours 12 parts : le bas reste 12. 4 parts + 3 parts : 7 parts sur 12. 35 minutes.'});
     c15_neuf(S); await c15_tout(S, [4, 5], [1, 2], {op:'−', mode:'listes', cache:true, but:`Ta batterie est pleine aux ${frp(4, 5, '.')} Le film en utilise ${frp(1, 2, '.')} Mets d’abord les mêmes parts.`, fin:'Il te reste 3 dixièmes de batterie.'}); }, undefined, 'vie2')
 ];
 
@@ -167,13 +167,13 @@ const DAF = [
       non:r => (r === 'x1' ? 'Tu as ajouté les hauts et les bas du départ. ' : melange ? 'Les hauts sont bons. Mais on n’ajoute pas les bas. ' : `Le ${n} du bas est bon. Mais les hauts changent aussi. `) + `${c15_eg(fr(a, b), frp(A, n, '.'))} ${c15_eg(fr(c, d), frp(B, n, '.'))} <span class="nw">${A} + ${B} = ${t}.</span>`}); }),
   QD('Enlever : les mêmes parts d’abord', 'moins2', S => { const [a, b, c, d] = pick([[7, 8, 1, 4], [5, 6, 1, 3], [9, 10, 2, 5], [5, 8, 1, 2]]), k = b/d, B = c*k, t = a - B;
     return qcm(S, {q:`${fr(a, b)} − ${fr(c, d)} =`, opts:[fr(t, b), fr(a - c, b - d), fr(a - c, b)], avant:() => c15_ecrit(S, [a, b], '−', [c, d]), apres:() => c15_corrige(S, [a, b], [c, d], '−'),
-      non:r => (r === 'x1' ? 'On n’enlève pas les bas. ' : `${fr(a - c, b)} : tu as enlevé ${c} part, sans recouper. `) + `${c15_eg(fr(c, d), frp(B, b, '.'))} <span class="nw">${a} − ${B} = ${t}</span> ${t > 1 ? PL(b) : PART[b]}.`}); }),
+      non:r => (r === 'x1' ? 'On n’enlève pas les bas. ' : `${fr(a - c, b)} : tu as enlevé ${plu(c, 'part')}, sans recouper. `) + `${c15_eg(fr(c, d), frp(B, b, '.'))} <span class="nw">${a} − ${B} = ${t}</span> ${t > 1 ? PL(b) : PART[b]}.`}); }),
   QD('Le nom le plus simple', 'simple', S => { const [a, c, b, x, y, k, f1, f2] = pick([[3, 1, 8, 1, 2, 4, [4, 16], [1, 4]], [1, 1, 8, 1, 4, 2, [2, 16], [1, 8]], [1, 3, 10, 2, 5, 2, [4, 20], [2, 10]], [4, 2, 9, 2, 3, 3, [6, 18], [2, 9]]]), t = a + c;
     return qcm(S, {q:`${c15_eg(`${fr(a, b)} + ${fr(c, b)}`, frp(t, b, '.'))} Le nom le plus simple de ce total, c’est…`, opts:[fr(x, y), fr(...f1), fr(...f2)], avant:() => { c15_seul(S); cadre(S, 60, 220); S.svg.append(fsvg(120, 128, t, b, 50), tx(190, 146, '=', 'etiq', 40), tx(248, 146, '?', 'etiq doux', 56)); },
       apres:() => { c15_seul(S); cadre(S, 30, 210); c15_barre(S, {y:44, h:56}, 'o'.repeat(t) + 'm'.repeat(b - t)); c15_barre(S, {y:134, h:56}, 'o'.repeat(x) + 'm'.repeat(y - x)); },
       non:r => (r === 'x1' ? 'Pour simplifier, on recolle : les nombres deviennent plus petits. ' : 'Il faut recoller en haut et en bas. ') + `${k} par ${k} : ${t} devient ${x}, ${b} devient ${y}. ${c15_eg(fr(t, b), frp(x, y, '.'))}`}); }),
   QD('Vérifier : le total est plus gros que chaque morceau', 'verifie', S => { const [f1, f2, faux] = pick([[[3, 4], [1, 5], [4, 9]], [[1, 2], [1, 7], [2, 9]], [[4, 5], [1, 6], [5, 11]], [[2, 3], [1, 6], [3, 9]]]);
-    return qcm(S, {q:`${c15_eg(`${fr(...f1)} + ${fr(...f2)}`, fr(...faux))} : c’est faux. Comment le voir sans calculer ?`, opts:[{h:`${fr(...faux)} est plus petit que ${fr(...f1)}`, v:'b'}, {h:`${fr(...faux)} est plus grand que 1`, v:'x1'}, {h:'Les nombres sont trop petits', v:'x2'}], avant:() => c15_ecrit(S, f1, '+', f2),
+    return qcm(S, {q:`${c15_eg(`${fr(...f1)} + ${fr(...f2)}`, fr(...faux))} : c’est faux. Comment le voir sans calculer ?`, opts:[{h:`C’est moins que ${fr(...f1)}`, v:'b'}, {h:'C’est plus que 1', v:'x1'}, {h:'Les nombres sont trop petits', v:'x2'}], avant:() => c15_ecrit(S, f1, '+', f2),
       apres:() => { c15_seul(S); cadre(S, 20, 150); [[f1, 30], [faux, 96]].forEach(([f, y]) => { c15_barre(S, {y, h:44, w:250}, 'o'.repeat(f[0]) + 'm'.repeat(f[1] - f[0])); S.svg.append(fsvg(302, y + 18, ...f, 20)); }); },
       pq:`Tu ajoutes : le total doit être plus gros que ${frp(...f1, '.')} Regarde : ${fr(...faux)} est plus petit.`}); })
 ];

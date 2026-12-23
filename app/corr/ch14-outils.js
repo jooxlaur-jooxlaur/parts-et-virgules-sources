@@ -42,11 +42,11 @@ async function c14_verse(S, a, b){ c14_neuf(S); const sv = S.svg, W = 30, X = 20
       S.vif(plu(a + k, 'dixième')); const f = go; if(a + k === but){ go = null; f(); } else S.ask(a + k < 10 ? `${a + k} dixièmes. Encore un.` : `10 dixièmes échangés, et ${a + k - 10} de plus. Encore un.`, true); }); });
   const jusque = n => { but = n; return new Promise(res => { go = res; }); };
   S.vif(plu(a, 'dixième')); S.ask(`Verse les ${b} dixièmes violets dans la tablette. Touche-les un par un.`); await jusque(Math.min(10, a + b));
-  if(a + b >= 10){ await S.wait(320); t1.textContent = 'La tablette est pleine'; S.ask('10 dixièmes : la tablette est pleine. 10 dixièmes, c’est 1 unité entière.'); await S.bouton('Échanger contre 1 unité');
+  if(a + b >= 10){ sv.classList.remove('touche'); await S.wait(320); t1.textContent = 'La tablette est pleine'; S.ask('10 dixièmes : la tablette est pleine. 10 dixièmes, c’est 1 unité entière.'); await S.bouton('Échanger contre 1 unité');
     const dedans = or.concat(vi.filter(g => g.classList.contains('pris')));
     for(const q of [2, 4, 6]){ dedans.forEach(g => g.querySelector('.corps').setAttribute('width', W - 3 + q/2)); await S.wait(130); }
     dedans.forEach(g => g.remove()); vides.textContent = ''; G.append(s('rect', {x:X, y:Y[0], width:10*W, height:H, rx:9, class:'c14bloc'}), tx(170, Y[0] + 31, '1 unité', 'etiq', 22)); t1.textContent = '10 dixièmes = 1 unité';
-    if(a + b > 10){ place(1); S.ask(b - k > 1 ? `Il reste ${b - k} dixièmes violets. Verse-les dans une autre tablette.` : 'Il reste 1 dixième violet. Verse-le dans une autre tablette.'); await jusque(a + b); await S.wait(320); sv.append(tx(X, Y[1] - 7, plu(a + b - 10, 'dixième'), 'etiq fc g', 16)); } }
+    if(a + b > 10){ place(1); sv.classList.add('touche'); S.ask(b - k > 1 ? `Il reste ${b - k} dixièmes violets. Verse-les dans une autre tablette.` : 'Il reste 1 dixième violet. Verse-le dans une autre tablette.'); await jusque(a + b); await S.wait(320); sv.append(tx(X, Y[1] - 7, plu(a + b - 10, 'dixième'), 'etiq fc g', 16)); } }
   sv.classList.remove('touche'); t2.remove(); cadre(S, 0, a + b > 10 ? 168 : 90); S.vif(''); }
 
 /* écrire un nombre dans deux cases (unités, dixièmes) avec les touches */
