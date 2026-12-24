@@ -5,3 +5,5 @@ rep(r"""'De gros nombres ne font pas une grosse fraction.'],
     vie:'Dans ta vie : ai-je assez de lait pour la recette ? Qui a mangé le plus ?'},""",
     r"""'Parts différentes ? Recoupe pour avoir les mêmes parts : cherche un nombre qui est dans les deux listes. Puis compare les hauts.', 'De gros nombres ne font pas une grosse fraction. Ni une petite : on vérifie avec les mêmes parts.', `Le signe : ${fr(1, 2)} &lt; ${fr(3, 4)}. Le côté ouvert regarde le plus grand.`],
     vie:'Dans ta vie : ai-je assez de lait pour la recette ? Qui a mangé le plus ?', mission:'Remplis un verre à moitié, et un autre verre pareil aux trois quarts. Lequel a le plus ? De combien ?'},""")
+# ───────── deuxième tour (relecture C04-01 à C04-18) ─────────
+rep("'Une fraction est un endroit sur la ligne. Plus à droite : plus grand.'", "'Une fraction est un endroit sur la droite. Plus loin de 0 : plus grand.', 'Autant de parts ? Coupé en moins de parts, chaque part est plus grosse.'")

@@ -59,8 +59,8 @@ const CM = [
     await c07_q(S, {q:'1 part sur 10 : un dixième. 1 part sur 100 : un centième. Et 1 miette sur 1000 : c’est un…', opts:['centième', 'millier', 'millième'], bon:'millième', oui:'Dix, dixième. Cent, centième. Mille, <b>millième</b>. 1 gramme, c’est 1 millième de kilo.',
       non:r => r === 'millier' ? 'Un millier, c’est 1000 choses. Ici, c’est 1 seule miette sur 1000 : un <b>millième</b>. 1 gramme, c’est 1 millième de kilo.' : 'Un centième, c’est 1 sur 100. Ici, il y a 1000 miettes : 1 sur 1000, un <b>millième</b>. 1 gramme, c’est 1 millième de kilo.'});
     const carte = places(`0,${dx(0)}${cx(0)}${mx(1)}`, [['0 kilo'], ['0 dixième', 'lh'], ['0 centième', 'lc'], ['1 millième : 1 gramme', 'lm']]);
-    await c07_q(S, {q:'Un dixième : 0,1. Un centième : 0,01. Un millième s’écrit…', opts:['0,100', '0,001', '0,0001'], bon:'0,001', oui:'Chaque fois qu’on coupe en 10, le 1 recule d’une place.' + carte,
-      non:r => (r === '0,100' ? '0,100, c’est 1 dixième : 100 g.' : 'Un zéro de trop.') + ' Chaque fois qu’on coupe en 10, le 1 recule d’une place.' + carte});
+    await c07_q(S, {q:'Un dixième : 0,1. Un centième : 0,01. Un millième s’écrit…', opts:['0,100', '0,001', '0,0001'], bon:'0,001', oui:'Chaque fois qu’on coupe en 10, le 1 va une place plus à droite.' + carte,
+      non:r => (r === '0,100' ? '0,100, c’est 1 dixième : 100 g.' : 'Un zéro de trop.') + ' Chaque fois qu’on coupe en 10, le 1 va une place plus à droite.' + carte});
     c07_vues(S, {a:1, b:1000, u:'kg'}); S.ask('Un millième s’écrit 0,001.', true); S.note(`1 g, c’est 1 miette sur 1000 : ${c07_fr(1)} de kilo. Ça s’écrit 0,001 kg.`); await S.suite(); }, null, 'mille'),
   /* 3. Il pèse. D'abord il dit combien de grammes, puis il pose les poids sans voir l'écran. Des dixièmes, puis des centièmes. */
   sc([p('b1', 'Premier poids', 100, 900, 300, {pas:100, aff:x => kgc(x) + ' kg'}), p('b2', 'Deuxième poids', 110, 990, 250, {pas:10, gros:100, aff:x => kgc(x) + ' kg'})], async (S, v) => { const {b1, b2} = v, d1 = b1/100, T1 = kgc(b1); c07_sansVues();
@@ -83,19 +83,20 @@ const CM = [
       non:r => r === gram(D + C + M) ? `${D + C + M}, c’est le nombre de poids. Mais ils ne pèsent pas tous pareil. ${c07_som(`${100*D} + ${10*C} + ${M} : ${g} g.`)}` : `${10*g} g, ce serait plus d’1 kilo. ${c07_som(`${100*D} + ${10*C} + ${M} : ${g} g.`)}`}); },
     v => { if(v.g % 10 === 0) v.g++; }),
   /* Les échanges, sans la balance : 10 millièmes = 1 centième, 100 millièmes = 1 dixième. Puis 0,132 = 132 millièmes = 132/1000. */
-  sc([], async S => { c07_sansVues(); const K = c07_plaque(S, 95, 10, 150);
-    S.ask('1 dixième de kilo : 100 g. Une petite case : 1 millième, 1 g. Touche les colonnes pour compter les cases.'); await K.compte(); K.teinte(1, 'cent');
+  sc([], async S => { c07_sansVues(); const K = c07_plaque(S);
+    S.ask('Voici encore tout le kilo : 10 carrés de 100 miettes. Touche un carré pour le voir en grand.'); await K.ouvre();
+    S.ask('Ce carré, c’est 1 dixième de kilo : 100 g. Une petite case : 1 millième, 1 g. Touche les colonnes pour compter les cases.'); await K.compte(); K.teinte(1, 'cent');
     await c07_q(S, {q:'Regarde la colonne violette : 10 millièmes. 10 millièmes, ça fait un…', opts:['millième', 'centième', 'dixième'], bon:'centième', oui:'10 millièmes = 1 centième. Comme 10 poids de 1 g pèsent autant qu’1 poids de 10 g. 0,010 = 0,01.',
-      non:r => (r === 'dixième' ? '1 dixième, c’est toute la plaque : 100 cases.' : '1 millième, c’est 1 seule petite case.') + ' La colonne a 10 cases : 10 millièmes = 1 centième. Comme 10 poids de 1 g pèsent autant qu’1 poids de 10 g.'});
+      non:r => (r === 'dixième' ? '1 dixième de kilo, ici, c’est tout le carré : 100 cases.' : '1 millième, c’est 1 seule petite case.') + ' La colonne a 10 cases : 10 millièmes = 1 centième. Comme 10 poids de 1 g pèsent autant qu’1 poids de 10 g.'});
     K.teinte(10, 'pris');
-    await c07_q(S, {q:'Toute la plaque : 100 millièmes. 100 millièmes, ça fait un…', opts:['centième', 'dixième', 'kilo'], bon:'dixième', oui:'100 millièmes = 1 dixième. Comme 100 poids de 1 g pèsent autant qu’1 poids de 100 g. 0,100 = 0,1.',
-      non:r => (r === 'kilo' ? '1 kilo, ce serait 1000 millièmes : 10 plaques.' : '1 centième, c’est 1 seule colonne : 10 cases.') + ' La plaque a 100 cases : 100 millièmes = 1 dixième. 0,100 = 0,1.'});
+    await c07_q(S, {q:'Tout le carré : 100 millièmes. 100 millièmes, ça fait un…', opts:['centième', 'dixième', 'kilo'], bon:'dixième', oui:'100 millièmes = 1 dixième. Comme 100 poids de 1 g pèsent autant qu’1 poids de 100 g. 0,100 = 0,1.',
+      non:r => (r === 'kilo' ? '1 kilo, ce serait 1000 millièmes : les 10 carrés.' : '1 centième, c’est 1 seule colonne : 10 cases.') + ' Le carré a 100 cases : 100 millièmes = 1 dixième. 0,100 = 0,1.'});
     S.vide(); c07_sansVues(); cadre(S, 28, 166); c07_blocs(S, 132); const somme = '1 dixième : 100 millièmes. 3 centièmes : 30 millièmes. Et 2 millièmes. ' + c07_som('100 + 30 + 2 : 132.');
     await c07_q(S, {q:'0,132 kg : 1 dixième, 3 centièmes, 2 millièmes. En tout, ça fait combien de millièmes ?', opts:['6', '132', '1320'], bon:'132', oui:somme,
       non:r => (r === '6' ? '6, c’est le nombre de morceaux. Mais ils n’ont pas la même taille. ' : '1320 millièmes, ce serait plus d’1 kilo. ') + somme});
     c07_vues(S, {a:132, b:1000, u:'kg'}); S.note(`0,132 se lit aussi « 132 millièmes ». En fraction : ${c07_fr(132)}. Sur la balance : 132 g.`); await S.suite(); }, null, 'echanges'),
   /* Dans l'autre sens : des grammes vers les kilos. Il écrit le nombre chiffre par chiffre. Les zéros gardent les places vides. */
-  sc([], S => tours(S, [[234, 'Un reste de pâtes'], [65, 'Un œuf'], [6, 'Un morceau de sucre']], async ([g, quoi]) => { const [, D, C, M] = chif(g); c07_sansVues(); const A = c07_ecris(S, {but:g});
+  sc([], S => tours(S, [[234, 'Une assiette de pâtes'], [65, 'Un œuf'], [6, 'Un morceau de sucre']], async ([g, quoi]) => { const [, D, C, M] = chif(g); c07_sansVues(); const A = c07_ecris(S, {but:g});
     if(g > 100) await c07_q(S, {q:`${quoi} : ${g} g. C’est plus ou moins qu’1 kilo ?`, opts:['Moins d’1 kilo', 'Plus d’1 kilo'], bon:'Moins d’1 kilo', oui:`1 kilo, c’est 1000 g. ${g} g, c’est moins. Donc 0 avant la virgule.`});
     await c07_ecrit(S, A, g, `${quoi} : ${g} g. Écris ce poids en kilos` + (g > 100 ? ' avec les + et les −.' : '.'));
     S.note(g > 100 ? `${g} g = ${kg3(g)} kg. ${D} poids de 100 g, ${C} poids de 10 g, ${M} poids de 1 g : les 3 chiffres après la virgule.` : g > 10 ? `${g} g = ${kg3(g)} kg. Aucun poids de 100 g : le 0 garde la place des dixièmes. Sans lui, on lirait 0,${g} kg : ${10*g} g.` : `${g} g = ${kg3(g)} kg. Deux places vides : deux zéros les gardent. ${g} g, c’est ${plu(g, 'millième')} de kilo.`); await S.suite(); }), null, 'envers'),
@@ -117,7 +118,7 @@ const CM = [
   /* 6. Les zéros : à la fin, ils ne changent rien. Devant le chiffre, ils le poussent d'une place : 0,5 puis 0,05 puis 0,005. */
   sc([p('k', 'Le chiffre', 1, 9, 5)], async (S, v) => { const k = v.k; c07_sansVues(); cadre(S, 48, 240); c07_etiquette(S, 62, `0,${k} kg`); c07_etiquette(S, 168, `0,${k}00 kg`);
     const fin = `Les deux zéros de 0,${k}00 disent : aucun centième, aucun millième. Aucun poids en plus. ${100*k} g des deux côtés.`;
-    await c07_q(S, {q:`Deux sachets : 0,${k} kg et 0,${k}00 kg.`, opts:[`0,${k} est plus lourd`, 'Pareil', `0,${k}00 est plus lourd`], bon:'Pareil',
+    await c07_q(S, {q:`Deux sachets : 0,${k} kg et 0,${k}00 kg. Le plus lourd ?`, opts:[`0,${k} est plus lourd`, 'Pareil', `0,${k}00 est plus lourd`], bon:'Pareil',
       apres:() => { S.svg.textContent = ''; cadre(S, 38, 238); c07_rangP(S, Array(k).fill(100), 96, `0,${k} kg : ${k} poids de 100 g`, 'c07h'); c07_rangP(S, Array(k).fill(100), 206, `0,${k}00 kg : ${k} poids de 100 g, et rien d’autre`, 'c07h'); },
       oui:fin, non:r => (r.includes('00 est') ? `${k}00 a l’air plus grand que ${k}. ` : `0,${k} est plus court, mais il ne lui manque rien. `) + fin});
     S.vide(); const A = c07_balance(S, {but:10*k});
@@ -127,18 +128,19 @@ const CM = [
     await c07_q(S, {q:`Et avec deux zéros devant : 0,00${k} kg, c’est…`, opts:[gram(k), gram(10*k), gram(100*k)], bon:gram(k),
       apres:() => { S.svg.textContent = ''; c07_rangP(S, Array(k).fill(100), 64, `0,${k} kg : ${100*k} g`, 'c07h'); c07_rangP(S, Array(k).fill(10), 148, `0,0${k} kg : ${10*k} g`, 'c07c'); c07_rangP(S, Array(k).fill(1), 232, `0,00${k} kg : ${k} g`, 'c07m'); },
       oui:fin3, non:r => (r === gram(10*k) ? `${10*k} g, c’est 0,0${k} kg : un seul zéro devant. ` : `${100*k} g, c’est 0,${k} kg : aucun zéro devant. `) + fin3});
-    S.note(`Un zéro à la fin ne change rien : 0,${k} = 0,${k}0 = 0,${k}00. Un zéro devant le ${k} le pousse d’une place : 10 fois plus léger.`); await S.suite(); }),
+    S.note(`Après la virgule, un zéro à la fin ne change rien : 0,${k} = 0,${k}0 = 0,${k}00. Un zéro devant le ${k} le pousse d’une place : 10 fois plus léger.`); await S.suite(); }),
   /* 7. Comparer : il pose lui-même les zéros pour avoir 3 chiffres partout, puis il compare chiffre sous chiffre. Trois duels, trois pièges. */
   sc(['Première question', p('c1', 'Premier poids : centièmes', 11, 99, 35, {aff:x => '0,' + x + ' kg'}), pGr('m2', 'Deuxième poids', 125), 'Deuxième question', p('d3', 'Premier poids : dixièmes', 1, 9, 4, {aff:x => '0,' + x + ' kg'}), pGr('m4', 'Deuxième poids', 405)], async (S, v) => {
-    const duel = async (t1, g1, g2, phrase, montre) => { const t2 = kg3(g2), T1 = kg3(g1), un = g1 > g2, G = Math.max(g1, g2), P = Math.min(g1, g2), vides = 3 - t1.split(',')[1].length; c07_sansVues(); const L = c07_aligne(S, t1, t2);
+    const duel = async (t1, g1, g2, phrase, montre, plus) => { const t2 = kg3(g2), T1 = kg3(g1), un = g1 > g2, G = Math.max(g1, g2), P = Math.min(g1, g2), vides = 3 - t1.split(',')[1].length; c07_sansVues(); const L = c07_aligne(S, t1, t2);
       S.ask(`${phrase} ${t1} kg et ${t2} kg. Pour comparer : 3 chiffres partout. Touche ${vides > 1 ? 'les cases vides pour y poser des zéros' : 'la case vide pour y poser un zéro'}.`); await L.fini();
-      const fin = `${c07_duelDit(g1, g2)} ${G} g contre ${P} g.`;
-      await c07_q(S, {q:`${t1} = ${T1}. Compare chiffre sous chiffre, de gauche à droite. Le plus lourd ?`, opts:[{h:`${T1} kg`, v:un ? 'b' : 'x'}, {h:`${t2} kg`, v:un ? 'x' : 'b'}], fixe:true,
+      S.ask(`${t1} = ${T1}. Pars de la gauche. Touche la première colonne où les deux chiffres sont différents.`); await L.differe();
+      const fin = `${c07_duelDit(g1, g2)} ${plus || ''}${G} g contre ${P} g.`;
+      await c07_q(S, {q:'Voilà le premier chiffre différent. On s’arrête là : c’est lui qui décide. Le plus lourd ?', opts:[{h:`${T1} kg`, v:un ? 'b' : 'x'}, {h:`${t2} kg`, v:un ? 'x' : 'b'}], fixe:true,
         anime:async () => { S.svg.textContent = ''; cadre(S, montre === 'poids' ? 38 : 6, montre === 'poids' ? 238 : montre === 'loupe' ? 262 : 216); if(montre === 'poids'){ c07_rangP(S, enPieces(g1, POIDS), 96, `${T1} kg : ${g1} g`); c07_rangP(S, enPieces(g2, POIDS), 206, `${t2} kg : ${g2} g`); return; }
           const J1 = c07_jauge(S, 34, `${T1} kg : ${g1} g`), J2 = c07_jauge(S, montre === 'loupe' ? 122 : 150, `${t2} kg : ${g2} g`); await J1.va(g1); await J2.va(g2); if(montre === 'loupe') J2.loupe(g2); },
         oui:fin, non:() => (un ? `Plus de chiffres ne veut pas dire plus lourd. ` : `Moins de chiffres ne veut pas dire plus lourd. `) + fin}); };
-    await duel('0,' + v.c1, 10*v.c1, v.m2, 'Deux poids.'); S.vide(); await duel('0,' + v.d3, 100*v.d3, v.m4, 'Encore deux poids.', 'loupe'); S.vide(); await duel('0,01', 10, 9, 'Dernier duel.', 'poids');
-    S.note('Pour comparer deux nombres à virgule : le même nombre de chiffres après la virgule. Puis on compare de gauche à droite.'); await S.suite(); },
+    await duel('0,' + v.c1, 10*v.c1, v.m2, 'Deux poids.'); S.vide(); await duel('0,' + v.d3, 100*v.d3, v.m4, 'Encore deux poids.', 'loupe'); S.vide(); await duel('0,01', 10, 9, 'Dernier duel.', 'poids', 'Le 9 vient après : 9 millièmes, c’est moins qu’1\u00a0centième. ');
+    S.note('Pour comparer deux nombres à virgule : le même nombre de chiffres partout après la virgule. Ici, 3. Puis on part de la gauche. Au premier chiffre différent, c’est fini : le plus grand des deux gagne.'); await S.suite(); },
     v => { if(v.c1 % 10 === 0) v.c1++; ['m2', 'm4'].forEach(k => { if(v[k] % 10 === 0) v[k]++; }); }),
   /* 8. Entre deux nombres : la règle des poids, qu'on regarde de plus en plus près. Il nomme un trait, il place un nombre sans aide, et il recommence une fois de plus. */
   sc([p('c', 'Premier poids : centièmes', 11, 98, 12, {aff:x => '0,' + x + ' kg'}), p('k', 'Millièmes en plus', 1, 9, 5)], async (S, v) => { const {c, k} = v, D = Math.floor(c/10), j = c % 10, n1 = x => x === 0 ? '0' : x === 10 ? '1' : '0,' + x, n2 = x => x % 10 ? '0,' + x : n1(x/10);
@@ -196,6 +198,17 @@ const CM = [
     S.vide(); c07_sansVues(); cadre(S, 48, 246); c07_bouteille(S, 170, 150, '500 mL');
     await c07_q(S, {q:'Dans l’autre sens. Une petite bouteille d’eau : 500 mL. En litres…', opts:['0,05 L', '0,5 L', '5 L'], bon:'0,5 L', anime:async () => { S.svg.textContent = ''; const V4 = c07_verre(S, {muet:true}); await V4.va(500); V4.trait(500, 'la moitié'); },
       oui:'500 mL : la moitié de 1000 mL. Un demi-litre : 0,500 L = 0,5 L.', non:r => (r === '5 L' ? '5 L, ce serait 5 grandes bouteilles. 500 mL, c’est moins d’1 litre.' : '0,05 L, ce serait 5 centièmes de litre : 50 mL.') + ' 500 mL : 5 fois 100 mL, 5 dixièmes de litre. 0,5 L.'}); }, null, 'litre'),
+  /* Quelques millilitres : 1 mL = 0,001 L. Il remplit une petite cuillère, 5 mL, goutte de 1 mL par goutte de 1 mL. */
+  sc([], async S => { c07_sansVues(); const V = c07_verre(S, {cx:104, muet:true}); V.set(1000); S.svg.append(c07_dose(294, 130, '1 mL', 1.3, 'c07eau'));
+    await c07_q(S, {q:'Dans 1 litre, il y a 1000 mL. 1 mL, c’est 1 part sur 1000. En litres, ça s’écrit…', opts:['0,1 L', '0,01 L', '0,001 L'], bon:'0,001 L', oui:'1 mL : 1 millième de litre. 0,001 L. Comme 1 gramme : 0,001 kg.',
+      non:r => (r === '0,1 L' ? '0,1 L, c’est 1 dixième de litre : 100 mL.' : '0,01 L, c’est 1 centième de litre : 10 mL.') + ' 1 mL : 1 millième de litre. 0,001 L.'});
+    S.vide(); c07_sansVues(); const A = c07_cuillere(S, {but:5});
+    await essaie(S, A, {but:'Il faut 0,005 L de sirop. Verse-le dans la petite cuillère.', nomme:() => { const t = A.total(); return t ? `Tu as versé ${t} mL : ${kg3(t)} L. ` + (t > 5 ? `C’est ${t - 5} mL de trop.` : `Il manque ${5 - t} mL.`) : 'La cuillère est vide.'; },
+      indice:'0,005 L : le 5 est à la 3e place. 5 millièmes de litre. 1 millième de litre : 1 mL.', montre:'5 fois 1 mL : 5 mL.'});
+    await c07_dis(S, 'Une petite cuillère : 5 mL. Ça s’écrit 0,005 L.');
+    S.vide(); c07_sansVues(); cadre(S, 48, 246); c07_bouteille(S, 170, 150, '0,03 L');
+    await c07_q(S, {q:'Un petit flacon de sirop : 0,03 L. C’est…', opts:['3 mL', '30 mL', '300 mL'], bon:'30 mL', apres:() => { S.svg.textContent = ''; cadre(S, 84, 200); [70, 170, 270].forEach(x => S.svg.append(c07_dose(x, 136, '10 mL', 1.5))); S.svg.append(tx(170, 192, '3 fois 10 mL : 30 mL', 'etiq', 17)); },
+      oui:'Le 3 est à la 2e place : 3 centièmes de litre. 1 centième de litre : 10 mL. 10, 20, 30 mL.', non:r => (r === '3 mL' ? '3 mL, ce serait 0,003 L.' : '300 mL, ce serait 0,3 L.') + ' Ici, 3 centièmes de litre. 1 centième de litre : 10 mL. 10, 20, 30 mL.'}); }, null, 'cuillere'),
   /* Les kilomètres : « kilo » veut dire mille. 1 km = 1000 m. Puis 1,5 km pas à pas : 1 km entier, 5 dixièmes de km, le tout. */
   sc([], async S => { c07_sansVues(); cadre(S, 78, 182); const J = c07_jauge(S, 110, 'Une route de 1 kilomètre', {u:'m', fin:' '});
     await c07_q(S, {q:'Kilo veut dire mille : 1 kilo, c’est 1000 grammes. Et 1 kilomètre, c’est combien de mètres ?', opts:['10 m', '100 m', '1000 m'], bon:'1000 m', anime:() => J.va(1000, true),
@@ -214,7 +227,7 @@ const CM = [
 
 /* ───────── le défi : ce que la leçon a fait faire, avec des nombres jamais vus ───────── */
 const DM = [
-  QD('Comparer deux poids', 6, S => { c07_sansVues(); const [g, pt] = pick([['0,705', '0,7'], ['0,81', '0,8'], ['0,256', '0,2'], ['0,109', '0,09'], ['0,6', '0,512'], ['0,45', '0,208'], ['0,3', '0,275'], ['0,02', '0,008']]), G = Math.round(1000*parseFloat(g.replace(',', '.'))), P = Math.round(1000*parseFloat(pt.replace(',', '.')));
+  QD('Comparer deux poids', 6, S => { c07_sansVues(); const [g, pt] = pick([['0,705', '0,7'], ['0,81', '0,8'], ['0,256', '0,2'], ['0,109', '0,09'], ['0,6', '0,512'], ['0,45', '0,208'], ['0,3', '0,275'], ['0,31', '0,309'], ['0,02', '0,008']]), G = Math.round(1000*parseFloat(g.replace(',', '.'))), P = Math.round(1000*parseFloat(pt.replace(',', '.')));
     return qcm(S, {q:'Le plus lourd ?', opts:[{h:g + ' kg', v:'b'}, {h:pt + ' kg', v:'x'}], avant:() => { cadre(S, 48, 240); c07_etiquette(S, 62, g + ' kg'); c07_etiquette(S, 168, pt + ' kg'); },
       apres:() => { c07_etiquette(S, 62, kg3(G) + ' kg', G + ' g'); c07_etiquette(S, 168, kg3(P) + ' kg', P + ' g'); }, pq:`Avec 3 chiffres partout : ${kg3(G)} et ${kg3(P)}. ${c07_duelDit(G, P)} ${G} g contre ${P} g.`}); }),
   QD('Peser un poids écrit en kilos', 3, S => { const but = pick([340, 260, 180, 205, 35, 95, 410, 62]), A = c07_balance(S, {but});
@@ -224,7 +237,7 @@ const DM = [
   /* les zéros, dans les trois sens : la bonne réponse n'est ni toujours la plus grosse, ni toujours la plus petite */
   QD('Les zéros', 5, S => { c07_sansVues(); const k = pick([3, 4, 6, 7, 8]), cas = pick([0, 1, 2]);
     const T = ['0,' + k + '00', '0,0' + k, '0,00' + k][cas], gz = [100*k, 10*k, k][cas], dz = {avant:() => { cadre(S, 96, 168); c07_etiquette(S, 110, T + ' kg'); }, apres:() => { cadre(S, 96, 180); c07_rangP(S, Array(k).fill([100, 10, 1][cas]), 150, `${T} kg : ${k} poids de ${[100, 10, 1][cas]} g. ${gz} g.`, 'etiq'); }};
-    return cas === 0 ? qcm(S, {...dz, q:`0,${k}00 kg, c’est le même poids que…`, opts:[`0,${k} kg`, `0,0${k} kg`, `0,00${k} kg`], pq:`Les zéros à la fin n’ajoutent rien : 0,${k}00 = 0,${k}. ${100*k} g des deux côtés.`})
+    return cas === 0 ? qcm(S, {...dz, q:`0,${k}00 kg, c’est le même poids que…`, opts:[`0,${k} kg`, `0,0${k} kg`, `0,00${k} kg`], pq:`Après la virgule, les zéros à la fin n’ajoutent rien : 0,${k}00 = 0,${k}. ${100*k} g des deux côtés.`})
       : cas === 1 ? qcm(S, {...dz, q:`0,0${k} kg, c’est…`, opts:[gram(10*k), gram(100*k), gram(k)], pq:`Le ${k} est à la 2e place après la virgule : ${k} centièmes. ${k} poids de 10 g : ${10*k} g.`})
       : qcm(S, {...dz, q:`0,00${k} kg, c’est…`, opts:[gram(k), gram(10*k), gram(100*k)], pq:`Le ${k} est à la 3e place après la virgule : ${k} millièmes. ${k} poids de 1 g : ${k} g.`}); }),
   QD('Ce que vaut chaque chiffre', 4, S => { c07_sansVues(); const ch = pick([[3, 4, 7], [2, 6, 8], [4, 7, 3], [6, 3, 9], [8, 2, 4], [7, 9, 2]]), i = pick([0, 1, 2]), c = ch[i], T = '0,' + ch.join('');
@@ -240,7 +253,7 @@ const DM = [
       ['Un verre : 0,2 L. C’est…', '200 mL', '20 mL', '2 mL', '0,2 L : 2 dixièmes de litre. 1 dixième de litre : 100 mL. 2 fois 100 : 200 mL.'], ['Une cuillère de sirop : 0,005 L. C’est…', '5 mL', '50 mL', '500 mL', '0,005 L : 5 millièmes de litre. 1 millième de litre : 1 mL. Donc 5 mL.'],
       ['Un petit flacon : 0,05 L. C’est…', '50 mL', '500 mL', '5 mL', '0,05 L : 5 centièmes de litre. 1 centième de litre : 10 mL. 5 fois 10 : 50 mL.'], ['Une tasse : 150 mL. C’est…', '0,15 L', '1,5 L', '0,015 L', '150 mL : 100 mL et 50 mL. 1 dixième de litre et 5 centièmes : 0,15 L.'],
       ['Une brique de jus : 0,75 L. C’est…', '750 mL', '75 mL', '7500 mL', '0,75 = 0,750. 7 dixièmes de litre : 700 mL. 5 centièmes : 50 mL. 750 mL.'], ['Un fond de verre : 20 mL. C’est…', '0,02 L', '0,2 L', '0,002 L', '20 mL : 2 fois 10 mL. 10 mL, c’est 1 centième de litre. 2 centièmes : 0,02 L.']]), mot = q.match(/: (.+?)\. /)[1], ml = parseInt(/mL$/.test(bon) ? bon : mot, 10);
-    return qcm(S, {q, opts:[bon, f1, f2], pq, avant:() => { cadre(S, 96, 168); c07_etiquette(S, 110, mot); }, apres:() => { S.svg.textContent = ''; const V = c07_verre(S, {muet:true}); V.set(ml); V.trait(ml, /mL$/.test(bon) ? mot : bon); }}); }),
+    return qcm(S, {q, opts:[bon, f1, f2], pq, avant:() => { cadre(S, 96, 168); c07_etiquette(S, 110, mot); }, apres:() => { S.svg.textContent = ''; if(ml < 10){ c07_cuillere(S, {but:ml, vue:true}); return; } const V = c07_verre(S, {muet:true}); V.set(ml); V.trait(ml, /mL$/.test(bon) ? mot : bon); }}); }),
   QD('Placer un nombre sur la règle', 7, S => { c07_sansVues(); const [c, k] = pick([[47, 3], [26, 8], [81, 4], [63, 7], [38, 2], [54, 6]]), R = c07_regle(S, {lo:100*c, hi:100*c + 100, pas:10}); R.etiq('bouts'); const A = R.curseur(k);
     return uneFois(S, A, `Place 0,${c}${k} sur la règle.`, () => `Ta flèche était sur ${R.nom(A.i())}. 0,${c}${k} : ${plu(k, 'millième')} après 0,${c}. Le ${k}e trait.`).then(ok => { R.sansCurseur(); R.pointe(k, '0,' + c + k); return ok; }); })
 ];

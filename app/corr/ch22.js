@@ -7,6 +7,7 @@ const C22_CSS = `.c22arc{fill:none;stroke:var(--accent);stroke-width:2.2;stroke-
 .c22g2{fill:var(--fond2,#F1F4FA)}.c22m{fill:var(--carte);stroke:var(--trait2);stroke-width:1.5}.c22m.ici{stroke:var(--accent);stroke-width:3}.c22m.vide{stroke-dasharray:5 5;fill:none}
 .c22f{fill:#FFFDF8;stroke:#A9977C;stroke-width:1}.c22h{fill:#F3E9D6;stroke:#A9977C;stroke-width:1}.c22d{fill:#E6D8BD;stroke:#A9977C;stroke-width:1}
 .c22axe{stroke:var(--encre);stroke-width:3;stroke-linecap:round}.c22o{fill:var(--haut)}.c22v{fill:var(--cent)}.c22z{stroke:var(--bas);stroke-width:4}
+.c22cle{fill:var(--accent)}.c22t{fill:#5B4E3A}
 .c22case{fill:var(--carte);stroke:var(--accent);stroke-width:2.5}`;
 const c22_css = () => { if(!$('c22css')) document.head.append(h('style', {id:'c22css'}, C22_CSS)); };
 lexAjoute('million', 'millions?', 'Un million', 'Mille fois mille : 1 000 000. Un 1 suivi de 6 zéros.');
@@ -37,15 +38,16 @@ const c22_liste = p => { $('ans').classList.add('long'); lie.serre && lie.serre(
 /* ───── le tableau à glissades, avec les puissances ─────
    o = {n, but, g, dc, neg (les colonnes 10⁰, 10⁻¹… portent leur puissance : seulement après l'escalier), k0, stat, muet, bas, on, sansAt}
    Au-dessus de chaque colonne : la puissance ET le mot. Les flèches comptent les glissades : 1, 2, 3… L'exposant du calcul, lui, n'est jamais écrit à la place de l'élève. */
-const C22_NOMS = {9:'milliards', 6:'millions', 3:'milliers', 2:'centaines', 1:'dizaines', 0:'unités', '-1':'dixièmes', '-2':'centièmes', '-3':'millièmes', '-6':'millionièmes'};
+const C22_NOMS = {9:'milliards', 6:'millions', 5:'centaines de mille', 4:'dizaines de mille', 3:'milliers', 2:'centaines', 1:'dizaines', 0:'unités', '-1':'dixièmes', '-2':'centièmes', '-3':'millièmes', '-6':'millionièmes'};
 function c22_glisse(S, o){ c22_css(); const G = o.g, Dc = o.dc === undefined ? 3 : o.dc, NC = G + Dc, W = Math.min(58, 312/NC), X0 = (340 - NC*W)/2, large = NC >= 9 || G > 6, serre = W < 56, [ent, decs = ''] = String(o.n).replace(/[\s\u00a0]/g, '').split(','), c0 = Array(NC).fill('');
   ent.split('').forEach((c, i) => { c0[G - ent.length + i] = c; }); decs.split('').forEach((c, i) => { c0[G + i] = c; });
   const a = c0.findIndex(c => c && c !== '0'), b = NC - 1 - c0.slice().reverse().findIndex(c => c && c !== '0'), sig = c0.slice(a, b + 1), L = sig.length, kmin = b - (NC - 1), kmax = a, cx = i => X0 + i*W + W/2, fz = Math.min(38, W*.82), yP = 54;
-  const g = s('g', {class:'glisse'}), fonds = s('g'), arcs = s('g'), zs = s('g'), yT = yP + (large ? 22 : serre ? 37 : 22), yM = yT + 24, yB = yM + 52, yc = yM + 26 + fz*.36; g.append(fonds);
+  const g = s('g', {class:'glisse'}), fonds = s('g'), arcs = s('g'), zs = s('g'), haut4 = !large && G > 4 ? G - 4 : 0, yT = yP + (large ? 22 : serre ? 37 + 14*haut4 : 22), hc = haut4 ? 40 : 52, yM = yT + 24, yB = yM + hc, yc = yM + hc/2 + fz*.36; g.append(fonds);
   for(let i = 0; i < NC; i++){ const e = G - 1 - i, x = cx(i), cls = 'etiq' + (e >= 0 ? '' : ' ' + (['fh', 'fc', 'fm'][-e - 1] || 'doux'));
     fonds.append(s('rect', {x:X0 + i*W, y:yT, width:W, height:yB - yT, class:'gcol' + (e < 0 ? ' dec' : '')}));
     g.append(e >= 1 || o.neg ? c22_t(x, yP, c22_P(e), cls, W < 40 && e < 0 ? 13.5 : W < 36 ? 14.5 : 16) : tx(x, yP, c22_val(e), cls, 14));
-    const nm = C22_NOMS[e]; if(nm && (!large || e % 3 === 0)){ const z = large ? 12 : serre ? 13 : Math.min(13, W/5), w = nm.length*z*.29; g.append(tx(Math.max(w + 2, Math.min(338 - w, x)), yP + (!large && serre && i % 2 ? 30 : 16), nm, cls, z)); } }
+    const nm = C22_NOMS[e]; if(nm && (!large || e % 3 === 0)){ const z = large ? 12 : serre ? 13 : Math.min(13, W/5), rang = large || !serre ? 0 : haut4 === 1 && e === 3 ? 2 : haut4 === 2 && e === 4 ? 2 : i % 2;      // « dizaines de mille » tient sur deux lignes ; le voisin descend d'une ligne
+      nm.replace(' de mille', '|de mille').split('|').forEach((m, j) => { const w = m.length*z*.29; g.append(tx(Math.max(w + 2, Math.min(338 - w, x)), yP + 16 + 14*(rang + j), m, cls, z)); }); } }
   g.append(s('line', {x1:X0, y1:yM, x2:X0 + NC*W, y2:yM, class:'c08sep'}));
   c0.forEach((c, i) => { if(c !== '' && i >= Math.min(a, G - 1)) g.append(tx(cx(i), yT + 18, c, 'c08fant', 16)); });
   const ch = sig.map(d => { const t = s('text', {x:0, y:yc, class:'gch', style:`font-size:${fz}px;transition:transform .45s cubic-bezier(.3,1.1,.5,1)`}); t.textContent = d; return t; }), xv = X0 + G*W;
@@ -53,10 +55,10 @@ function c22_glisse(S, o){ c22_css(); const G = o.g, Dc = o.dc === undefined ? 3
   S.svg.append(g); S.svg.classList.add('stable'); const H = yB + (Dc ? 38 : 16) + (o.bas || 0); cadre(S, 0, H);
   let k = o.k0 || 0, but = o.but, dep = k, libre = !o.stat, montre = false, nr = 0;
   const besoin = () => { const f = a - k, l = f + L - 1, z = []; for(let i = l + 1; i <= G - 1; i++) z.push(i); for(let i = G - 1; i < f; i++) z.push(i); return z; };
-  const lit = () => c22_fois(o.n, k), bg = h('button', {'aria-label':'Faire glisser les chiffres d’une colonne vers la gauche'}, '◀ à gauche'), bd = h('button', {'aria-label':'Faire glisser les chiffres d’une colonne vers la droite'}, 'à droite ▶');
+  const lit = () => c22_fois(o.n, k), bg = h('button', {'aria-label':'Faire glisser les chiffres d’une colonne vers la gauche'}, '← à gauche'), bd = h('button', {'aria-label':'Faire glisser les chiffres d’une colonne vers la droite'}, 'à droite →');
   const maj = () => { ch.forEach((t, j) => { t.style.transform = `translateX(${cx(a - k + j)}px)`; }); zs.textContent = ''; besoin().forEach(i => { const t = tx(cx(i), yc, '0', 'gch gz'); t.style.fontSize = fz + 'px'; zs.append(t); });
     arcs.textContent = ''; const d = Math.sign(k); for(let j = 1; j <= Math.abs(k); j++){ const x1 = cx(a - d*(j - 1)), x2 = cx(a - d*j), xm = (x1 + x2)/2, y = yP - 17, v = Math.sign(x2 - x1); arcs.append(s('path', {d:`M${x1 + v*2},${y} Q${xm},${y - 20} ${x2 - v*2},${y}`, class:'c22arc'}), s('path', {d:`M${x2 - v*2},${y + 1} l${-v*8},-2 l${v*5},-7Z`, class:'c22pt'}), tx(xm, y - 14, j, 'c22nb', 14)); }
-    if(!o.muet && !o.stat) S.vif(k ? `<span class="nw">${plu(Math.abs(k), 'glissade')} à\u00a0${c22_sens(k)}\u00a0:</span> <span class="nw">${lit()}</span>` : c22_esp(o.n));
+    if(!o.muet && !o.stat) S.vif(k ? `<span class="nw">${plu(Math.abs(k), 'glissade')} ${dep ? 'depuis\u00a0' + o.n : 'à\u00a0' + c22_sens(k)}\u00a0:</span> <span class="nw">${lit()}</span>` : c22_esp(o.n));
     bg.disabled = !libre || k >= kmax; bd.disabled = !libre || k <= kmin; if(o.on) o.on(k); };
   const boutons = () => { $('outils').hidden = false; $('outils').append(h('div', {class:'recol'}, bg, bd)); if(!o.muet) $('vif').className = 'gros'; };
   bg.onclick = () => { if(libre && k < kmax){ k++; maj(); } }; bd.onclick = () => { if(libre && k > kmin){ k--; maj(); } };
@@ -75,7 +77,7 @@ async function c22_glisser(S, A, phrase, op){ const but = A.but(), dep = A.dep()
   await essaie(S, A, {but:phrase,
     nomme:() => { const f = A.k() - dep; if(!f) return `Les chiffres n’ont pas encore bougé. ${c22_ec(q)}, c’est ${c22_ec(un)}, ${N} fois de suite.`;
       if(Math.sign(f) !== Math.sign(d)) return `Là, c’est ${A.lit()} : plus ${f > 0 ? 'grand' : 'petit'} que ${de}. ${c22_ec(q)}, ça rend plus ${d > 0 ? 'grand' : 'petit'}. Glisse dans l’autre sens.`;
-      return `Là, c’est ${A.lit()}. Tu as fait ${plu(Math.abs(f), 'glissade')}. Il en faut ${N}.`; },
+      return `Là, c’est ${A.lit()}. ${dep ? `Depuis ${de}, tu` : 'Tu'} as fait ${plu(Math.abs(f), 'glissade')}. Il en faut ${N}.`; },
     indice:() => `${c22_ec(q)}, c’est ${c22_ec(un)}, ${N} fois de suite : ${plu(N, 'glissade')} vers la ${c22_sens(d)}. ${dep ? `La dernière flèche portera le numéro ${Math.abs(but)}.` : 'Compte les flèches au-dessus du tableau.'}`,
     montre:`${plu(N, 'glissade')} vers la ${c22_sens(d)} : ${c22_fois(A.n, but)}.`}); $('outils').textContent = ''; S.at = null; return A; }
 
@@ -115,10 +117,14 @@ function c22_escalier(S, hi, lo, bas){ c22_css(); S.svg.classList.add('stable');
   E.va = (b, ce, cv) => { E.bas = b; E.cacheE = !!ce; E.cacheV = !!cv; E.draw(); }; return E.draw(); }
 /* où sont-ils ? de −10 à 10, avec zéro en bleu */
 function c22_ligne(S, neg, pos, lp){ c22_css(); const px = v => 170 + v*14.5, y = 130; S.svg.append(s('line', {x1:14, y1:y, x2:326, y2:y, class:'c22axe'}), s('line', {x1:170, y1:y - 16, x2:170, y2:y + 16, class:'c22z'}), tx(170, y + 40, '0', 'etiq fb', 20), s('circle', {cx:px(neg), cy:y, r:8, class:'c22v'}), tx(px(neg) + 8, y + 40, rel(neg), 'etiq fc', 20), tx(px(1), y + 40, '1', 'etiq doux', 16), s('line', {x1:px(1), y1:y - 7, x2:px(1), y2:y + 7, class:'c22axe'}),
-    s('circle', {cx:px(pos) + 2, cy:y, r:5, class:'c22o'}), s('path', {d:`M${px(pos) + 3},${y - 10} L196,${y - 44}`, class:'c22arc'}), c22_t(222, y - 54, lp, 'etiq fh', 22), tx(86, y + 72, '◀ sous zéro', 'etiq doux', 15), tx(254, y + 72, 'au-dessus de zéro ▶', 'etiq doux', 15)); S.svg.classList.add('stable'); cadre(S, 44, 222); }
+    s('circle', {cx:px(pos) + 2, cy:y, r:5, class:'c22o'}), s('path', {d:`M${px(pos) + 3},${y - 10} L196,${y - 44}`, class:'c22arc'}), c22_t(222, y - 54, lp, 'etiq fh', 22), tx(86, y + 72, '← sous zéro', 'etiq doux', 15), tx(254, y + 72, 'au-dessus de zéro →', 'etiq doux', 15)); S.svg.classList.add('stable'); cadre(S, 44, 222); }
 /* des lignes écrites, l'une sous l'autre */
 function c22_lignes(S, L, z, y0, pas){ c22_css(); S.svg.classList.add('stable'); L.forEach((t, i) => S.svg.append(c22_t(170, (y0 || 60) + i*(pas || 46), t, 'etiq', z || 26))); cadre(S, (y0 || 60) - (z || 26) - 14, (y0 || 60) + (L.length - 1)*(pas || 46) + 24); }
-const c22_ico = (S, i, t, z) => { c22_css(); S.svg.append(tx(170, 146, i, 'ico', 92), c22_t(170, 214, t, 'etiq', z || 24)); S.svg.classList.add('stable'); cadre(S, 48, 234); };
+/* la liste des puissances, avec le nom de chaque nombre à côté */
+function c22_noms(S, n, cache){ c22_css(); S.svg.textContent = ''; S.svg.classList.add('stable'); ['dix', 'cent', 'mille', 'dix mille', 'cent mille'].slice(0, n).forEach((m, i) => { const pas = n > 4 ? 38 : 46, y = 52 + i*pas; S.svg.append(c22_t(112, y, `10${'¹²³⁴⁵'[i]} = ${c22_val(i + 1)}`, 'etiq', 25), tx(270, y, cache && i === n - 1 ? '?' : m, i === n - 1 ? 'etiq fh' : 'etiq doux', 19)); }); cadre(S, 16, 52 + (n - 1)*(n > 4 ? 38 : 46) + 20); }
+const c22_ico = (S, i, t, z) => { c22_css(); S.svg.append(typeof i === 'function' ? i() : tx(170, 146, i, 'ico', 92), c22_t(170, 214, t, 'etiq', z || 24)); S.svg.classList.add('stable'); cadre(S, 48, 234); };
+/* une clé USB : le bout en métal avec ses deux trous, puis le corps */
+const c22_cle = () => { const g = s('g'); g.append(s('rect', {x:76, y:92, width:52, height:44, rx:3, class:'c22d'}), s('rect', {x:88, y:102, width:9, height:9, class:'c22t'}), s('rect', {x:88, y:117, width:9, height:9, class:'c22t'}), s('rect', {x:126, y:80, width:138, height:68, rx:14, class:'c22cle'}), s('circle', {cx:244, cy:114, r:8, class:'c22f'})); return g; };
 /* combien de zéros au bout d'un nombre entier */
 const c22_zeros = t => t.includes(',') ? 0 : (t.replace(/\u00a0/g, '').match(/0*$/) || [''])[0].length;
 /* le clavier du chapitre 8, avec un calcul écrit en puissances */
@@ -148,12 +154,14 @@ const CPU = [
     await c22_dis(S, '10 × 10 × 10 × 10 = 10⁴', 'Le 10 est écrit 4 fois. On lit : dix puissance quatre.');
     c22_vide(S); c22_lignes(S, ['10²'], 60, 110);
     await c22_q(S, {q:'Et 10² ? C’est…', opts:['100', '20', '12'], apres:() => { S.svg.textContent = ''; c22_lignes(S, ['10² = 10 × 10', '= 100'], 32, 80, 50); }, oui:'Le 10 est écrit 2 fois : 10 × 10 = 100.', non:r => r === 'x1' ? '20, c’est 10 × 2. Ici, on écrit 2 fois le 10 : 10 × 10 = 100.' : '12, c’est 10 + 2. Ici, on écrit 2 fois le 10 : 10 × 10 = 100.'});
-    c22_vide(S); c22_lignes(S, ['10¹ = 10', '10² = 100', `10³ = ${M}`, `10⁴ = ${c22_val(4)}`], 27, 60, 48);
+    c22_vide(S); c22_noms(S, 4, true);
     await c22_dis(S, 'Regarde la liste. 10¹, c’est le 10 écrit une seule fois : 10.', 'Compte les zéros : 1, 2, 3, 4. Comme l’exposant. À chaque « × 10 », un zéro de plus.');
-    await c22_q(S, {q:'Alors 10⁵, c’est un 1 suivi de…', opts:['5 zéros', '4 zéros', '50 zéros'], apres:() => { S.svg.append(c22_t(170, 252, `10⁵ = ${c22_val(5)}`, 'etiq fh', 27)); cadre(S, 19, 276); }, oui:`10⁵ = ${c22_val(5)}. 5 fois « × 10 » : 5 zéros.`, non:r => r === 'x1' ? '4 zéros, c’est 10⁴. L’exposant est 5 : 5 zéros.' : 'Le 10 est écrit 5 fois, pas 50 fois. Chaque « × 10 » donne un zéro : 5 zéros.'});
+    await c22_q(S, {q:`${c22_val(4)}. Comment ça se lit ?`, opts:['dix mille', 'cent mille', 'mille dix'], apres:() => c22_noms(S, 4), oui:'10, puis 3 zéros : dix mille. C’est 10 fois mille.', non:x => x === 'x1' ? 'Cent mille, c’est 100 fois mille. Ici, devant les 3 derniers zéros, il y a 10 : dix mille.' : 'Mille dix, c’est mille et encore dix. Ici, c’est 10 fois mille : dix mille.'});
+    await c22_q(S, {q:'Alors 10⁵, c’est un 1 suivi de…', opts:['5 zéros', '4 zéros', '50 zéros'], apres:() => c22_noms(S, 5), oui:`5 fois « × 10 » : 5 zéros. ${c22_val(5)} se lit : cent mille.`, non:r => r === 'x1' ? '4 zéros, c’est 10⁴. L’exposant est 5 : 5 zéros.' : 'Le 10 est écrit 5 fois, pas 50 fois. Chaque « × 10 » donne un zéro : 5 zéros.'});
     c22_vide(S); A = c22_regle(S, {haut:c22_val(6), but:6});
     await essaie(S, A, {but:'Dans l’autre sens. Quel exposant donne ce nombre ?', nomme:() => `Là, ${c22_P(A.val())}, c’est ${c22_val(A.val())}. Il faut ${A.val() < 6 ? 'plus' : 'moins'} de zéros.`, indice:'Compte les zéros du nombre, en haut. Ils sont rangés par 3.', montre:'3 zéros, et encore 3 zéros : 6. L’exposant est 6.'});
-    await c22_dis(S, `${c22_val(6)} = 10⁶`, 'Attention. Compter les zéros marche quand la puissance est toute seule. Avec un autre nombre devant, ça change. Tu vas le voir.'); }, undefined, 'compter'),
+    await c22_dis(S, `${c22_val(6)} = 10⁶`, 'On lit : un million. C’est mille fois mille.');
+    await c22_dis(S, 'Attention.', 'Compter les zéros marche quand la puissance est toute seule. Avec un autre nombre devant, ça change. Tu vas le voir.'); }, undefined, 'compter'),
 
   /* 1. × 10³ : 3 glissades. Puis le piège des zéros, tout de suite. */
   sc([pList('n', 'Le nombre', ['2,5', '0,48', '3,4', '1,25']), p('k', 'L’exposant', 2, 4, 3)], async (S, v) => { const {n, k} = v, q = `${n} × ${c22_P(k)}`, r = c22_fois(n, k), z = c22_zeros(r), d = n.split(',')[1].length;
@@ -167,12 +175,15 @@ const CPU = [
   /* 2. 10⁻¹ : il parie, puis il descend l'escalier lui-même. 10¹, 10⁰, 10⁻¹ arrivent chacun à leur tour. */
   async S => { c22_ico(S, '🏷️', 'prix : 10⁻¹ €');
     const r = await c08_pari(S, 'Une drôle d’étiquette. L’exposant a un signe moins. Ton pari : 10⁻¹, c’est…', shuffle(['0,1', '−10', '−1']), '0,1');
-    c22_vide(S); const E = c22_escalier(S, 3, -1, 3);
+    c22_vide(S); let E = c22_escalier(S, 3, -1, 3);
     S.ask('Pour savoir, on descend un escalier. À chaque marche, on divise par 10.'); await S.bouton('÷ 10 : descendre'); E.va(2, true);
     await c22_q(S, {q:`${c22_val(3)} ÷ 10 = 100. L’exposant était 3. Il devient…`, opts:['2', '1', '30'], apres:() => E.va(2), oui:'100, c’est 10². Un « ÷ 10 » : l’exposant baisse de 1.', non:() => '100, c’est 10 × 10 : le 10 est écrit 2 fois. L’exposant est 2. Il a baissé de 1.'});
     S.ask('Encore une marche.'); await S.bouton('÷ 10 : descendre'); E.va(1); S.ask('100 ÷ 10 = 10. C’est 10¹. L’exposant a encore baissé de 1.'); await S.bouton('÷ 10 : descendre'); E.va(0, true);
     await c22_q(S, {q:'10 ÷ 10 = 1. Les exposants : 3, 2, 1, et maintenant…', opts:['0', '1', '10'], apres:() => E.va(0), oui:'10⁰ = 1.', non:() => 'À chaque marche, l’exposant baisse de 1. Après 3, 2, 1, vient 0. Donc 10⁰ = 1.'});
-    await c22_dis(S, '10⁰ = 1. C’est bizarre ?', '10⁰ ne vaut pas zéro. On part de 1, et on ne fait aucun « × 10 ». Il reste 1.');
+    const L0 = ['10² = 1 × 10 × 10', '10¹ = 1 × 10', '10⁰ = 1'], voir = n => { S.svg.textContent = ''; L0.slice(0, n).forEach((t, i) => S.svg.append(c22_t(170, 56 + i*52, t, i === n - 1 ? 'etiq fh' : 'etiq', 27))); cadre(S, 18, 184); };
+    c22_vide(S); voir(1); S.ask('10⁰ = 1. C’est bizarre ? Regarde 10². On peut écrire un 1 devant : 1 × 100, c’est encore 100.'); await S.bouton('Enlever un « × 10 »'); voir(2);
+    await c22_q(S, {q:'Voilà 10¹. Enlève encore un « × 10 ». Il reste…', opts:['1', '0', '10'], apres:() => voir(3), oui:'Il n’y a plus de « × 10 ». Il reste le 1 du début : 10⁰ = 1.', non:x => x === 'x1' ? 'On n’enlève pas le 1 du début. Il reste 1 : 10⁰ = 1.' : '10, c’est 1 × 10. Sans le « × 10 », il reste 1 : 10⁰ = 1.'});
+    c22_vide(S); E = c22_escalier(S, 3, -1, 0);
     S.ask('On ne s’arrête pas là. Divise encore 1 par 10.'); await S.bouton('÷ 10 : descendre'); E.va(-1, true, true);
     await c22_q(S, {q:'1 ÷ 10 =', opts:['0,1', '0', '−1'], apres:() => E.va(-1, true), oui:'1 coupé en 10 : un dixième. C’est 0,1.', non:x => x === 'x1' ? 'Il reste un petit morceau : 1 coupé en 10, c’est un dixième. 0,1.' : '1 coupé en 10, ça donne un petit morceau, pas une dette. Un dixième : 0,1.'});
     await c22_q(S, {q:'Et l’exposant ? Il baisse encore de 1 : 3, 2, 1, 0, puis…', opts:['−1', '1', '0,1'], apres:() => E.va(-1), oui:'Un de moins que 0 : c’est −1. Donc 10⁻¹ = 0,1.', non:() => 'Juste sous 0, il y a −1. C’est l’exposant qui passe sous zéro, pas le nombre. 10⁻¹ = 0,1.'});
@@ -229,6 +240,14 @@ const CPU = [
     await c22_q(S, {q:'Sur une boîte de médicament : 500 mg. Le petit « m » devant « g » veut dire…', opts:['milli : des millièmes de gramme', 'mille : des milliers de grammes', 'méga : des millions de grammes'], oui:'500 millièmes de gramme : la moitié d’un gramme.', non:x => x === 'x1' ? '500 mille grammes, ce serait 500 kilos ! Le petit m, c’est milli : un millième.' : 'Méga s’écrit avec un grand M. Le petit m, c’est milli : un millième.'});
     c22_vide(S); c22_lignes(S, ['centi : 10⁻²', 'milli : 10⁻³'], 28, 86, 54); await c22_dis(S, 'Tu les connais déjà.', '1 centime, c’est 10⁻² €. 1 millimètre, c’est 10⁻³ m. Et 1 kilomètre, c’est 10³ m.'); }, undefined, 'centi'),
 
+  /* Le palier : deux rappels, puis une vraie pause avant la notation scientifique. */
+  sc([], async S => { c22_vide(S); const E = c22_escalier(S, 1, -2, -2); E.va(-2, false, true);
+    await c22_q(S, {q:'Deux rappels. D’abord l’escalier. 10⁻², c’est…', opts:['0,01', '0,1', '−100'], apres:() => E.va(-2), oui:'1 divisé 2 fois par 10 : 0,01.', non:x => x === 'x1' ? '0,1, c’est la marche au-dessus : 10⁻¹. Une marche plus bas : 0,01.' : 'Le moins de l’exposant dit : on divise. Rien ne passe sous zéro. 0,01.'});
+    c22_vide(S); c22_lignes(S, ['2,6 × 10³'], 42, 120);
+    await c22_q(S, {q:'Puis les glissades. Pour 2,6 × 10³, on fait…', opts:['3 glissades à gauche', '3 glissades à droite', '3 zéros au bout de 2,6'], apres:() => { S.svg.textContent = ''; c22_lignes(S, ['2,6 × 10³', `= ${c22_fois('2,6', 3)}`], 34, 84, 54); }, oui:`× 10, 3 fois de suite : ${c22_fois('2,6', 3)}.`, non:x => x === 'x1' ? `À droite, on divise. L’exposant 3 n’a pas de signe moins : on multiplie. 3 glissades à gauche : ${c22_fois('2,6', 3)}.` : `On compte les glissades, pas les zéros. 3 glissades à gauche : ${c22_fois('2,6', 3)}.`}, true);
+    c22_vide(S); c22_lignes(S, ['10⁻² = 0,01', `2,6 × 10³ = ${c22_fois('2,6', 3)}`], 26, 84, 54);
+    S.ask('Tu sais lire et calculer avec les puissances de 10.'); S.note('C’est le bon moment pour t’arrêter. La suite peut attendre demain. Ta page est gardée. Pour sortir, touche la croix, en haut.'); await S.suite('Je continue'); }, undefined, 'pause'),
+
   /* À quoi ça sert : un nombre vraiment trop long. */
   sc([], async S => { const D = c22_esp('1400000000'); c22_ico(S, '🪐', `${D} km`, 24);
     await c22_q(S, {q:'Saturne est une planète. Voici sa distance au Soleil. Quelle copie est la bonne ?', opts:[D, c22_esp('140000000'), c22_esp('14000000000')], oui:'Tu as compté les zéros un par un. C’est long.', non:x => (x === 'x1' ? 'Dans ta copie, il manque un zéro.' : 'Dans ta copie, il y a un zéro de trop.') + ' Avec un nombre si long, c’est facile de se tromper.'}, true);
@@ -236,7 +255,7 @@ const CPU = [
 
   /* 5. 32 000 = 3,2 × 10⁴ : il divise 4 fois, puis il rattrape. L'exposant vient de lui. */
   sc([pList('n', 'Le nombre', ['32000', '4500', '150000'], '32000', milliers)], async (S, v) => { const n = v.n, N = n.length - 1, E = c22_esp(n), r = c22_fois(n, -N), d = n[0];
-    c22_ico(S, '🏟️', `${E} spectateurs`); await c22_dis(S, `${E} personnes dans un stade.`, 'On va écrire ce nombre plus court. Le but : un seul chiffre avant la virgule. Un chiffre de 1 à 9.');
+    c22_ico(S, '🏟️', `${E} spectateurs`); await c22_dis(S, `${E} personnes dans un stade.`, 'On va l’écrire comme les savants : un seul chiffre avant la virgule, de 1 à 9. À la page d’après, tu verras pourquoi.');
     c22_vide(S); let A = c22_glisse(S, {n, but:-N, g:N + 2, dc:2, neg:true});
     await essaie(S, A, {but:`Fais glisser ${E}. Je veux un seul chiffre avant la virgule.`, nomme:() => A.avant() ? `Là, c’est ${A.lit()} : ${plu(A.avant(), 'chiffre')} avant la virgule. Il en faut un seul.` : `Là, c’est ${A.lit()}. Le chiffre de devant est 0. Il faut un chiffre de 1 à 9.`, indice:`Le ${d} doit arriver dans la colonne des unités, juste avant la virgule. Vers la droite.`, montre:`Le ${d} arrive dans les unités : ${r}.`}); $('outils').textContent = '';
     await c22_q(S, {q:`Tu as fait ÷ 10, ${N} fois. Maintenant, on a ${r}. C’est encore ${E} personnes ?`, opts:[{h:'Non', v:'b'}, {h:'Oui', v:'x'}], fixe:true, oui:`${r}, c’est ${r.includes(',') ? 'moins de ' + (+d + 1) : d} personnes ! On a divisé. Il faut rattraper.`, non:() => `${r}, c’est moins de ${+d + 1} personnes. On a divisé ${N} fois par 10. Il faut rattraper.`});
@@ -245,20 +264,27 @@ const CPU = [
     await c22_q(S, {q:`On retrouve ${E}. Faire × 10, ${N} fois, ça s’écrit…`, opts:[`× ${c22_P(N)}`, `× ${10*N}`, `× ${c22_P(-N)}`], apres:() => { S.vif(c22_ec(`${E} = ${r} × ${c22_P(N)}`)); }, oui:`${c22_ec(`${E} = ${r} × ${c22_P(N)}`)}. Le « × ${c22_P(N)} » rattrape tes ${N} divisions.`, non:x => x === 'x1' ? `× 10, ${N} fois de suite, ce n’est pas × ${10*N}. C’est ${c22_P(N)} : le 10 écrit ${N} fois.` : `Le signe moins veut dire diviser. Ici, on multiplie : ${c22_P(N)}.`});
     c22_vide(S); c22_lignes(S, [E, `= ${r} × ${c22_P(N)}`], 32, 84, 54); await c22_dis(S, 'C’est le même nombre, écrit autrement.', 'Cette écriture s’appelle la <b>notation scientifique</b>. Un chiffre de 1 à 9 avant la virgule, puis × une puissance de 10.'); }),
 
+  /* Pourquoi un seul chiffre : on compare d'un coup d'œil, par l'exposant. */
+  sc([], async S => { c22_vide(S); c22_lignes(S, ['Mars : 2,3 × 10⁸ km', 'Saturne : 1,4 × 10⁹ km'], 24, 84, 54);
+    await c22_q(S, {q:'Deux planètes, et leur distance au Soleil. Laquelle est la plus loin ?', opts:[{h:'Mars', v:'x'}, {h:'Saturne', v:'b'}], fixe:true, apres:() => { S.svg.textContent = ''; c22_lignes(S, [`2,3 × 10⁸ = ${c22_fois('2,3', 8)}`, `1,4 × 10⁹ = ${c22_fois('1,4', 9)}`], 21, 84, 54); }, oui:'Saturne : 9 glissades. Mars : 8 seulement. Les exposants sont différents : ils suffisent.', non:() => '2,3 est plus grand que 1,4. Mais l’exposant compte d’abord : 8 pour Mars, 9 pour Saturne. Saturne est plus loin.'});
+    c22_vide(S); c22_lignes(S, ['Ville A : 9,5 × 10⁴', 'Ville B : 1,2 × 10⁵'], 26, 84, 54);
+    await c22_q(S, {q:'Deux villes, et leur nombre d’habitants. La plus grande ?', opts:[{h:'Ville A', v:'x'}, {h:'Ville B', v:'b'}], fixe:true, apres:() => { S.svg.textContent = ''; c22_lignes(S, [`Ville A : ${c22_fois('9,5', 4)}`, `Ville B : ${c22_fois('1,2', 5)}`], 26, 84, 54); }, oui:'L’exposant 5 est plus grand que 4. Tu n’as rien eu à calculer.', non:() => `9,5 est plus grand que 1,2. Mais l’exposant compte d’abord : 5 pour B, 4 pour A. ${c22_fois('1,2', 5)}, c’est plus que ${c22_fois('9,5', 4)}.`});
+    await c22_dis(S, 'Voilà pourquoi un seul chiffre avant la virgule.', 'Tout le monde écrit pareil. On compare d’abord les exposants : le plus grand gagne. S’ils sont égaux, on compare les nombres devant.'); }, undefined, 'pourquoi'),
+
   /* Tout seul : le nombre ET l'exposant. */
   sc([], async S => { const A = c22_sci(S, {n:'640000', g:7, dc:2}); await essaie(S, A, {but:`Écris ${c22_esp('640000')} en notation scientifique. Fais glisser, puis règle l’exposant.`, nomme:() => A.dit(), indice:() => A.aide(), montre:'5 glissades vers la droite : 6,4. Puis l’exposant 5 rattrape.'});
     await c22_dis(S, c22_ec(`${c22_esp('640000')} = 6,4 × 10⁵`), '5 glissades vers la droite. Pour rattraper : × 10⁵.');
     c22_vide(S); c22_lignes(S, ['64 × 10⁴', `= ${c22_esp('640000')}`], 32, 84, 54);
-    await c22_q(S, {q:'Tom écrit 64 × 10⁴. Ça fait bien le même nombre. Est-ce la notation scientifique ?', opts:[{h:'Non : 64 a deux chiffres', v:'b'}, {h:'Oui : le calcul est juste', v:'x'}], fixe:true, oui:'Le calcul est juste. Mais il faut un seul chiffre avant la virgule : 6,4 × 10⁵.', non:() => 'Le calcul est juste, c’est vrai. Mais la notation scientifique veut un seul chiffre avant la virgule : 6,4 × 10⁵.'}); }, undefined, 'scien2'),
+    await c22_q(S, {q:'Tom écrit 64 × 10⁴. Ça fait bien le même nombre. Est-ce la notation scientifique ?', opts:[{h:'Non : 64 a deux chiffres', v:'b'}, {h:'Oui : le calcul est juste', v:'x'}], fixe:true, oui:'Le calcul est juste. Mais il faut un seul chiffre avant la virgule : 6,4 × 10⁵. Sinon, l’exposant trompe : 4 au lieu de 5.', non:() => 'Le calcul est juste. Mais avec 64, l’exposant trompe : 4 au lieu de 5. On écrit 6,4 × 10⁵.'}); }, undefined, 'scien2'),
 
   /* 6. Un petit nombre : le même geste, dans l'autre sens. Et 0,5 × 10⁻², juste mais pas scientifique. */
   async S => { c22_ico(S, '🐜', '0,005 m'); await c22_dis(S, 'Une fourmi mesure 0,005 m.', 'Même but : un chiffre de 1 à 9 avant la virgule. Mais ici, le 5 est après la virgule.');
     c22_vide(S); const A = c22_glisse(S, {n:'0,005', but:3, g:3, dc:4, neg:true});
     await essaie(S, A, {but:'Fais glisser 0,005. Amène le 5 juste avant la virgule. Compte les glissades.', nomme:() => A.avant() ? `Là, c’est ${A.lit()} : ${plu(A.avant(), 'chiffre')} avant la virgule. Il en faut un seul.` : `Là, c’est ${A.lit()}. Devant, c’est un 0. Il faut un chiffre de 1 à 9.`, indice:'Le 5 est dans les millièmes. Il doit aller dans les unités : vers la gauche.', montre:'3 glissades vers la gauche : le 5 arrive dans les unités.'}); $('outils').textContent = '';
     await c22_q(S, {q:'Tu as fait × 10, 3 fois. Pour rattraper, il faut…', opts:['÷ 10, 3 fois', '× 10, 3 fois', '÷ 10, 5 fois'], oui:'On a multiplié 3 fois. On divise 3 fois.', non:x => x === 'x1' ? 'Multiplier encore rendrait le nombre encore plus grand. Il faut le contraire : ÷ 10, 3 fois.' : 'Le 5, c’est le chiffre. Compte les glissades : 3. Donc ÷ 10, 3 fois.'}, true);
-    await c22_q(S, {q:'÷ 10, 3 fois, ça s’écrit × 10 avec l’exposant…', opts:['−3', '3', '−5'], apres:() => S.vif(c22_ec('0,005 = 5 × 10⁻³')), oui:'0,005 = 5 × 10⁻³. 5 millièmes : 5 millimètres.', non:x => x === 'x1' ? `Avec l’exposant 3, on multiplie : 5 × 10³ = ${c22_val(3).replace('1', '5')}. Une fourmi de 5 kilomètres ! Pour diviser : −3.` : 'Compte les glissades, pas le chiffre 5. 3 glissades : −3.'});
-    c22_vide(S); c22_glisse(S, {n:'0,5', but:-2, k0:-2, g:3, dc:4, neg:true, stat:true}); S.vif(c22_ec('0,5 × 10⁻² = 0,005')); $('vif').className = 'gros';
-    await c22_q(S, {q:'Et 0,5 × 10⁻² ? Regarde : ça fait aussi 0,005. Est-ce la notation scientifique ?', opts:[{h:'Non : devant, c’est un 0', v:'b'}, {h:'Oui : le calcul est juste', v:'x'}], fixe:true, oui:'Le calcul est juste. Mais il faut un chiffre de 1 à 9 devant, et 0 ne compte pas. On écrit 5 × 10⁻³.', non:() => 'Le calcul est juste, c’est vrai. Mais il faut un chiffre de 1 à 9 devant, et 0 ne compte pas. On écrit 5 × 10⁻³.'});
+    await c22_q(S, {q:'÷ 10, 3 fois, ça s’écrit × 10 avec l’exposant…', opts:['−3', '3', '−5'], apres:() => S.vif(c22_ec('0,005 = 5 × 10⁻³')), oui:'0,005 = 5 × 10⁻³. 5 millièmes : 5 millimètres.', non:x => x === 'x1' ? `Avec l’exposant 3, on multiplie : 5 × 10³ = ${c22_val(3).replace('1', '5')}. Une fourmi de 5 kilomètres ! Pour diviser : −3. Donc 0,005 = 5 × 10⁻³.` : 'Compte les glissades, pas le chiffre 5. 3 glissades : −3. Donc 0,005 = 5 × 10⁻³.'});
+    c22_vide(S); { const T = c22_glisse(S, {n:'0,5', but:-2, k0:-2, g:3, dc:4, neg:true, stat:true, bas:40}); S.svg.append(c22_t(170, T.H - 14, 'La fourmi : 5 × 10⁻³ = 0,005', 'etiq', 21)); } S.vif(c22_ec('0,5 × 10⁻² = 0,005')); $('vif').className = 'gros';
+    await c22_q(S, {q:'Et 0,5 × 10⁻² ? Regarde : ça fait aussi 0,005. Est-ce la notation scientifique ?', opts:[{h:'Non : devant, c’est un 0', v:'b'}, {h:'Oui : le calcul est juste', v:'x'}], fixe:true, oui:'Le calcul est juste. Mais il faut un chiffre de 1 à 9 devant, et 0 ne compte pas. On écrit 5 × 10⁻³.', non:() => 'Le calcul est juste. Mais devant, il faut un chiffre de 1 à 9. On écrit 5 × 10⁻³.'});
     c22_vide(S); const B = c22_sci(S, {n:'0,00072', g:2, dc:5}); await essaie(S, B, {but:`Écris ${c22_esp('0,00072')} en notation scientifique. Fais glisser, puis règle l’exposant.`, nomme:() => B.dit(), indice:() => B.aide(), montre:'4 glissades vers la gauche : 7,2. Puis l’exposant −4 rattrape.'});
     await c22_dis(S, c22_ec(`${c22_esp('0,00072')} = 7,2 × 10⁻⁴`), 'Un nombre plus petit que 1 : un exposant négatif. Un grand nombre : un exposant sans signe moins.'); },
 
@@ -278,7 +304,7 @@ const CPU = [
     await c22_dis(S, `${bon} km`, 'On lit : 150 millions de kilomètres.');
     await c22_q(S, {q:'8 glissades, mais seulement 7 zéros. Pourquoi ?', opts:['Le 5 a passé la virgule', 'On a oublié un zéro', 'C’est toujours un de moins'], oui:'À la première glissade, le 5 passe la virgule : pas de zéro. Les 7 autres glissades : 7 zéros.', non:x => x === 'x1' ? 'Rien n’est oublié. La première glissade fait passer le 5 devant la virgule, sans zéro. Les 7 autres font 7 zéros.' : 'Pas toujours : 10⁸ tout seul a 8 zéros. Ici, la première glissade fait passer le 5 devant la virgule, sans zéro.'}, true);
     await c22_dis(S, `Ton pari : ${r} km.`, r === bon ? 'Oui. C’était le bon. Tu as compté les glissades, pas les zéros.' : r === dix ? 'Regarde. Tu as mis 8 zéros. C’est le piège : avec 1,5 devant, on compte les glissades, pas les zéros.' : 'Regarde. Ici, il n’y a que 7 glissades. Il en faut 8.', r !== bon);
-    c22_vide(S); c22_ico(S, '🦠', '2 × 10⁻⁶ m'); await c22_q(S, {q:'Une bactérie mesure 2 × 10⁻⁶ m. C’est…', opts:['Beaucoup plus petit que 1 mètre', 'Beaucoup plus grand que 1 mètre', 'Sous zéro'], oui:'L’exposant est −6 : on divise 6 fois par 10.', non:x => x === 'x1' ? 'Le signe moins de l’exposant dit : on divise. 6 fois par 10 : c’est tout petit.' : 'Une longueur n’est jamais sous zéro. L’exposant −6 dit : on divise 6 fois par 10.'}, true);
+    c22_vide(S); c22_ico(S, '🦠', '2 × 10⁻⁶ m'); await c22_q(S, {q:`Une bactérie mesure ${c22_ec('2 × 10⁻⁶ m')}. C’est…`, opts:['Beaucoup plus petit que 1 mètre', 'Beaucoup plus grand que 1 mètre', 'Sous zéro'], oui:'L’exposant est −6 : on divise 6 fois par 10.', non:x => x === 'x1' ? 'Le signe moins de l’exposant dit : on divise. 6 fois par 10 : c’est tout petit.' : 'Une longueur n’est jamais sous zéro. L’exposant −6 dit : on divise 6 fois par 10.'}, true);
     c22_vide(S); await c22_glisser(S, c22_glisse(S, {n:'2', but:-6, g:2, dc:7, neg:true}), 'Déplie ce nombre. Pars de 2. Fais les 6 glissades.');
     await c22_dis(S, `2 × 10⁻⁶ m = ${c22_fois('2', -6)} m`, 'Le 2 est à la 6e place après la virgule. On dit : 2 millionièmes de mètre. Un millionième : un million de fois plus petit.'); }
 ];
@@ -291,8 +317,8 @@ const DPU = [
   QD('L’exposant négatif, et 10⁰', 2, S => { const q = pick([{e:-5, o:['0,00001', '−50', '−100 000']}, {e:-6, o:['0,000001', '−60', '−1 000 000']}, {e:0, o:['1', '0', '10']}]);
     return c22_liste(qcm(S, {avant:() => c22_lignes(S, [c22_P(q.e)], 56, 110), q:`${c22_P(q.e)}, c’est…`, opts:q.o.map(t => c22_ec(t.startsWith('−') ? '−' + c22_esp(t.slice(1)) : c22_esp(t))), pq:q.e ? `Un exposant négatif ne rend pas le nombre négatif : il dit de diviser. ${c22_P(q.e)}, c’est 1 divisé ${-q.e} fois par 10 : ${c22_val(q.e)}.` : 'Dans l’escalier : 100, 10, puis 1. 10⁰ = 1. On part de 1, et on ne fait aucun « × 10 ».'})); }),
   QD('Multiplier par 10⁻²', 3, S => c22_tab(S, ...pick([['650', -2, 4, 4], ['8', -3, 4, 4], ['37', -2, 4, 4], ['94', -1, 4, 4]]))),
-  QD('Kilo, méga, giga, milli', 4, S => { const q = pick([{i:'🎬', t:'700 Mo', q:'Un film de 700 Mo : 700 mégaoctets. C’est 700…', o:['millions d’octets', 'milliards d’octets', 'mille octets'], pq:'Méga : un million, 10⁶.'}, {i:'💾', t:'64 Go', q:'Une clé de 64 Go : 64 gigaoctets. C’est 64…', o:['milliards d’octets', 'millions d’octets', 'mille octets'], pq:'Giga : un milliard, 10⁹.'},
-      {i:'🧂', t:'3 mg', q:'Un grain de sel : 3 mg, 3 milligrammes. C’est…', o:['3 × 10⁻³ g', '3 × 10³ g', '3 × 10⁶ g'], pq:'Milli : un millième, 10⁻³.'}, {i:'🏙️', t:'7 × 10⁶ habitants', q:`Combien d’habitants dans cette ville ? ${c22_ec('7 × 10⁶')}, c’est…`, o:['7 millions', '7 milliards', '7 mille'], pq:'10⁶ : 1 suivi de 6 zéros. C’est un million.'}]); return c22_liste(qcm(S, {avant:() => c22_ico(S, q.i, q.t), q:q.q, opts:q.o, pq:q.pq})); }),
+  QD('Kilo, méga, giga, milli', 4, S => { const q = pick([{i:'🎬', t:'700 Mo', q:'Un film de 700 Mo : 700 mégaoctets. C’est 700…', o:['millions d’octets', 'milliards d’octets', 'mille octets'], pq:'Méga : un million, 10⁶.'}, {i:c22_cle, t:'64 Go', q:'Une clé USB de 64 Go : 64 gigaoctets. C’est 64…', o:['milliards d’octets', 'millions d’octets', 'mille octets'], pq:'Giga : un milliard, 10⁹.'},
+      {i:'🦟', t:'3 mg', q:'Un moustique pèse 3 mg : 3 milligrammes. C’est…', o:['3 × 10⁻³ g', '3 × 10³ g', '3 × 10⁶ g'], pq:'Milli : un millième, 10⁻³.'}, {i:'🏙️', t:'7 × 10⁶ habitants', q:`Combien d’habitants dans cette ville ? ${c22_ec('7 × 10⁶')}, c’est…`, o:['7 millions', '7 milliards', '7 mille'], pq:'10⁶ : 1 suivi de 6 zéros. C’est un million.'}]); return c22_liste(qcm(S, {avant:() => c22_ico(S, q.i, q.t), q:q.q, opts:q.o, pq:q.pq})); }),
   QD('La notation scientifique', 5, S => { const [n, g, dc] = pick([['7300', 6, 3], ['0,06', 3, 5], ['280000', 7, 2], ['0,0094', 3, 5]]), A = c22_sci(S, {n, g, dc}); return uneFois(S, A, `Écris ${c22_esp(n)} en notation scientifique.`, () => `${A.dit()} ${A.but < 0 ? `On divise ${-A.but} fois par 10, puis on rattrape` : `On multiplie ${A.but} fois par 10, puis on rattrape`} : ${c22_ec(`${c22_esp(n)} = ${c22_fois(n, A.but)} × ${c22_P(A.X)}`)}.`); }),
   QD('Multiplier deux puissances', 7, S => { const [a, b] = pick([[3, 4], [5, 2], [2, 6], [6, 3]]), q = `${c22_P(a)} × ${c22_P(b)}`; return qcm(S, {avant:() => c22_lignes(S, [q], 44, 120), q:`${c22_ec(q)} =`, opts:[c22_P(a + b), c22_P(a*b), c22_P(+(String(a) + b))], pq:`${a} glissades, puis ${b} : on ajoute. ${a} + ${b} = ${a + b}. C’est ${c22_P(a + b)}.`}); }),
   QD('Compter les glissades, pas les zéros', 8, S => { const [n, k] = pick([['2,4', 5], ['3,7', 6], ['6,8', 4], ['9,1', 5]]), q = `${n} × ${c22_P(k)}`, r = c22_fois(n, k); return c22_liste(qcm(S, {avant:() => c22_lignes(S, [q], 44, 120), q:`${c22_ec(q)} =`, opts:[r, c22_fois(n, k + 1), c22_fois(n, k - 1)], pq:`${k} glissades. La première fait passer le ${n.slice(-1)} devant la virgule. Il reste ${k - 1} zéros : ${r}.`})); })
@@ -300,15 +326,16 @@ const DPU = [
 
 /* le Coup d'œil : [écriture, valeur, raison, [piège, raison du piège]…] */
 const c22_PAIRES = [
-  ['10³', '1 000', '10 × 10 × 10 = 1 000.', ['30', '30, c’est 10 × 3. Mais 10³ = 10 × 10 × 10 = 1 000.']],
-  ['10²', '100', '10 × 10 = 100.', ['20', '20, c’est 10 × 2. Mais 10² = 10 × 10 = 100.'], ['12', '12, c’est 10 + 2. Mais 10² = 10 × 10 = 100.']],
-  ['10⁴', '10 000', 'Le 10 écrit 4 fois : 10 000.', ['40', '40, c’est 10 × 4. Mais 10⁴ = 10 000.']],
-  ['10¹', '10', 'Le 10 écrit une seule fois : 10.', ['11', '11, c’est 10 + 1. Mais 10¹ = 10 : le 10 écrit une seule fois.']],
-  ['10⁰', '1', 'La marche sous 10 : 10 ÷ 10 = 1.', ['0', '10⁰ = 1. On part de 1, et on ne fait aucun « × 10 ».']],
-  ['10⁻¹', '0,1', '1 ÷ 10 = 0,1.', ['−10', '10⁻¹ = 0,1. Le moins de l’exposant divise. Il ne fait pas passer sous zéro.']],
+  ['10³', '1 000', '10 × 10 × 10 = 1 000.', ['30', '30, c’est 10 × 3. Mais 10³ = 10 × 10 × 10 = 1 000.'], ['100', '100, c’est 10 × 10 : le 10 écrit 2 fois. Ici, 3 fois : 1 000.']],
+  ['10²', '100', '10 × 10 = 100.', ['20', '20, c’est 10 × 2. Mais 10² = 10 × 10 = 100.'], ['12', '12, c’est 10 + 2. Mais 10² = 10 × 10 = 100.'], ['1 000', '1 000, c’est le 10 écrit 3 fois. Ici, 2 fois : 100.']],
+  ['10⁴', '10 000', 'Le 10 écrit 4 fois : 10 000.', ['40', '40, c’est 10 × 4. Mais 10⁴ = 10 000.'], ['1 000', '1 000, c’est le 10 écrit 3 fois. Ici, 4 fois : 10 000.']],
+  ['10¹', '10', 'Le 10 écrit une seule fois : 10.', ['11', '11, c’est 10 + 1. Mais 10¹ = 10 : le 10 écrit une seule fois.'], ['100', '100, c’est 10 × 10 : le 10 écrit 2 fois. Ici, une seule fois : 10.']],
+  ['10⁰', '1', 'La marche sous 10 : 10 ÷ 10 = 1.', ['0', '10⁰ = 1. On part de 1, et on ne fait aucun « × 10 ».'], ['10', '10, c’est 10¹ : un « × 10 ». Ici, aucun : il reste 1.']],
+  ['10⁻¹', '0,1', '1 ÷ 10 = 0,1.', ['−10', '10⁻¹ = 0,1. Le moins de l’exposant divise. Il ne fait pas passer sous zéro.'], ['0,01', '0,01, c’est 1 divisé 2 fois par 10. Ici, une seule fois : 0,1.']],
   ['10⁻²', '0,01', '1 ÷ 10 ÷ 10 = 0,01.', ['−100', '10⁻² = 0,01. Le moins de l’exposant divise. Il ne fait pas passer sous zéro.'], ['−20', '10⁻² = 0,01. On ne fait pas 10 × 2. On divise 2 fois par 10.']],
-  ['10⁻³', '0,001', '1 divisé 3 fois par 10 : 0,001.', ['−1 000', '10⁻³ = 0,001. Tout petit, mais au-dessus de zéro.']],
+  ['10⁻³', '0,001', '1 divisé 3 fois par 10 : 0,001.', ['−1 000', '10⁻³ = 0,001. Tout petit, mais au-dessus de zéro.'], ['0,01', '0,01, c’est 1 divisé 2 fois par 10. Ici, 3 fois : 0,001.']],
   ['3 × 10²', '300', '3, puis 2 glissades : 300.', ['60', '60, c’est 3 × 20. Mais 10² = 100. Donc 3 × 10² = 300.']],
+  ['2 × 10³', '2 000', '2, puis 3 glissades : 2 000.', ['200', '200, c’est 2 glissades. Ici, 3 : 2 000.']],
   ['1,2 × 10²', '120', '2 glissades : 12, puis 120.', ['1 200', '1,2 × 10² = 120. On compte 2 glissades, pas 2 zéros.']],
   ['5 × 10⁻¹', '0,5', '5 ÷ 10 = 0,5.', ['−50', '5 × 10⁻¹ = 0,5. On divise 5 par 10. Rien ne passe sous zéro.']]
 ];

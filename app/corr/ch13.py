@@ -2,7 +2,7 @@
 # la ligne « CHAPITRE 8 : UNE PART DE QUELQUE CHOSE » reste : corr/ch12.py s'en sert comme repère de fin
 bloc("const partMot = b => b === 2", "/* ═════════ LE BILAN : DANS LA VRAIE VIE", lis('corr/ch13-outils.js') + lis('corr/ch13.js'))
 bloc("  {id:'quantite', t:'Une part de quelque chose', d:'Trois quarts de 20 € · soldes'", "  {id:'vie', t:'Dans la vraie vie'", r"""  {id:'quantite', t:'Une part de quelque chose', d:'Trois quarts de 20 € · soldes', scenes:C8, defi:D8, seuil:6,
-    sait:['On partage par le bas, puis on prend le haut.', `${fr(3, 4)} de 20 € : 20 en 4, ça fait 5. Trois parts : 5, 10, 15 €.`, '12 en 3 : 4. Donc 120 en 3 : 40.', '−25 % sur 60 € : un quart, c’est 15 €. On l’enlève, il reste 3 parts : 45 €.', `${fr(1, 4)} de 3 pizzas : ${fr(3, 4)} de pizza.`, `Toujours se demander : une part de quoi ? ${fr(1, 4)} de 40 €, c’est plus que ${fr(1, 2)} de 10 €.`],
+    sait:['On partage par le bas, puis on prend le haut.', `${fr(3, 4)} de 20 € : 20 en 4, ça fait 5. Trois parts : 5, 10, 15 €.`, '12 en 3 : 4. Donc 120 en 3 : 40.', '−25 % sur 60 € : un quart, c’est 15 €. On l’enlève, il reste 3 parts : 45 €.', `3 pizzas pour 4 : une assiette, c’est ${fr(1, 4)} des 3 pizzas. Dedans : ${fr(3, 4)} d’une pizza.`, `Toujours se demander : une part de quoi ? ${fr(1, 4)} de 40 €, c’est plus que ${fr(1, 2)} de 10 €.`],
     vie:'Dans ta vie : une recette, un pourboire, des soldes, un partage entre amis.', mission:'Prends 12 pâtes. Fais 3 tas égaux. Prends 2 tas. Tu as pris deux tiers de 12. Compte : combien de pâtes ?'},
 """)
 bloc("  quantite:[pont([\n", "  addvirgule:[pont([\n", r"""  quantite:[c13_pont([

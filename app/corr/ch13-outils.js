@@ -21,20 +21,21 @@ async function c13_pari(S, q, list){ S.ask(q); $('ans').textContent = ''; $('ans
   S.bon = undefined; c13_net(S); return r; }
 
 /* une chose qu'on compte : une pièce de 1 €, un bonbon, un paquet de 10 */
-const c13_chose = t => { const e = t === 'euro' ? piece(0, 0, 100, 1) : t === 'demi' ? piece(0, 0, 50, 1.15) : s('g', {class:t === 'dix' ? 'c13dix' : 'c13bon'}, s('circle', {r:17})); if(t === 'dix') e.append(tx(0, 6, '10', 'c13t', 17)); const w = s('g', {class:'c13it'}, e); w.va = (x, y, k) => { w.style.transform = `translate(${x}px,${y}px) scale(${k})`; return w; }; return w; };
+const c13_chose = t => { const e = t === 'euro' ? piece(0, 0, 100, 1) : t === 'demi' ? piece(0, 0, 50, 1.15) : s('g', {class:t === 'dix' || t === 'cinq' ? 'c13dix' : 'c13bon'}, s('circle', {r:17})); if(t === 'dix' || t === 'cinq') e.append(tx(0, 6, t === 'dix' ? '10' : '5', 'c13t', 17)); const w = s('g', {class:'c13it'}, e); w.va = (x, y, k) => { w.style.transform = `translate(${x}px,${y}px) scale(${k})`; return w; }; return w; };
 
 /* le tas : N choses, en g groupes égaux. Les choses glissent vers leur groupe quand le nombre de groupes change.
+   o.file : au départ, tout est sur une seule ligne (aucun paquet ne se voit).
    o.but [a, b] : le geste demandé. o.cpt : le compteur « nombre de groupes ». o.touche : on prend un groupe en le touchant. */
-function c13_tas(S, o){ const N = o.N, cy = o.cy || 122, gB = s('g'), gI = s('g'), gL = s('g'), pris = new Set(), R = {labs:null}; let g = o.g || 1, libre = !!o.touche, c = null; S.svg.append(gB, gI, gL); if(o.touche) S.svg.classList.add('c13on');
+function c13_tas(S, o){ const N = o.N, cy = o.cy || 122, gB = s('g'), gI = s('g'), gL = s('g'), pris = new Set(), R = {labs:null, file:!!o.file}; let g = o.g || 1, libre = !!o.touche, c = null; S.svg.append(gB, gI, gL); if(o.touche) S.svg.classList.add('c13on');
   const I = Array.from({length:N}, () => { const e = c13_chose(o.type); gI.append(e); return e; });
-  R.draw = () => { gB.textContent = ''; gL.textContent = ''; const t = Math.floor(N/g), reste = N - t*g, cols = Math.max(1, Math.ceil(t/5)), rows = Math.max(1, Math.ceil(t/cols)), d = Math.min(35, (304 - (g - 1)*12)/(g*cols)), gw = Math.max(cols*d, Math.min(44, (304 - (g - 1)*12)/g)), x0 = 170 - (g*gw + (g - 1)*12)/2, y0 = cy - rows*d/2, k = d*.43/19;
+  R.draw = () => { gB.textContent = ''; gL.textContent = ''; if(R.file){ I.forEach((e, q) => e.va(170 + (q - (N - 1)/2)*20.5, cy, .52)); return R; } const t = Math.floor(N/g), reste = N - t*g, cols = Math.max(1, Math.ceil(t/5)), rows = Math.max(1, Math.ceil(t/cols)), d = Math.min(35, (304 - (g - 1)*12)/(g*cols)), gw = Math.max(cols*d, Math.min(44, (304 - (g - 1)*12)/g)), x0 = 170 - (g*gw + (g - 1)*12)/2, y0 = cy - rows*d/2, k = d*.43/19;
     for(let j = 0; j < g; j++){ const gx = x0 + j*(gw + 12), G = s('g', {class:'c13g' + (pris.has(j) ? ' pris' : ''), role:o.touche ? 'button' : 'img', 'aria-label':`Groupe ${j + 1}`}, s('rect', {x:gx - 4, y:y0 - 5, width:gw + 8, height:rows*d + 10, rx:9, class:'c13b'}));
       if(o.touche) G.addEventListener('click', () => { if(!libre) return; pris.has(j) ? pris.delete(j) : pris.add(j); R.draw(); }); gB.append(G);
       const lab = R.labs && R.labs(j); if(lab) gL.append(tx(gx + gw/2, y0 + rows*d + 26, lab, 'etiq', 17));
       for(let q = 0; q < t; q++) I[j*t + q].va(gx + (gw - cols*d)/2 + (q % cols)*d + d/2, y0 + Math.floor(q/cols)*d + d/2, k).classList.toggle('pris', pris.has(j)); }
     for(let q = 0; q < reste; q++){ I[t*g + q].va(150 + q*26, y0 + rows*d + 28, .6).classList.remove('pris'); } if(reste) gL.append(tx(134, y0 + rows*d + 34, 'reste', 'etiq dr', 16)); return R; };
-  Object.assign(R, {g:() => g, k:() => pris.size, t:() => N/g, juste:() => N % g === 0,
-    pose(G, K){ if(c) c.set(G); else g = G; pris.clear(); for(let j = 0; j < K; j++) pris.add(j); R.draw(); },
+  Object.assign(R, {large(){ I.forEach((e, q) => e.va(170 + (q - (N - 1)/2)*44, cy, 1)); }, g:() => g, k:() => pris.size, t:() => N/g, juste:() => N % g === 0,
+    pose(G, K){ R.file = false; if(c) c.set(G); else g = G; pris.clear(); for(let j = 0; j < K; j++) pris.add(j); R.draw(); },
     ok:() => N % g === 0 && pris.size*o.but[1] === o.but[0]*g, gagne(){ R.pose(o.but[1], o.but[0]); }, rate(){ R.pose(o.but[1], o.but[0] > 1 ? o.but[0] - 1 : 2); }, hasard(){ const G = 1 + Math.floor(Math.random()*8); R.pose(G, Math.floor(Math.random()*(G + 1))); }, fige(){ libre = false; S.svg.classList.remove('c13on'); if(c) c.bloque(true); }});
   R.draw(); if(o.cpt) c = S.compteur({min:1, max:Math.min(10, N), val:1, mot:'nombre de groupes', on:v => { g = v; pris.clear(); R.draw(); }});
   S.at = o.but ? R : null; return R; }
@@ -49,12 +50,19 @@ async function c13_groupes(S, o){ const [a, b] = o.but, R = c13_tas(S, Object.as
   return R; }
 
 /* distribuer : à chaque tour, une pièce dans chaque paquet. Pas de division à savoir : on donne jusqu'à la fin. */
-function c13_paquets(S, o){ const {N, b} = o, w = 58, pas = b > 1 ? Math.min(78, 244/(b - 1)) : 0, X = j => 170 + (j - (b - 1)/2)*pas, I = [], G = [], L = [], gL = s('g'), n = Array(b).fill(0); let i = 0;
-  for(let j = 0; j < b; j++){ const e = s('g', {class:'c13g'}, s('rect', {x:X(j) - w/2, y:92, width:w, height:96, rx:10, class:'c13b'})); G.push(e); S.svg.append(e); L.push(tx(X(j), 212, '', 'etiq', 18)); gL.append(L[j]); }
-  S.svg.append(gL); for(let q = 0; q < N; q++){ const e = c13_chose('euro').va(170 + (q % 10 - (Math.min(10, N) - 1)/2)*30, 22 + Math.floor(q/10)*32, .72); I.push(e); S.svg.append(e); }
-  const P = {G, I, L, X, n, reste:() => N - i, async tour(){ for(let j = 0; j < b; j++){ await S.wait(150); I[i++].va(X(j) + (n[j] % 2 ? 13 : -13), 108 + Math.floor(n[j]/2)*28, .66); n[j]++; L[j].textContent = c13_e(n[j]); } },
+function c13_paquets(S, o){ const {N, b} = o, val = o.val || 1, H = o.h || 96, w = 58, pas = b > 1 ? Math.min(78, 244/(b - 1)) : 0, X = j => 170 + (j - (b - 1)/2)*pas, I = [], G = [], L = [], gL = s('g'), n = Array(b).fill(0); let i = 0;
+  for(let j = 0; j < b; j++){ const e = s('g', {class:'c13g'}, s('rect', {x:X(j) - w/2, y:92, width:w, height:H, rx:10, class:'c13b'})); G.push(e); S.svg.append(e); L.push(tx(X(j), 116 + H, '', 'etiq', 18)); gL.append(L[j]); }
+  S.svg.append(gL); for(let q = 0; q < N; q++){ const e = c13_chose(o.type || 'euro').va(170 + (q % 10 - (Math.min(10, N) - 1)/2)*30, 22 + Math.floor(q/10)*32, .72); I.push(e); S.svg.append(e); }
+  const P = {G, I, L, X, n, reste:() => N - i, async tour(){ for(let j = 0; j < b; j++){ await S.wait(150); I[i++].va(X(j) + (n[j] % 2 ? 13 : -13), 108 + Math.floor(n[j]/2)*28, .66); n[j]++; L[j].textContent = c13_e(n[j]*val); } },
     prend(k){ G.forEach((e, j) => e.classList.toggle('pris', j < k)); const t = Math.max(...n); I.slice(0, i).forEach((e, q) => e.classList.toggle('pris', q % b < k)); return t; }}; return P; }
 async function c13_distribue(S, P, b, consigne){ let t = 0; while(P.reste() >= b){ S.ask(t ? `${plu(t, 'tour')} : ${c13_e(t)} dans chaque paquet. Il reste ${plu(P.reste(), 'pièce')}. Encore un tour.` : consigne); await S.bouton('Donner 1 € à chaque paquet'); await P.tour(); t++; } return t; }
+
+/* 60 en 4 : 6 paquets de 10 ne se partagent pas en 4. On en donne un à chaque part, puis on change ceux qui restent en 5 et 5. */
+async function c13_change(S){ c13_vide(S, 0, 172); const P = c13_paquets(S, {N:6, b:4, type:'dix', val:10, h:36});
+  S.ask('60 €, c’est 6 paquets de 10. Partage-les entre les 4 parts.'); await S.bouton('Donner 10 € à chaque part'); await P.tour(); c13_net(S);
+  await c13_q(S, {q:'Il reste 2 paquets de 10, pour 4 parts. Que faire ?', opts:[{h:'Changer chaque 10 en 5 et 5', v:'b'}, {h:'Les laisser de côté', v:'x1'}, {h:'Les donner à 2 parts', v:'x2'}],
+    anime:async () => { P.I.slice(4).forEach(e => e.remove()); const Q = [0, 1, 2, 3].map(j => { const e = c13_chose('cinq').va(110 + 40*j, 34, .8); S.svg.append(e); return e; }); await S.wait(450); for(let j = 0; j < 4; j++){ Q[j].va(P.X(j) + 13, 108, .66); P.L[j].textContent = '10 + 5'; await S.wait(250); } },
+    oui:'2 paquets de 10, c’est 4 fois 5 : 5 de plus pour chaque part.', non:r => (r === 'x1' ? 'On partage tout le prix.' : 'Les 4 parts doivent être égales.') + ' 2 paquets de 10, c’est 4 fois 5 : 5 de plus pour chaque part.'}); }
 
 /* une bande : un prix, des minutes, des grammes. Entière au départ. Coupée en n parts, chaque part avec sa valeur.
    D.cumul : le compte sous les parts prises. */
@@ -94,14 +102,20 @@ async function c13_enleve(S, D, N, pc){ const b = D.n, r = N/b, y = D.o.y, H = D
   for(let i = 1; i < b; i++){ await S.wait(260); D.g.append(tx(D.F.parts[i].cx, y + H + 20, r*i, 'etiq', 16)); }
   D.g.append(s('path', {d:`M${p1.x0 + 2},${y - 6} v-7 H${z.x0 + z.w - 2} v7`, class:'pacc'}), tx((p1.x0 + z.x0 + z.w)/2, y - 20, `tu paies : ${N - r} €`, 'etiq', 18)); }
 
+/* le pourboire s'ajoute : la bande du repas reste entière (10 parts), une 11e part orange se pose au bout */
+async function c13_enPlus(S, D, N){ const r = N/10; D.g.remove(); const E = c13_bande(S, {y:D.o.y, w:266, haut:D.haut}); Object.assign(E, {n:10, val:r, cumul:10}).draw(); await S.wait(450);
+  const X = c13_bande(S, {x:292, y:D.o.y, w:28}); Object.assign(X, {n:1, val:r, pris:1}).draw(); S.svg.append(tx(306, D.o.y + 86, N + r, 'etiq fh', 13), tx(320, D.o.y - 20, '+ pourboire', 'etiq g dr fh', 16), tx(170, D.o.y + 112, `${N} + ${r} = ${N + r} €`, 'etiq', 17)); }
+
 /* le pont : la bande juste au-dessus de la droite (même début, même fin). L'élève glisse la flèche. */
 async function c13_pontTour(S, T, t){ const {a, b, N} = T, r = N/b, bon = a*r, u = 280/N; c13_vide(S, 0, 236); S.vif(t ? 'Refais-le ici · un deuxième, avec d’autres nombres' : 'Refais-le ici');
-  const F = barre({x:30, y:46, w:280, h:52, n:b}); S.svg.append(F.g, s('path', {d:'M32,40 v-7 H308 v7', class:'pacc'}), tx(30, 24, 'En tout : ' + c13_e(N), 'etiq g', 17)); F.parts.forEach((q, i) => { prendre(q, i < a); if(T.vu) S.svg.append(tx(q.cx, q.cy + 6, c13_e(r), 'numero' + (i < a ? ' on' : ''), 18)); });
+  /* le premier est montré ; au suivant, la bande est entière : il coupe, il prend, il partage, puis il place */
+  const F = c13_bande(S, {x:30, y:46, w:280, h:52, haut:'En tout : ' + c13_e(N)});
+  if(T.vu) Object.assign(F, {n:b, pris:a, val:r}).draw(); else { cadre(S, 4, 150); await c13_coupe(S, F, b, `${fr(a, b)} de ${N} €. En combien de parts tu coupes la bande ?`, `En bas, ${b} : on partage en ${b}.`); await c13_prend(S, F, a, `Prends ${fr(a, b)} de la bande : touche les parts.`); for(const ph of T.phrases) await c13_q(S, ph); cadre(S, 0, 236); }
   const A = ligne(S, {max:1, n:N, but:bon, etiq:i => i === 0 || i === N ? c13_e(i) : '', lire:i => c13_e(i)}); S.at = A; S.at.rate = () => A.pose(r); $('vif').className = 'gros'; let aide = null;
   const parts = () => { if(aide) return; aide = s('g'); for(let i = 1; i < b; i++) aide.append(s('line', {x1:30 + 280*i/b, y1:100, x2:30 + 280*i/b, y2:172, class:'mi'}), tx(30 + 280*i/b, 194, r*i, 'etiq', 15)); S.svg.insertBefore(aide, S.svg.lastChild); };
   await essaie(S, A, {but:`${fr(a, b)} de ${N} €, c’est combien ? Touche la droite, ou glisse la flèche.`, nomme:() => { const i = A.i(); parts(); return i === r ? `${r} €, c’est un seul ${PART[b]}. Il en faut ${a}.` : i === 0 ? 'La flèche est encore à 0. Touche la droite.' : i === N ? `${N} €, c’est tout. Prends seulement ${a} parts sur ${b}.` : `Là, tu es à ${i} €. ${i < bon ? 'C’est trop peu' : 'C’est trop'}. La flèche doit être sous le bout de l’orange.`; },
     indice:() => { parts(); return `Une part : ${r} €. Compte ${a} parts : ${c13_l(r, a)}.`; }, montre:`${c13_l(r, a)} : la flèche est à ${bon} €.`});
-  c13_net(S); parts(); for(const ph of T.phrases) await c13_q(S, ph);
+  c13_net(S); parts(); if(T.vu) for(const ph of T.phrases) await c13_q(S, ph);
   await c13_dis(S, `${fr(a, b)} de ${N} € : ${bon} €.`, `On partage par le bas : ${N} en ${b}, ça fait ${r}. Puis on prend le haut : ${c13_l(r, a)}.`); }
 const c13_pont = L => Object.assign(async S => { for(let t = 0; t < L.length; t++) await c13_pontTour(S, L[t], t); }, {id:'pont', pont:L});
 /* le Coup d'œil : le calcul, un résultat, la raison avec le calcul */

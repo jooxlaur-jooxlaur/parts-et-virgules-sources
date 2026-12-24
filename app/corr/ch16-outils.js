@@ -44,7 +44,8 @@ function c16_tape(S, T, peut, fait, n){ S.svg.classList.add('touche'); return ne
 /* un geste réglé par un compteur, puis validé */
 async function c16_regle(S, o){ $('outils').hidden = false; let k = o.val || o.min; const cp = S.compteur({min:o.min, max:o.max, val:k, mot:o.mot, on:v => { k = v; o.on(v); }});
   const A = {k:() => k, ok:() => k === o.bon, gagne(){ cp.set(o.bon); }, rate(){ cp.set(o.faux); }, hasard(){ cp.set(o.min + Math.floor(Math.random()*(o.max - o.min + 1))); }, fige(){ cp.bloque(true); }}; S.at = A;
-  await essaie(S, A, {but:o.but, nomme:() => o.nomme(k), indice:o.indice, montre:o.montre}); S.at = null; c16_net(); }
+  let rates = 0;      // 1re erreur : ce qu'il a fait. Ensuite, le conseil reste : l'aide ne recule pas
+  await essaie(S, A, {but:o.but, nomme:() => rates++ ? o.indice : o.nomme(k), indice:o.indice, montre:o.montre}); S.at = null; c16_net(); }
 
 /* une part d'une part : il coupe en rangées, il touche les rangées qu'il prend. but = [combien prendre, en combien couper] */
 function c16_colorie(S, [a, b], but, o){ o = o || {}; let libre = true; $('outils').hidden = false; const T = c16_tab(S, {a, b, haut:[a, b]}); S.svg.classList.add('touche');

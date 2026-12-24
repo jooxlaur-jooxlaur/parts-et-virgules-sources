@@ -52,3 +52,54 @@
   #milieu:has(#note.ko:not(:empty)) #ask{font-size:17.5px;font-weight:500;line-height:1.22}
 }
 #ans.court.long.vu.empile:has(.pasbon){display:flex;flex-direction:column}
+/* l'explication ne tient pas : la question déjà lue s'écrit plus petit, le dessin garde sa taille autant que possible */
+@container fen (max-width: 819.9px) and (min-height: 430px){ #milieu.tasse #ask{font-size:17.5px;font-weight:500;line-height:1.22} }
+
+/* l'ancien « Pas encore » pâlit quand l'élève reprend son geste */
+#note.vieux{opacity:.45;transition:opacity .2s}
+#note .arv:not(.doux){display:flex;align-items:baseline;gap:8px;line-height:1.25;padding-top:3px;padding-bottom:3px}
+.arvt{flex:1;min-width:0}
+.arvt br{display:none}
+.arvp{flex:none;white-space:nowrap;font-size:.78em;font-weight:600;color:var(--accent);border:1.5px solid var(--trait);border-radius:999px;padding:1px 9px;background:var(--carte)}
+.arv[data-p]{cursor:pointer;padding-top:2px;padding-bottom:2px}
+/* une erreur est expliquée : le calcul en gros reste sous les yeux (on parle de lui dans la correction) ; seul le petit sous-titre s'efface (C20-02, C20-05) */
+@container fen (max-width: 819.9px) and (min-height: 430px){ #milieu:has(#note.ko:not(:empty)) #vif.gros:not(:empty){display:block} }
+#fin .btns:has(.finbas:not([hidden])){padding-top:42px;background:linear-gradient(to bottom,transparent,var(--fond) 12px)}
+#fin .btns button.finbas{position:absolute;top:8px;left:50%;transform:translateX(-50%);grid-column:auto;min-height:30px!important;padding:2px 14px;border-radius:999px;border:1.5px solid var(--trait2);background:var(--carte);font-size:15px!important;font-weight:600;color:var(--accent);box-shadow:var(--ombre);white-space:nowrap}
+#fin .btns button.finbas[hidden]{display:none}
+@media (max-height:520px){#fin .btns button.finbas{display:none}}
+@media (max-height:520px){#fin .btns:has(.finbas:not([hidden])){padding-top:0;background:none}}
+@container fen (max-width: 819.9px) and (min-height: 430px){ #play.sansvif #milieu:has(#note.ko:not(:empty)) #vif.gros:not(:empty){display:none} }
+#note .arv:not(.doux){clear:both}
+#note .arvt{text-wrap:wrap}
+#note .arvs{display:block}
+.bilanP{cursor:pointer}.bilanP rect{fill:var(--carte);stroke:var(--trait);stroke-width:1.5}.bilanP text{fill:var(--accent);font-weight:600}.bilanP:focus-visible rect{stroke:var(--accent);stroke-width:2.5}
+/* la carte « le nombre et ses places » : à côté du bouton Écouter elle était trop étroite, chaque ligne se coupait en deux (« 5 millièmes : / 5 g »). Elle passe dessous, sur toute la largeur ; une place = une ligne. */
+#note .lect{clear:both;flex-wrap:wrap}
+#note .lect > div > div{white-space:nowrap}
+/* le mot sous un compteur étroit : coupé en deux lignes égales (« cases / en plus »), pas « cases en / plus » */
+.compteur .cval small{display:block;text-wrap:balance}
+/* une ligne « à ne pas couper » qui ne tient pas dans la largeur : elle se laisse couper (posé par le filet de sécurité) */
+#ask .plie,#note .plie,#vif .plie{white-space:normal !important}
+/* deux compteurs côte à côte sur un petit téléphone (320 px) : ils rapetissent, − et + restent entiers à l'écran */
+@container fen (max-width: 359.9px){
+  #outils.deux,#outils.duo{gap:4px}
+  #outils.deux .compteur,#outils.duo .compteur{gap:3px}
+  #outils.deux .compteur .rond,#outils.duo .compteur .rond{width:40px;height:44px;font-size:24px;border-radius:12px}
+  #outils.deux .compteur .cval,#outils.duo .compteur .cval{min-width:46px}
+  #outils.deux .compteur output,#outils.duo .compteur output{font-size:26px}
+  #outils.deux .compteur small,#outils.duo .compteur small{font-size:12.5px}
+}
+/* « Lecture facile » sur un très petit téléphone (320 px) : l'espacement reste, la taille monte moins (sinon la question passe sous les réponses) */
+@container fen (max-width: 359.9px){
+  html.lectFacile #ask{font-size:22px}
+  html.lectFacile #note,html.lectFacile #aideTxt,html.lectFacile #finListe{font-size:19.5px;line-height:1.42}
+  html.lectFacile #ans button{font-size:20px}
+}
+/* « Lecture facile » sur ordinateur : les mots espacés prennent plus de place, donc la colonne du texte s'élargit (le bouton « Continuer » reste à l'écran) */
+@container fen (min-width:1000px) and (min-height:600px){
+  html.lectFacile #play,html.lectFacile #play:has(#lie.ouvert){grid-template-columns:minmax(0,1fr) minmax(440px,1fr)}
+  html.lectFacile #ask{font-size:30px}
+  html.lectFacile #note{font-size:22px}
+  html.lectFacile #ans button{font-size:24px}
+}

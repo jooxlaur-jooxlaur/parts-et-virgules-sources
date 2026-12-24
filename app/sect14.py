@@ -106,9 +106,16 @@ rep(r"""    if(pts < seuil - 1) S.note('Ce n’est pas grave. Revois la leçon, 
 rep(r"""else if(S.revoir){ S.revoir = false; setTimeout(() => jouer(ci, 0), 0); }""",
     r"""else if(S.revoir){ S.revoir = false; const pg = S.revoirPage === undefined ? -1 : C.scenes.findIndex(X => X.id === S.revoirPage); setTimeout(() => jouer(ci, Math.max(0, pg)), 0); }""")
 import glob
-if os.environ.get('PV_M16'): exec(lis('moteur16.py'))
+exec(lis('moteur16.py'))   # le moteur 16 fait maintenant partie de l'app (plus de PV_M16)
 # PV_CORR = « 04,07 » : ne prendre que ces chapitres-là (un agent ne doit pas subir le fichier en cours d'un autre). Sans PV_CORR : tous.
 _seuls = [x for x in os.environ.get('PV_CORR', '').split(',') if x]
+# PV_MOI = « 07 » : le correcteur du chapitre 07 lit SES fichiers dans corr/, et ceux des autres chapitres dans corr-fige/ (copie figée : il ne subit pas le travail en cours des autres).
+_moi = os.environ.get('PV_MOI', '')
+_lis0 = lis
+def lis(p):
+    if _moi and p.startswith('corr/') and not os.path.basename(p).startswith('ch' + _moi): p = 'corr-fige/' + p[5:]
+    return _lis0(p)
 for _f in sorted(glob.glob(os.path.join(ICI, 'corr', 'ch*.py'))):
     if _seuls and os.path.basename(_f)[2:4] not in _seuls: continue
+    if _moi and os.path.basename(_f)[2:4] != _moi: _f = os.path.join(ICI, 'corr-fige', os.path.basename(_f))
     exec(open(_f, encoding='utf-8').read())

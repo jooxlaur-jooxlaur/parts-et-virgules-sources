@@ -34,10 +34,10 @@ const C5 = [
     S.ask('Deux cases, deux chiffres. Entre les deux, on pose une virgule.'); await S.bouton('Poser la virgule');
     for(const dy of [-44, -30, -15, 0]){ T.virgule(true, dy); await S.wait(130); } $('vif').className = 'gros'; S.vif(`0,${dx(1)}`);
     S.ask('Ça s’écrit 0,1. On lit : « zéro virgule un ».'); S.note('Le 0 : aucune tablette entière. La virgule : elle sépare les entières et les morceaux. Le 1 : un dixième.'); await S.suite();
-    S.ask(`${fr(1, 10)} et 0,1 : deux écritures, la même petite part.`); S.note('Pourquoi une deuxième écriture ? Avec la virgule, tout tient sur une seule ligne. C’est l’écriture des règles, des bouteilles, des prix.'); await S.suite(); }),
+    S.ask(`${fr(1, 10)} et 0,1 : deux écritures, la même petite part.`); S.note('Pourquoi une deuxième écriture ? Avec la virgule, tout tient sur une seule ligne. On écrit comme ça les mesures, les bouteilles, les prix.'); await S.suite(); }),
 
   /* Il compte de dixième en dixième, une part à la fois : 0,2 · 0,3 … 0,9. Le tableau suit. Puis il prend 0,7 sans le tableau. */
-  sc([p('k2', 'Dixièmes à prendre, sans le tableau', 2, 8, 7)], async (S, v) => { c05_seul(S); const k2 = v.k2, sv = S.svg; sv.classList.add('stable', 'touche'); cadre(S, 26, 244);
+  sc([p('k2', 'Dixièmes à prendre, cases vides', 2, 8, 7)], async (S, v) => { c05_seul(S); const k2 = v.k2, sv = S.svg; sv.classList.add('stable', 'touche'); cadre(S, 26, 244);
     const F = barre({x:20, y:44, w:300, h:76, n:10}); sv.append(F.g); const T = c05_cases(S, {y:176, noms:['tablettes entières', 'dixièmes']}).virgule(true); let k = 1; $('vif').className = 'gros';
     const maj = () => { F.parts.forEach((part, i) => prendre(part, i < k)); T.set(0, k); S.vif(`0,${dx(k)}`); }; maj();
     S.ask('Tu as 1 dixième : 0,1. Ajoute un dixième : touche une part marron.');
@@ -46,7 +46,7 @@ const C5 = [
     c05_vide(S); S.svg.classList.add('stable', 'touche'); cadre(S, 26, 244); const G = barre({x:20, y:44, w:300, h:76, n:10}); S.svg.append(G.g); const T2 = c05_cases(S, {y:176, noms:['tablettes entières', 'dixièmes']}).virgule(true).set(null, null); let libre = true;
     G.touche = part => { if(libre) prendre(part, !part.classList.contains('pris')); }; const n = () => compte(G), pose = x => G.parts.forEach((part, i) => prendre(part, i < x));
     const A = {ok:() => n() === k2, gagne(){ pose(k2); }, rate(){ pose(k2 - 1); }, hasard(){ pose(Math.floor(Math.random()*11)); }, fige(){ libre = false; }}; S.at = A;
-    await essaie(S, A, {but:`Cette fois, le tableau attend. Prends 0,${k2}.`, nomme:() => n() === 10 ? `Là, tu as les 10 dixièmes : toute la tablette. Je veux 0,${k2}.` : `Là, tu as ${plu(n(), 'dixième')} : ${dec(n())}. Je veux 0,${k2}.`, indice:`0,${k2} : 0 tablette entière, ${k2} dixièmes. Prends ${k2} parts.`, montre:`0,${k2} : ${k2} parts sur 10.`});
+    await essaie(S, A, {but:`Touche les parts pour prendre 0,${k2}. Les cases se rempliront après.`, nomme:() => n() === 10 ? `Là, tu as les 10 dixièmes : toute la tablette. Je veux 0,${k2}.` : `Là, tu as ${plu(n(), 'dixième')} : ${dec(n())}. Je veux 0,${k2}.`, indice:`0,${k2} : 0 tablette entière, ${k2} dixièmes. Prends ${k2} parts.`, montre:`0,${k2} : ${k2} parts sur 10.`});
     T2.set(0, k2); S.vif(`${fr(k2, 10)} = 0,${dx(k2)}`); S.note(`Oui. 0,${k2}, c’est ${k2} dixièmes. On lit : « zéro virgule ${NB[k2]} ».`); await S.suite(); }, undefined, 'compte'),
 
   /* LE passage : après 0,9. Il parie, il touche la 10e part, la case déborde, il échange : 10 dixièmes contre 1 unité. */
@@ -83,7 +83,7 @@ const C5 = [
   sc([p('k', 'Parts orange (sur 10)', 2, 8, 4)], async (S, v) => { c05_seul(S); const ks = [v.k, 9, 10, 1];
     for(let t = 0; t < ks.length; t++){ if(t) c05_vide(S); const k = ks[t], F = B1(S, k, 10, 40); S.svg.classList.add('stable'); cadre(S, 24, 136);
       const opts = k === 10 ? [{h:'1,0', v:'b'}, {h:'10,0', v:'x1'}, {h:'0,10', v:'x4'}] : [{h:dec(k), v:'b'}, {h:k + ',0', v:'x1'}, k === 5 ? {h:dec(k + 1), v:'x3'} : {h:dec(10 - k), v:'x2'}];
-      await quest(S, {q:t ? 'Et là ? Quel nombre est orange ?' : 'Quel nombre est orange ?', opts, apres:(ok, r) => { numerote(S, F); c05_idee(S, k, r); $('vif').className = 'gros'; S.vif(k === 10 ? `1,${dx(0)}` : `0,${dx(k)}`); },
+      await quest(S, {q:t ? 'Et là ? La partie orange, c’est…' : 'La partie orange de la tablette, c’est…', opts, apres:(ok, r) => { numerote(S, F); c05_idee(S, k, r); $('vif').className = 'gros'; S.vif(k === 10 ? `1,${dx(0)}` : `0,${dx(k)}`); },
         oui:k === 10 ? 'Toute la tablette est orange : 10 dixièmes, c’est 1 unité. 1,0. Ou tout simplement 1.' : `${plu(k, 'part')} orange sur 10 : ${plu(k, 'dixième')}. Aucune tablette entière : 0 avant la virgule.`,
         non:r => r === 'x1' ? (k === 10 ? '10,0, ce serait 10 tablettes entières : une dizaine. Ici, une seule tablette : 1,0.' : `${k},0, ce serait ${c05_te(k)} : regarde en bas. Ici, aucune tablette entière n’est orange. ${plu(k, 'dixième')} : 0,${k}.`)
           : r === 'x2' ? `0,${10 - k}, ${k === 9 ? 'c’est la part marron' : 'ce sont les parts marron'}. On cherche les parts orange : il y en a ${k}. 0,${k}.`
@@ -101,19 +101,34 @@ const C5 = [
     $('vif').className = ''; S.vif(`${fr(13, 10)} = 1,${dx(3)}`); S.ask(`13 dixièmes, ça s’écrit ${frp(13, 10, '.')} Et aussi 1,3.`); S.note(`Les 10 premiers dixièmes font 1 unité. Il en reste 3. Comme ${fr(5, 4)} de pizza : 1 pizza entière et ${frp(1, 4, '.')}`); await S.suite(); }, undefined, 'plus1'),
 
   /* Il écrit lui-même un nombre plus grand que 1 dans les deux cases, à partir du dessin. Puis il le compte en dixièmes. */
-  sc([p('n', 'Dixièmes orange', 11, 29, 17)], async (S, v) => { c05_seul(S); const n = v.n, U = Math.floor(n/10), D = n % 10, sv = S.svg; sv.classList.add('stable'); cadre(S, 0, U > 1 ? 276 : 262);
-    const M = unites({forme:'barre', U:U + 1, n:10, box:{x:20, y:6, w:300, h:U > 1 ? 178 : 160}}); M.colorie(n); sv.append(M.g); const T = c05_cases(S, {y:U > 1 ? 212 : 198, noms:['tablettes entières', 'dixièmes']}).virgule(true), num = s('g'); sv.append(num); let u = 0, d = 0; $('outils').classList.add('deux');
+  sc([p('n', 'Dixièmes orange', 11, 29, 17)], async (S, v) => { for(const [t, n] of [v.n, 26, 3].entries()){ if(t) c05_vide(S); else c05_seul(S); const U = Math.floor(n/10), D = n % 10, sv = S.svg, ht = U > 1 ? 178 : U ? 160 : 80; sv.classList.add('stable'); cadre(S, 0, ht + 98 + (U ? 4 : 0));
+    const M = unites({forme:'barre', U:U + 1, n:10, box:{x:20, y:6, w:300, h:ht}}); M.colorie(n); sv.append(M.g); const T = c05_cases(S, {y:ht + 34 + (U ? 4 : 0) - (U > 1 ? 4 : 0), noms:['tablettes entières', 'dixièmes']}).virgule(true), num = s('g'); sv.append(num); let u = 0, d = 0; $('outils').classList.add('deux');
     const cu = S.compteur({id:'U', min:0, max:9, val:0, mot:'entières', on:x => { u = x; T.set(u, d); }}), cd = S.compteur({min:0, max:9, val:0, mot:'dixièmes', on:x => { d = x; T.set(u, d); }});
     const A = {ok:() => u === U && d === D, gagne(){ cu.set(U); cd.set(D); }, rate(){ if(U !== D){ cu.set(D); cd.set(U); } else { cu.set(0); cd.set(D); } }, hasard(){ cu.set(Math.floor(Math.random()*10)); cd.set(Math.floor(Math.random()*10)); }, fige(){ cu.bloque(true); cd.bloque(true); }}; S.at = A;
-    await essaie(S, A, {but:'À toi d’écrire ce nombre. Remplis les deux cases avec les boutons.',
-      nomme:() => u === D && d === U && U !== D ? `Tu as écrit ${u},${d} : c’est inversé. À gauche de la virgule : les tablettes entières.` : `Tu as écrit ${u},${d} : ${c05_te(u)} et ${plu(d, 'dixième')}. Compare avec le dessin.`,
-      indice:'À gauche : compte les tablettes toutes orange. À droite : compte les parts orange de la dernière tablette.', montre:`${Maj(c05_te(U))}, et ${plu(D, 'dixième')} : ${U},${D}.`});
-    $('outils').textContent = ''; $('outils').className = ''; $('vif').className = 'gros'; S.vif(`${U},${dx(D)}`); S.note(`Oui. ${Maj(c05_te(U))} et ${plu(D, 'dixième')} : ${U},${D}. On lit : « ${NB[U]} virgule ${NB[D]} ».`); await S.suite(); $('note').textContent = ''; $('note').className = '';
+    await essaie(S, A, {but:['À toi d’écrire ce nombre. Remplis les deux cases avec les boutons.', 'Un autre dessin. Écris ce nombre.', 'Encore un. Écris ce nombre.'][t],
+      nomme:() => u === D && d === U && U !== D ? `Tu as écrit ${u},${d} : c’est inversé. À gauche : les tablettes entières.` : `Tu as écrit ${u},${d} : ${c05_te(u)} et ${plu(d, 'dixième')}. Compare avec le dessin.`,
+      indice:!U ? 'Aucune tablette toute orange : 0 à gauche. À droite : compte les parts orange.' : t ? 'À gauche : les tablettes toutes orange. À droite : les parts de la dernière.' : 'À gauche : compte les tablettes toutes orange. À droite : compte les parts orange de la dernière tablette.', montre:`${Maj(c05_te(U))}, et ${plu(D, 'dixième')} : ${U},${D}.`});
+    $('outils').textContent = ''; $('outils').className = ''; $('vif').className = 'gros'; S.vif(`${U},${dx(D)}`); S.note(`Oui. ${U ? Maj(c05_te(U)) : '0 tablette entière'} et ${plu(D, 'dixième')}` + (t ? '.' : ` : ${U},${D}. On lit : « ${NB[U]} virgule ${NB[D]} ».`)); await S.suite(); $('note').textContent = ''; $('note').className = ''; if(t) continue;
     const dizaines = Array.from({length:U}, (_, i) => 10*(i + 1)).join(', '), faux = trois(String(n), String(D), String(U + D), String(D + 1));
     await quest(S, {q:`${U},${D} : combien de dixièmes en tout ?`, opts:[{h:faux[0], v:'b'}, {h:faux[1], v:'xd'}, {h:faux[2], v:'xs'}], apres:() => M.parts.forEach((part, i) => { if(i < n) num.append(tx(part.cx, part.cy + 5, i + 1, 'numero', U > 1 ? 11 : 14)); }),
       oui:`Chaque tablette entière : 10 dixièmes. ${dizaines}, et encore ${D} : ${n} dixièmes. ${U},${D}, c’est ${frp(n, 10, '.')}`,
-      non:r => r === 'xd' ? `${D}, ce sont seulement les dixièmes après la virgule. ${U > 1 ? 'Les tablettes entières comptent' : 'La tablette entière compte'} aussi : ${dizaines}. En tout : ${n} dixièmes.` : `Une tablette entière, ce n’est pas 1 dixième : c’est 10 dixièmes. ${dizaines}, et encore ${D} : ${n} dixièmes.`}); },
+      non:r => r === 'xd' ? `${D}, ce sont seulement les dixièmes après la virgule. ${U > 1 ? 'Les tablettes entières comptent' : 'La tablette entière compte'} aussi : ${dizaines}. En tout : ${n} dixièmes.` : `Une tablette entière, ce n’est pas 1 dixième : c’est 10 dixièmes. ${dizaines}, et encore ${D} : ${n} dixièmes.`}); } },
     v => { if(v.n % 10 === 0) v.n++; }, 'ecris'),
+
+  /* Le chemin inverse : de la fraction vers la virgule. 14/10 rempli avec lui, puis 23/10 tout seul. */
+  sc([], async S => { c05_seul(S); const pose = (U, y0, h0) => { const sv = S.svg; sv.classList.add('stable'); cadre(S, 0, U > 2 ? 276 : 262); const M = unites({forme:'barre', U, n:10, box:{x:20, y:6, w:300, h:h0}}); sv.append(M.g); return [M, c05_cases(S, {y:y0, noms:['tablettes entières', 'dixièmes']}).virgule(true).set(null, null)]; };
+    let [M, T] = pose(2, 198, 160);
+    await quest(S, {q:`Tu as ${fr(14, 10)} : 14 dixièmes à ranger. Combien de tablettes entières vas-tu remplir ?`, opts:[{h:'1', v:'b'}, {h:'4', v:'x1'}, {h:'14', v:'x2'}], apres:async () => { for(let k = 1; k <= 10; k++){ M.colorie(k); await S.wait(160); } T.set(1); },
+      oui:'10 dixièmes remplissent 1 tablette.', non:r => r === 'x1' ? '10 dixièmes remplissent 1 tablette. Le 4, ce sera les dixièmes qui restent.' : '14, c’est le nombre de petites parts. 10 petites parts remplissent 1 tablette.'});
+    await quest(S, {q:'10 dixièmes sont rangés. Sur 14, combien en reste-t-il ?', opts:[{h:'4', v:'b'}, {h:'14', v:'x1'}, {h:'10', v:'x2'}], apres:async () => { for(let k = 11; k <= 14; k++){ M.colorie(k); await S.wait(300); } T.set(1, 4); },
+      oui:'11, 12, 13, 14 : il en restait 4.', non:r => r === 'x1' ? '14, c’est tout. 10 sont déjà dans la tablette 1. 11, 12, 13, 14 : il en restait 4.' : '10, ce sont ceux de la tablette 1. Après 10 : 11, 12, 13, 14. Il en restait 4.'});
+    S.ask(`${fr(14, 10)} = 1,4`); S.note('1 tablette entière et 4 dixièmes.'); await S.suite();
+    c05_vide(S); [M, T] = pose(3, 212, 178); let u = 0, d = 0; T.set(0, 0); $('outils').classList.add('deux');
+    const cu = S.compteur({id:'U', min:0, max:9, val:0, mot:'entières', on:x => { u = x; T.set(u, d); }}), cd = S.compteur({min:0, max:9, val:0, mot:'dixièmes', on:x => { d = x; T.set(u, d); }});
+    const A = {ok:() => u === 2 && d === 3, gagne(){ cu.set(2); cd.set(3); }, rate(){ cu.set(3); cd.set(2); }, hasard(){ cu.set(Math.floor(Math.random()*10)); cd.set(Math.floor(Math.random()*10)); }, fige(){ cu.bloque(true); cd.bloque(true); }}; S.at = A;
+    await essaie(S, A, {but:`Écris ${fr(23, 10)} avec une virgule.`, nomme:() => `${u},${d}, c’est ${plu(10*u + d, 'dixième')}. Il en faut 23.`, indice:'10 dixièmes remplissent 1 tablette. 20 dixièmes en remplissent 2. Combien en reste-t-il ?', montre:'20 dixièmes : 2 tablettes entières. Il en reste 3. 2,3.'});
+    $('outils').textContent = ''; $('outils').className = ''; for(const k of [10, 20, 23]){ M.colorie(k); await S.wait(450); }
+    S.ask(`${fr(23, 10)} = 2,3`); S.note('Oui. 2 tablettes entières et 3 dixièmes.'); await S.suite(); }, undefined, 'versvirgule'),
 
   /* 4. Sur la ligne. Les tablettes sont séparées et nommées. Arrêt sur 0,9 → 1 (il parie, il avance d'un pas). Puis 1,3. Puis sans tablettes, sans nombre écrit : des boutons « petit pas » pour viser. */
   sc([pDix('x1', 'Première flèche', 11, 19, 13), pDix('x2', 'Deuxième flèche, sans les tablettes', 11, 29, 25)], async (S, v) => { c05_seul(S); const {x1, x2} = v, d1 = x1 - 10, U2 = Math.floor(x2/10), D2 = x2 % 10; $('vif').className = 'gros';
@@ -121,9 +136,12 @@ const C5 = [
     const P = await c05_pari(S, 'La ligne des nombres, sous les tablettes. La flèche est à 0,9. Encore un dixième : elle arrivera sur…', [{h:'1', v:'b'}, {h:'0,10', v:'x1'}, {h:'1,9', v:'x2'}]);
     A.boutons(); A.vise(10); await essaie(S, A, {but:`Ton pari : ${P.h}. Vérifie : avance la flèche d’un seul petit pas.`, nomme:() => `Là, c’est ${dec(A.i())}. Un seul petit pas après 0,9.`, indice:'La flèche était sur le 9e petit trait. Touche le bouton de droite, une seule fois.', montre:'Un petit pas après 0,9 : la flèche tombe sur le 1.'});
     S.note(P.v === 'b' ? 'Oui. 10 dixièmes : la tablette 1 est toute orange. Sur la ligne, c’est le 1. 1,0 et 1 : le même endroit.'
-      : P.v === 'x1' ? 'Regarde. Après 0,9, la flèche tombe sur le 1. Il n’y a pas de 0,10 sur la ligne : 10 dixièmes font 1 unité.' : 'Regarde. 1,9 est bien plus loin : presque à 2. Un seul petit pas après 0,9 : c’est 1.', P.v !== 'b'); await S.suite(); $('note').textContent = ''; $('note').className = '';
+      : P.v === 'x1' ? 'Regarde. 0,10 commence par 0 : aucune unité entière. Mais la tablette 1 est toute orange. La flèche est sur le 1.' : 'Regarde. 1,9 est bien plus loin : presque à 2. Un seul petit pas après 0,9 : c’est 1.', P.v !== 'b'); await S.suite(); $('note').textContent = ''; $('note').className = '';
     A.vise(x1); await essaie(S, A, {but:`Continue. Glisse la flèche jusqu’à ${dec(x1)}.`, nomme:() => `Là, c’est ${dec(A.i())}. Je veux ${dec(x1)}.`, indice:`1 unité entière : va d’abord au 1. Puis ${c05_pas(d1)} de plus.`, montre:`Le 1, puis ${c05_pas(d1)}.`});
     S.note(`Oui. 1 unité entière et ${plu(d1, 'dixième')}. En tout : ${x1} dixièmes.` + places(`1,${dx(d1)}`, [['1 unité entière'], [plu(d1, 'dixième'), 'lh']])); await S.suite();
+    $('note').textContent = ''; $('note').className = ''; A.vise(20, 19); A.fige(); $('outils').hidden = true;
+    await quest(S, {q:'La flèche est à 1,9. Un petit pas de plus : elle arrivera sur…', opts:[{h:'2', v:'b'}, {h:'1,10', v:'x1'}, {h:'2,9', v:'x2'}], apres:async () => { await S.wait(300); A.pose(20); },
+      oui:'Comme après 0,9 : 10 dixièmes font 1 unité de plus.', non:r => r === 'x1' ? '1,10 commence par 1. Mais 2 tablettes sont toutes orange : c’est 2.' : '2,9, c’est presque 3. Un seul petit pas après 1,9 : c’est 2.'});
     c05_vide(S); A = c05_ligne(S, {max:Math.max(2, U2 + 1), but:x2, pas:true});
     await essaie(S, A, {but:`Sans les tablettes, sans le nombre écrit. Place ${dec(x2)}.`, nomme:() => `Là, c’est ${dec(A.i())}. Je veux ${dec(x2)}.`, indice:c05_chemin(x2), montre:c05_chemin(x2)});
     A.nomme(dec(x2)); $('outils').textContent = ''; S.note(`Oui. Avant la virgule : les unités entières. Après la virgule : les dixièmes.` + places(`${U2},${dx(D2)}`, [[entieres(U2)], [plu(D2, 'dixième'), 'lh']])); await S.suite(); },
@@ -148,8 +166,9 @@ const C5 = [
     c05_vide(S); $('vif').className = 'gros'; const A = recoupe(S, 1, 5, {but:2, max:4, lire:k => fr(k, 5*k)});
     await essaie(S, A, {but:`Ton pari : ${P.h}. Vérifie : recoupe la tablette pour avoir 10 parts.`, nomme:() => `Là, la tablette a ${5*A.k()} parts. Il en faut 10.`, indice:'5 parts, et il en faut 10 : coupe chaque part en 2 morceaux.', montre:'Chaque cinquième coupé en 2 : 10 parts. 2 sont orange.'});
     $('outils').textContent = ''; S.vif(`${fr(1, 5)} = ${fr(2, 10)} = 0,${dx(2)}`);
+S.ask('La même tablette, recoupée : 2 parts orange sur 10.'); const eg = `<span class="nw">${fr(1, 5)} = ${fr(2, 10)} = 0,2</span>`;
     S.note(P.v === 'b' ? 'Oui. Un cinquième, c’est 2 dixièmes : 0,2.'
-      : P.v === 'x1' ? `Regarde. Un cinquième, c’est 2 dixièmes : 0,2. Pas 0,5. Dans ${frp(1, 5, ',')} le 5 dit en combien on coupe. Après la virgule, le chiffre compte des dixièmes.` : 'Regarde. 1,5, ce serait 1 tablette entière et 5 dixièmes. Un cinquième, c’est bien moins : 2 dixièmes. 0,2.', P.v !== 'b'); await S.suite();
+      : P.v === 'x1' ? 'Regarde. ' + c05_lignes(eg, 'Le 5 dit en combien on coupe.', 'Il ne compte pas des dixièmes.') : 'Regarde. ' + c05_lignes(eg, '1,5, ce serait plus qu’une tablette entière.'), P.v !== 'b'); await S.suite();
     c05_vide(S); S.svg.append(tx(170, 132, '0,', 'etiq', 80), tx(232, 132, '?', 'etiq fh', 80)); S.svg.classList.add('stable'); cadre(S, 40, 170);
     await quest(S, {q:'Le chiffre juste après la virgule dit…', opts:[{h:'combien de dixièmes on prend', v:'b'}, {h:'en combien on coupe', v:'x1'}, {h:'combien de tablettes entières', v:'x2'}],
       oui:'Avec la virgule, on coupe toujours en 10. Le chiffre compte les parts prises : les dixièmes.', non:r => r === 'x1' ? 'Avec la virgule, on coupe toujours en 10 : pas besoin de le dire. Le chiffre compte les dixièmes pris.' : 'Les tablettes entières sont avant la virgule. Juste après : les dixièmes.'});
@@ -195,11 +214,11 @@ const C5 = [
 
   /* 8. Dans sa vie. La bouteille : de vraies bouteilles. La règle : le millimètre est nommé et montré AVANT la question. */
   sc(['La bouteille', p('L', 'Litres entiers', 1, 2, 1), 'La règle', p('u', 'Centimètres entiers', 1, 12, 7), p('d', 'Millimètres en plus', 1, 9, 4)], async (S, v) => { c05_seul(S); const {L, u, d} = v, lit = plu(L, 'litre');
-    c05_bouteilles(S, [[L === 1 ? 170 : 110, 0, '?']], 96); if(L > 1) c05_bouteilles(S, [[230, 0, '?']], 96, true);
+    { const B = bouteille({cx:170, cy:136, r:96, n:1}); S.svg.append(B.g, tx(170, 178, `${L},5 L`, 'etiq', 26)); }
     await quest(S, {q:`Sur une bouteille, tu lis : ${L},5 L. « L » veut dire litre. ${L},5 L, c’est…`, opts:[{h:lit + ' et demi', v:'b'}, {h:L + '5 litres', v:'x1'}, {h:lit + ' et 5 verres', v:'x2'}],
       apres:() => { S.svg.textContent = ''; c05_bouteilles(S, L === 1 ? [[100, 10, '1 L'], [240, 5, '0,5 L']] : [[62, 10, '1 L'], [170, 10, '1 L'], [278, 5, '0,5 L']], L === 1 ? 96 : 84, false, 25); },
-      oui:`${Maj(lit)} ${L > 1 ? 'entiers' : 'entier'}, et 5 dixièmes de litre. 5 dixièmes : la moitié d’une bouteille.`,
-      non:r => r === 'x1' ? `${L}5 litres, ce serait ${L}5 bouteilles entières. La virgule sépare : ${lit} ${L > 1 ? 'entiers' : 'entier'}, puis 5 dixièmes de litre. La moitié.` : `Après la virgule, on ne compte pas des verres : on compte des dixièmes de litre. 5 dixièmes : la moitié d’une bouteille.`});
+      oui:`${Maj(lit)} ${L > 1 ? 'entiers' : 'entier'}, et 5 dixièmes de litre. 5 dixièmes : la moitié d’un litre.`,
+      non:r => r === 'x1' ? `${L}5 litres, ce serait ${L}5 litres entiers. La virgule sépare : ${lit} ${L > 1 ? 'entiers' : 'entier'}, puis 5 dixièmes de litre : la moitié d’un litre.` : `Après la virgule, on ne compte pas des verres : on compte des dixièmes de litre. 5 dixièmes : la moitié d’un litre.`});
     c05_vide(S); S.svg.classList.add('stable'); cadre(S, 96, 262); const g = s('g'); S.svg.append(g); const Z = c05_zoom(g, u, u + d/10, 150); Z.compte(d, true);
     g.append(s('path', {d:`M${Z.px(u) + 32},216 v7 h26 v-7`, class:'c05acc'}), tx(Z.px(u) + 45, 246, '1 mm', 'etiq', 15));
     S.ask(`Ta règle, comme à la première page. Entre ${u} et ${u + 1} : 10 petites parts.`); S.note('Chaque petite part s’appelle <b>1 millimètre</b>. On écrit : mm. 1 millimètre, c’est 1 dixième de centimètre.'); await S.suite(); $('note').textContent = ''; $('note').className = '';
@@ -211,9 +230,9 @@ const C5 = [
   /* Deux autres situations (des nombres pas déjà vus), puis la mission loin de l'écran. */
   sc([], async S => { c05_seul(S); c05_bouteilles(S, [[84, 5, '0,5 L', 60], [240, 0, '1 L']], 96); S.svg.classList.add('stable');
     await quest(S, {q:'Une petite bouteille d’eau : 0,5 L. Combien en faut-il pour remplir la grande, de 1 litre ?', opts:[{h:'2', v:'b'}, {h:'5', v:'x1'}, {h:'10', v:'x2'}],
-      apres:async () => { for(const k of [5, 10]){ await S.wait(450); S.svg.textContent = ''; c05_bouteilles(S, [[84, 0, k === 5 ? '1 petite' : '2 petites', 60], [240, k, k === 5 ? '0,5 L' : '1 L']], 96, false, 25); } },
+      apres:async () => { for(const k of [5, 10]){ await S.wait(450); c05_verse(S, k); } },
       oui:'0,5 : la moitié d’un litre. 2 moitiés font 1 litre. 5 dixièmes et 5 dixièmes : 10 dixièmes, c’est 1.',
-      non:r => r === 'x1' ? 'Le 5 de 0,5, ce sont 5 dixièmes de litre : la moitié. Il faut 2 moitiés pour faire 1 litre.' : '10, c’est le nombre de dixièmes dans 1 litre. Une petite bouteille en apporte déjà 5. Il en faut 2.'});
+      non:r => r === 'x1' ? 'Le 5 de 0,5, ce sont 5 dixièmes de litre : la moitié. Il faut 2 moitiés pour faire 1 litre.' : '10, c’est le nombre de dixièmes dans 1 litre. Une petite bouteille en apporte 5. 5 et 5 : 10. Il en faut 2.'});
     c05_vide(S); S.svg.append(tx(170, 120, 'Léa : 3,1 mètres', 'etiq', 26), tx(170, 180, 'Tom : 2,8 mètres', 'etiq', 26)); S.svg.classList.add('stable'); cadre(S, 70, 210);
     await quest(S, {q:'Saut en longueur, en mètres. Qui saute le plus loin ?', opts:['Léa', 'Tom', 'Pareil'], bon:'Léa', fixe:true,
       apres:() => { S.svg.textContent = ''; marques(S, {max:4, n:10, pts:[[28, 'Tom 2,8'], [31, 'Léa 3,1']]}); cadre(S, 82, 236); },
@@ -241,10 +260,13 @@ const c05_pas = n => n + (n > 1 ? ' petits pas' : ' petit pas');
 const c05_te = n => n + (n > 1 ? ' tablettes entières' : ' tablette entière');
 const c05_n = x => x % 10 ? dec(x) : String(x/10);                      // 12 → « 1,2 » · 20 → « 2 »
 const c05_chemin = x => { const U = Math.floor(x/10), D = x % 10; return U ? `${entieres(U)} : va d’abord au ${U}. ` + (D ? `Puis avance de ${c05_pas(D)}.` : 'Pas de dixième en plus : reste là.') : `Moins que 1 : pars du 0. Avance de ${c05_pas(D)}.`; };
+/* une idée par ligne, même quand la place manque (des blocs : le moteur ne les recolle pas) */
+const c05_lignes = (...L) => L.filter(Boolean).map(x => `<div>${x}</div>`).join(' ');
 /* pourquoi g est plus grand que pt (deux nombres comptés en dixièmes). piege : il vient de se tromper, on nomme son idée. */
 const c05_pourquoi = (g, pt, piege) => { const Ug = Math.floor(g/10), Up = Math.floor(pt/10), G = c05_n(g), P = c05_n(pt);
   if(Ug === Up) return `Autant d’unités entières : ${Ug} et ${Up}. <b>Alors on regarde les dixièmes</b> : ${g % 10}, c’est plus que ${pt % 10}.`;
-  return `<b>D’abord les unités entières</b> : ${G} en a ${Ug}. ${P} en a ${Up}.` + (g % 10 === 0 && pt % 10 ? ` ${G}, c’est ${G},0.` : '') + (piege && pt % 10 > g % 10 ? ` Les dixièmes sont de petites parts : même si ${pt % 10} est plus grand que ${g % 10}.` : ''); };
+const dg = g % 10, dp = pt % 10;
+  return c05_lignes('<b>D’abord les unités entières.</b>', (!dg && dp ? `Le nombre ${G}, c’est ${G},0` : G) + ` : ${entieres(Ug)}.`, `${P} : ${entieres(Up)}.`, piege && dp > dg ? `Les ${dp} dixièmes sont de petites parts.` : '', piege && dp > dg ? `${G} gagne.` : ''); };
 /* un pari : il choisit, rien n'est jugé tout de suite. C'est le dessin (ou son propre geste) qui répondra. Rend {v, h}. */
 async function c05_pari(S, q, list, o){ S.ask(q); $('ans').textContent = ''; $('ans').className = ''; const L = o && o.fixe ? list : shuffle(list); S.bon = 'b';      // S.bon : pour que les robots sachent quoi toucher
   const r = await new Promise(res => { L.forEach(x => { const b = h('button', {html:nb(x.h)}); b.dataset.v = x.v; b.onclick = () => res(x); $('ans').append(b); }); if(L.some(x => x.h.length >= 11)) $('ans').classList.add('long'); lie.serre && lie.serre(); });
@@ -279,6 +301,9 @@ function c05_idee(S, k, r){ const sv = S.svg;
   else if(r === 'x2' && k < 10){ const x0 = 20 + 30*k; cadre(S, 24, 172); sv.append(s('path', {d:`M${x0 + 3},128 v8 h${30*(10 - k) - 6} v-8`, class:'c05acc'}), tx(Math.max(92, Math.min(248, x0 + 15*(10 - k))), 160, `0,${10 - k} : ${k === 9 ? 'la part marron' : 'les parts marron'}`, 'etiq doux', 15)); } }
 /* de vraies bouteilles d'un litre, graduées en dixièmes : [cx, dixièmes pleins, étiquette, rayon] */
 function c05_bouteilles(S, L, r, garde, tl){ L.forEach(([cx, k, lab, rr]) => { const R = rr || r, cy = 136 + (r - R), B = bouteille({cx, cy, r:R, n:rr ? 5 : 10}); B.parts.forEach((part, i) => prendre(part, rr ? k > 0 : i < k)); B.g.dataset.q = 'L'; S.svg.append(B.g, tx(cx, 136 + r + (tl ? 36 : 30), lab, 'etiq', tl || (lab.length > 10 ? 14 : 19))); }); }
+/* 1 ou 2 petites bouteilles (5 dixièmes chacune) versées dans la grande : les 10 tranches en deux paquets de 5 */
+function c05_verse(S, k){ const sv = S.svg; sv.textContent = ''; for(let i = 0; i < k/5; i++) c05_bouteilles(S, [[34 + 64*i, 5, '0,5 L', 60]], 96); c05_bouteilles(S, [[190, k, k === 5 ? '0,5 L' : '1 L']], 96);
+  sv.append(s('line', {x1:139, y1:155.2, x2:241, y2:155.2, class:'mi'}), tx(242, 200, '5 dixièmes', 'etiq fh g', 17)); if(k === 10) sv.append(tx(242, 124, '5 dixièmes', 'etiq fh g', 17)); cadre(S, 34, 272); }
 /* la ligne des nombres en dixièmes, à lui. Avec o.barre : une tablette par unité, chacune sur son plateau, avec son nom. o.pas : deux boutons « un petit pas ».
    A.vise(but, depart) : un nouveau but sur la même ligne · A.fixe(nom) : la flèche devient une marque qui reste · A.nomme(texte) : le nom au-dessus de la flèche */
 function c05_ligne(S, o){ const U = o.max, n = 10, T = U*n, X0 = 26, W = 288, haut = !!o.barre, y = haut ? 206 : 150, px = i => X0 + W*i/T, sv = S.svg;
@@ -294,7 +319,7 @@ function c05_ligne(S, o){ const U = o.max, n = 10, T = U*n, X0 = 26, W = 288, ha
   const boutons = () => { if($('outils').querySelector('.c05pas')) return; const mk = (t, lab, d) => { const b = h('button', {class:'rond', 'aria-label':lab}, t); b.onclick = () => va(i + d); return b; }; $('outils').append(h('div', {class:'compteur c05pas'}, mk('←', 'Un petit pas vers la gauche', -1), h('div', {class:'cval'}, h('small', null, 'un petit pas')), mk('→', 'Un petit pas vers la droite', 1))); };
   if(o.pas) boutons();
   g.classList.add('pubq'); g.__q = () => ({a:i, b:n, secret:!o.lire && libre}); g.__r = (a, b) => { const x = a*n/b; if(!libre || !Number.isInteger(x) || x < 0 || x > T) return false; va(x); return true; };
-  const marque = (k, lab, gris) => { if(gris){ fixes.append(s('path', {d:`M${px(k)},${y + 16} l-9,16 l18,0Z`, class:'c05gh'}), tx(px(k), y + 62, lab, 'etiq doux', 15)); return; } const pres = [...fixes.querySelectorAll('text')].some(t => Math.abs(+t.getAttribute('x') - px(k)) < 46); const yl = y - 66 - (pres ? 24 : 0); fixes.append(s('line', {x1:px(k), y1:y - 30, x2:px(k), y2:yl + 6, class:'c05fil'}), s('path', {d:`M${px(k)},${y - 14} l-9,-16 l18,0Z`, class:'marque'}), tx(px(k), yl, lab, 'etiq', 19)); };
+  const marque = (k, lab, gris) => { if(gris){ cadre(S, haut ? 40 : 12, y + 86); fixes.append(s('path', {d:`M${px(k)},${y + 44} l-9,14 l18,0Z`, class:'c05gh'}), tx(px(k), y + 76, lab, 'etiq doux', 15)); return; } const pres = [...fixes.querySelectorAll('text')].some(t => Math.abs(+t.getAttribute('x') - px(k)) < 46); const yl = y - 66 - (pres ? 24 : 0); fixes.append(s('line', {x1:px(k), y1:y - 30, x2:px(k), y2:yl + 6, class:'c05fil'}), s('path', {d:`M${px(k)},${y - 14} l-9,-16 l18,0Z`, class:'marque'}), tx(px(k), yl, lab, 'etiq', 19)); };
   const A = {i:() => i, pose(x){ i = x; maj(); }, ok:() => i === but, marque, boutons, nomme(t){ nomF.textContent = t; },
     vise(b, depart){ but = b; libre = true; $('outils').hidden = false; fleche.style.display = ''; if(depart !== undefined) i = depart; nomF.textContent = ''; maj(); }, fixe(lab){ marque(i, lab); fleche.style.display = 'none'; nomF.textContent = ''; },
     gagne(){ A.pose(but); }, corrige(){ if(i !== but) marque(i, 'toi', true); A.pose(but); nomF.textContent = dec(but); }, rate(){ A.pose(but > 1 ? but - 1 : but + 1); }, hasard(){ A.pose(Math.floor(Math.random()*(T + 1))); }, fige(){ libre = false; lie.sale(); }};
@@ -303,33 +328,33 @@ function c05_ligne(S, o){ const U = o.max, n = 10, T = U*n, X0 = 26, W = 288, ha
 async function c05_place(S, A, but, pq){ S.ask(but); await S.bouton('Valider'); const ok = A.ok(); if(!ok){ S.pourquoi = pq; await S.wait(500); A.corrige(); } A.fige(); return ok; }
 
 const D5 = [
-  QD('Lire un dessin en dixièmes', 2, S => { const k = pick([2, 3, 6, 8]); let F;
-    return qcm(S, {q:'Quel nombre est orange ?', opts:[{h:dec(k), v:'b'}, {h:k + ',0', v:'x1'}, {h:dec(10 - k), v:'x2'}], avant:() => { F = B1(S, k, 10); }, garde:true, apres:() => numerote(S, F),
+  QD('7 parts orange sur 10, c’est 0,7', 2, S => { const k = pick([2, 6, 8]); let F;
+    return qcm(S, {q:'La partie orange de la tablette, c’est…', opts:[{h:dec(k), v:'b'}, {h:k + ',0', v:'x1'}, {h:dec(10 - k), v:'x2'}], avant:() => { F = B1(S, k, 10); }, garde:true, apres:() => numerote(S, F),
       non:r => r === 'x1' ? `${k},0, ce serait ${c05_te(k)}. Ici : ${plu(k, 'dixième')}, et aucune tablette entière. 0,${k}.` : `0,${10 - k}, ce sont les parts marron. Les parts orange : ${k}. 0,${k}.`}); }),
-  QD('Écrire des dixièmes avec la virgule', 'plus1', S => { const a = pick([3, 6, 8, 12, 14, 16, 21]), U = Math.floor(a/10), D = a % 10;
+  QD('13 dixièmes, ça s’écrit 1,3', 'versvirgule', S => { const a = pick([6, 8, 12, 16, 18, 21]), U = Math.floor(a/10), D = a % 10;
     return qcm(S, {q:`${frp(a, 10, ',')} avec une virgule, c’est…`, opts:[{h:dec(a), v:'b'}, {h:a + ',10', v:'x1'}, {h:a < 10 ? a + ',0' : '0,' + a, v:'x2'}],
       apres:() => { const M = unites({forme:'barre', U:U + 1, n:10, box:{x:20, y:30, w:300, h:U > 1 ? 240 : U ? 180 : 110}}); M.colorie(a); S.svg.append(M.g); },
       pq:a < 10 ? `${a} dixièmes, et aucune unité entière : 0 avant la virgule. 0,${a}.` : `${a} dixièmes : ${10*U} dixièmes font ${entieres(U)}. Il en reste ${D}. ${U},${D}.`}); }),
-  QD('Après 9 dixièmes : 10 dixièmes font 1 unité', 'echange', S => { const U = pick([1, 2, 3]), x = 10*U + 9;
+  QD('Après 1,9 vient 2, pas 1,10', 3, S => { const U = pick([2, 3, 4]), x = 10*U + 9;
     return qcm(S, {q:`Tu es à ${dec(x)}. Tu ajoutes encore un dixième. Tu arrives à…`, opts:[{h:String(U + 1), v:'b'}, {h:`${U},10`, v:'x1'}, {h:`${U + 1},9`, v:'x2'}],
       apres:() => marques(S, {max:U + 1, n:10, pts:[[x, dec(x)], [x + 1, String(U + 1)]]}), pq:`Après 9 dixièmes vient le 10e. Et 10 dixièmes font 1 unité de plus : on arrive à ${U + 1}.`}); }),
-  QD('Un seul nombre : entre deux entiers, compté en dixièmes', 6, S => { const x = pick([14, 16, 18, 24, 27, 32]), U = Math.floor(x/10), D = x % 10;
+  QD('2,5, c’est 25 dixièmes, entre 2 et 3', 6, S => { const x = pick([16, 18, 24, 27, 32]), U = Math.floor(x/10), D = x % 10;
     if(Math.random() < .5) return qcm(S, {q:`${dec(x)} : combien de dixièmes en tout ?`, opts:[{h:String(x), v:'b'}, {h:String(D), v:'x1'}, {h:String(U + D), v:'x2'}],
       apres:() => { const M = unites({forme:'barre', U:U + 1, n:10, box:{x:20, y:20, w:300, h:U > 1 ? 250 : 180}}); M.colorie(x); S.svg.append(M.g); }, pq:`Chaque unité entière : 10 dixièmes. Donc ${10*U}, et encore ${D} : ${x} dixièmes.`});
     return qcm(S, {q:`${dec(x)} est…`, opts:[{h:`Entre ${U} et ${U + 1}`, v:'b'}, {h:`Entre ${D} et ${D + 1}`, v:'x1'}, {h:`Après ${x}`, v:'x2'}], apres:() => marques(S, {max:U + 1, n:10, pts:[[x, dec(x)]]}),
       pq:`Avant la virgule : ${entieres(U)}. Après : ${plu(D, 'dixième')}, de petites parts. Donc entre ${U} et ${U + 1}.`}); }),
-  QD('Placer un nombre à virgule sur la ligne', 3, S => { const but = pick([6, 11, 14, 16, 18]);
+  QD('Trouver la place de 1,3 sur la ligne', 3, S => { const but = pick([6, 11, 16, 18]);
     return c05_place(S, c05_ligne(S, {max:2, but, pas:true}), `Place ${dec(but)}.`, `${c05_chemin(but)} La marque grise, dessous : ta place.`); }),
-  QD('Comparer deux nombres à virgule', 5, S => { const [g, pt] = pick([[32, 28], [11, 7], [16, 14], [30, 26], [10, 6], [24, 19], [35, 31]]);
+  QD('1,2 est plus grand que 0,9', 5, S => { const [g, pt] = pick([[32, 28], [11, 7], [16, 14], [30, 26], [10, 6], [24, 19], [35, 31]]);
     return qcm(S, {q:'Le plus grand ?', opts:[{h:c05_n(g), v:'b'}, {h:c05_n(pt), v:'x'}], avant:() => c05_duel(S, ...(Math.random() < .5 ? [g, pt] : [pt, g])), apres:() => marques(S, {max:Math.ceil(g/10), n:10, pts:[[pt, c05_n(pt)], [g, c05_n(g)]]}), pq:c05_pourquoi(g, pt, true)}); }),
-  QD('0,5 : la moitié. Le chiffre compte des dixièmes', 'cinquieme', S => { const Q = pick([
+  QD('0,5, c’est la moitié. Un cinquième, c’est 0,2', 'cinquieme', S => { const Q = pick([
       {q:'0,5 gâteau, c’est…', o:[{h:'La moitié', v:'b'}, {h:'Un cinquième', v:'x1'}, {h:'5 gâteaux', v:'x2'}], k:5, pq:'0,5 : 5 dixièmes. 5 parts sur 10 : la moitié. Un cinquième, ce serait couper en 5.'},
       {q:`${fr(1, 5)} de tablette, avec une virgule, c’est…`, o:[{h:'0,2', v:'b'}, {h:'0,5', v:'x1'}, {h:'5,1', v:'x2'}], k:2, c:5, pq:'Un cinquième, recoupé en dixièmes : 2 dixièmes. 0,2. Après la virgule, le chiffre compte des dixièmes.'},
       {q:'0,2 tablette, c’est…', o:[{h:'2 parts sur 10', v:'b'}, {h:'La moitié', v:'x1'}, {h:'2 tablettes', v:'x2'}], k:2, pq:'Après la virgule : 2 dixièmes. 2 parts, quand on coupe en 10. La moitié, ce serait 5 dixièmes : 0,5.'},
       {q:'0,3 tablette, c’est…', o:[{h:'3 parts sur 10', v:'b'}, {h:'Un tiers', v:'x1'}, {h:'3 tablettes', v:'x2'}], k:3, pq:'Après la virgule : 3 dixièmes. 3 parts, quand on coupe en 10. Un tiers, ce serait couper en 3.'}]);
     return qcm(S, {q:Q.q, opts:Q.o, apres:() => { const F = B1(S, Q.k, 10); if(Q.c) grosTraits(S, F, Q.c); if(Q.k === 5) moitie(S, F); numerote(S, F); }, pq:Q.pq}); }),
-  QD('Les nombres à virgule dans la vie', 7, S => { const Q = pick([
-      {q:'Une bouteille de 2,5 L, c’est…', o:[{h:'2 litres et demi', v:'b'}, {h:'25 litres', v:'x1'}, {h:'2 litres et 5 verres', v:'x2'}], des:() => c05_bouteilles(S, [[62, 10, '1 L'], [170, 10, '1 L'], [278, 5, '0,5 L']], 84), pq:'Avant la virgule : 2 litres entiers. Après : 5 dixièmes de litre, la moitié d’une bouteille.'},
+  QD('1,5 L, c’est 1 litre et demi', 7, S => { const Q = pick([
+      {q:'Une bouteille de 2,5 L, c’est…', o:[{h:'2 litres et demi', v:'b'}, {h:'25 litres', v:'x1'}, {h:'2 litres et 5 verres', v:'x2'}], des:() => c05_bouteilles(S, [[62, 10, '1 L'], [170, 10, '1 L'], [278, 5, '0,5 L']], 84), pq:'Avant la virgule : 2 litres entiers. Après : 5 dixièmes de litre, la moitié d’un litre.'},
       {q:'Sur ta règle, 3,6 cm, c’est…', o:[{h:'3 cm et 6 mm', v:'b'}, {h:'36 cm', v:'x1'}, {h:'6 cm et 3 mm', v:'x2'}], des:() => { const g = s('g'); S.svg.append(g); c05_zoom(g, 3, 3.6, 150).compte(6, true); }, pq:'Avant la virgule : 3 centimètres entiers. Après : 6 dixièmes de centimètre, 6 millimètres.'},
       {q:'Nina saute 2,9 mètres. Sam saute 3,2 mètres. Qui saute le plus loin ?', o:[{h:'Sam', v:'b'}, {h:'Nina', v:'x1'}, {h:'Pareil', v:'x2'}], des:() => marques(S, {max:4, n:10, pts:[[29, 'Nina 2,9'], [32, 'Sam 3,2']]}), pq:'Sam : 3 mètres entiers. Nina : 2 seulement. On regarde d’abord les unités entières.'},
       {q:'Une gourde de 0,5 L, c’est…', o:[{h:'Un demi-litre', v:'b'}, {h:'5 litres', v:'x1'}, {h:'Un cinquième de litre', v:'x2'}], des:() => c05_bouteilles(S, [[170, 5, '0,5 L']], 96), pq:'0,5 : 5 dixièmes de litre. La moitié d’un litre.'}]);
@@ -339,3 +364,16 @@ const D5 = [
 lexAjoute('dizaine', 'dizaines?', 'Une dizaine', 'Un paquet de 10 choses entières. Une dizaine de tablettes : 10 tablettes entières. À ne pas mélanger avec un dixième, une petite part.',
   g => { for(let i = 0; i < 10; i++) g.append(s('rect', {x:22 + (i % 5)*32, y:12 + Math.floor(i/5)*26, width:28, height:20, rx:4, fill:'var(--haut)'})); });
 lexAjoute('millimetre', 'millimètres?', 'Un millimètre', 'Une petite part de ta règle. 10 millimètres font 1 centimètre. On écrit : mm.', ['b', 10, 1]);
+/* ── le pont : sur la ligne de 20 petits pas, l'aide n'écrit que les repères utiles, juste au-dessus de leur trait ── */
+{ const avant = pCible; pCible = (S, c, B, deux) => { const C = avant(S, c, B, deux); if(!c.c05) return C; const g = s('g'), N = c.n*c.U, x0 = B.x + 22, w = B.w - 44, nom = C.nomme;
+    C.g = s('g', null, C.g, g); C.num = () => { g.textContent = ''; c.c05.forEach(k => g.append(tx(x0 + w*k/N, B.y + B.h/2 - 21, k, 'etiq fh', 17))); }; C.nomme = t => { g.textContent = ''; nom(t); }; return C; }; }
+/* ── le Coup d'œil : la raison dit le nombre du dessin, avec une virgule. Il s'écrit aussi sur le dessin. ── */
+const c05_dit = (k, a, b, pareil) => { const m = 10*a/b, U = x => Math.floor(x/10), mots = x => [U(x) ? entieres(U(x)) : '', x % 10 ? plu(x % 10, 'dixième') : ''].filter(Boolean).join(' et '), L = c05_lignes, K = dec(k);
+  if(b === 2) return pareil ? L('Le dessin montre la moitié : 1 part sur 2.', '0,5, c’est 5 dixièmes : la moitié aussi. Pareil.') : L('Le dessin montre la moitié : 0,5.', `${K}, c’est ${plu(k, 'part')} sur 10.`);
+  if(b === 5) return pareil ? L('Un cinquième, c’est 2 parts sur 10.', 'C’est 0,2 : pareil.') : L('Le dessin montre un cinquième : 0,2.', '0,5, c’est la moitié.');
+  if(b === 4) return L('Le dessin montre un quart : coupé en 4.', `${K}, c’est ${plu(k, 'part')} sur 10.`);
+  if(pareil) return L(`${mots(m)} : ${dec(m)}.`, 'C’est pareil.');
+  return U(k) !== U(m) ? L(`Le dessin montre ${dec(m)} : ${entieres(U(m))}.`, `${K} : ${entieres(U(k))}.`) : L(`Le dessin montre ${dec(m)} : ${mots(m)}.`, `${K}, c’est ${mots(k)}.`); };
+const c05_oeil = o => { const f0 = oeil(o), M = new Map(o.paires.map(p => ['Regarde. ' + oeilPourquoi(p), p])), f = async S => { const n0 = S.note;
+    S.note = (t, ...r) => { const p = M.get(String(t)); if(!p) return n0.call(S, t, ...r); const {type, a, b} = p.d; if(10*a % b === 0) S.svg.append(type === 'pizza' ? tx(252, 210, dec(10*a/b), 'etiq fh', 16) : tx(312, 195, dec(10*a/b), 'etiq fh dr', 17)); return n0.call(S, 'Regarde. ' + c05_dit(p.g.a, a, b, p.pareil), ...r); };
+    try { return await f0(S); } finally { S.note = n0; } }; return Object.assign(f, {id:'oeil', oeil:o}); };

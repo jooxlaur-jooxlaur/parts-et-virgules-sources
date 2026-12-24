@@ -5,7 +5,7 @@ bloc("PLUS.push({id:'puissances'", "VIE.push({ico:'💾'", r"""PLUS.push({id:'pu
     'L’escalier, ÷ 10 à chaque marche : 10² = 100, 10¹ = 10, 10⁰ = 1, 10⁻¹ = 0,1, 10⁻² = 0,01. Petit, mais jamais sous zéro.',
     '10³ tout seul : 3 zéros. Avec un nombre devant, compte les glissades. 2,5 × 10³ = 2 500.',
     '× 10⁻² : on divise 2 fois par 10. 2 glissades vers la droite.',
-    'Notation scientifique : un chiffre de 1 à 9 avant la virgule, puis la puissance qui rattrape. 32 000 = 3,2 × 10⁴',
+    'Notation scientifique : un chiffre de 1 à 9 avant la virgule, puis la puissance qui rattrape. 32 000 = 3,2 × 10⁴. L’exposant montre tout de suite le plus grand.',
     '10² × 10³ = 10⁵ : on ajoute les exposants, parce qu’on ajoute les glissades.'],
   vie:'Tu les connais déjà : 1 centime, c’est 10⁻² €. 1 kilomètre, c’est 10³ m. 1 millimètre, c’est 10⁻³ m.',
   mission:'Cherche chez toi un « k » ou un petit « m » devant une unité : kg, km, mm, mL, mg. Trouves-en 3. Pour chacun, dis tout haut : 10³, ou 10⁻³.'});

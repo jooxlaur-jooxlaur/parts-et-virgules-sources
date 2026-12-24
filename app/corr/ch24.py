@@ -9,6 +9,6 @@ bloc("PLUS.push({id:'brevet'", "VIE.push({ico:'🧾', q:'2 menus", r"""PLUS.push
   vie:'Dans ta vie : 2 sandwichs et 1 jus, c’est un paquet, puis on ajoute. Des soldes, puis la monnaie : deux étapes. Une chambre carrée de 16 dalles : 4 dalles le long du mur.',
   mission:'Prends un vrai ticket de caisse. Cherche une ligne avec plusieurs fois la même chose, comme « 3 × ». Calcule ce paquet, puis ajoute une autre ligne. Ou bien : trouve un sol carrelé, et fais un carré plein de dalles avec ton doigt. Combien de dalles en tout ? Combien sur un côté ?'});
 """)
-rep("'Un nombre qui peut s’écrire avec une virgule, comme 2,5.'", "'Un nombre à virgule qui s’arrête, comme 2,5. Un quart aussi : 0,25. Mais pas un tiers : 0,333… ne s’arrête jamais.'")
+rep("'Un nombre qui peut s’écrire avec une virgule, comme 2,5.'", "'Un nombre qu’on peut écrire avec une virgule, et qui s’arrête : 2,5. Un quart aussi : 0,25. Un entier aussi : 3 = 3,0. Mais pas un tiers : 0,333… ne s’arrête jamais.'")
 bloc("  brevet:[pont([\n", "  /* ───────── les 4 chapitres ajoutés ───────── */", r"""  brevet:[c24_pont(C24_PONT), c24_oeil()],
 """)

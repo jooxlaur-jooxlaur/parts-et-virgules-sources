@@ -18,7 +18,7 @@ const C25 = [
     c25_vide(S, 20, 176); D(0, 0);
     const P = await c25_pari(S, 'Zoé a 12 billes. Elle en a 3 de plus que Tom. Combien en a Tom ? Parie !', ['9', '15', '36']);
     await c25_regle(S, {max:15, mot:'bille pour Tom', mots:'billes pour Tom', on:x => D(x, Math.max(0, 12 - x))}, {bon:9, faux:15, but:'Donne des billes à Tom. Zoé doit en avoir 3 de plus que lui.',
-      nomme:x => x > 12 ? `Avec ${x}, c’est Tom qui en a plus. Mais c’est Zoé qui en a le plus.` : x === 12 ? 'Ils en ont autant. Zoé doit en avoir 3 de plus.' : x < 9 ? `Zoé en a ${12 - x} de plus que Tom. Il en faut seulement 3.` : `Zoé en a seulement ${12 - x} de plus que Tom.`, indice:'Compte les ronds en pointillés : il en faut 3.', montre:'9 billes pour Tom, et 3 places vides.'});
+      nomme:x => x > 12 ? 'Là, Tom en a plus que Zoé. Dans l’histoire, c’est Zoé qui en a plus. Enlève des billes à Tom.' : x === 12 ? 'Ils en ont autant. Zoé doit en avoir 3 de plus.' : x < 9 ? `Zoé en a ${12 - x} de plus que Tom. Il en faut seulement 3.` : `Zoé en a seulement ${12 - x} de plus que Tom.`, indice:() => S.at.val() >= 12 ? 'Enlève des billes à Tom avec −. Des ronds en pointillés vont apparaître. Il en faut 3.' : 'Compte les ronds en pointillés : il en faut 3.', montre:'9 billes pour Tom, et 3 places vides.'});
     D(9, 3); await c25_dis(S, 'Tom a 9 billes.', (P === 'b' ? 'Oui. Ton pari était bon. ' : P === 'x1' ? 'Regarde. Ton pari : 15. Tu as lu « de plus », et tu as ajouté. ' : 'Regarde. Ton pari : 36, c’est 3 fois 12. ') + 'Zoé en a plus. Donc Tom en a moins : <span class="nw">12 − 3 = 9.</span>', P !== 'b');
     c25_vide(S, 20, 176); D(12, 0, true); S.svg.textContent = ''; { const g = s('g'); S.svg.append(g); g.append(tx(12, 48, 'Léa : ?', 'etiq g', 16)); c25_rang(g, 'Max : 12', 12, 0, 132, 'tom'); }
     await c25_q(S, {q:'Une autre. Max a 12 billes. Léa en a 3 de plus que Max. Léa en a…', opts:['15', '9', '3'], anime:() => { c25_page(S, 20, 176); const g = s('g'); S.svg.append(g); c25_rang(g, 'Léa : 15', 15, 0, 64); c25_rang(g, 'Max : 12', 12, 3, 132, 'tom'); }, oui:'Léa en a autant que Max, et encore 3. <span class="nw">12 + 3 = 15.</span>', non:['Cette fois, c’est Léa qu’on cherche. Et elle en a plus.', '3, c’est seulement ce qu’elle a de plus.']});
@@ -27,10 +27,10 @@ const C25 = [
   /* 3. La même histoire, trois questions. Il touche la réponse sur la bande. */
   sc([], async S => { const bande = (k, o) => c25_bande(S, Object.assign({y:86, n:4, k, dans:() => '10 €', t:'Le sweat : 40 €'}, o || {}));
     c25_vide(S, 40, 200); let D = bande(4); await c25_dis(S, 'Un sweat coûte 40 €. En soldes, il est à −25 %.', '25 %, c’est un quart. Le prix est coupé en 4 : une part, 10 €.');
-    const touche = async (k, but, nomK, ind) => { c25_vide(S, 40, 200); D = bande(0); S.svg.classList.add('touche'); let libre = true; const n = () => D.F.parts.filter(p => p.classList.contains('pris')).length, met = x => D.F.parts.forEach((p, i) => prendre(p, i < x)); D.F.touche = p => { if(libre) prendre(p, !p.classList.contains('pris')); };
+    const touche = async (k, but, nomK, ind, b) => { c25_vide(S, 40, 200); D = bande(0); if(b) S.svg.append(tx(312, 72, b, 'etiq dr doux', 16)); S.svg.classList.add('touche'); let libre = true; const n = () => D.F.parts.filter(p => p.classList.contains('pris')).length, met = x => D.F.parts.forEach((p, i) => prendre(p, i < x)); D.F.touche = p => { if(libre) prendre(p, !p.classList.contains('pris')); };
       await c25_geste(S, {ok:() => n() === k, gagne(){ met(k); }, rate(){ met(4 - k); }, hasard(){ met(Math.floor(Math.random()*5)); }, fige(){ libre = false; }}, {but, nomme:() => n() ? `Tu as touché ${plu(n(), 'part')} : ${10*n()} €. ${nomK}` : 'Tu n’as touché aucune part.', indice:ind, montre:ind}); };
     await touche(1, 'Touche ce que tu économises.', 'Économiser, c’est l’argent que tu gardes.', 'On enlève un quart du prix : 1 part.');
-    await touche(3, 'Maintenant, touche ce que tu paies.', 'Tu paies ce qui reste, quand on a enlevé le quart.', '4 parts, moins 1 part : il en reste 3.');
+    await touche(3, 'Maintenant, touche ce que tu paies.', 'Tu paies ce qui reste, quand on a enlevé le quart.', '4 parts, moins 1 part : il en reste 3.', 'tu économises 10 €');
     D.met({k:3, b:'tu paies 30 €'});
     await c25_q(S, {q:'Tu paies 30 € avec un billet de 50 €. On te rend…', opts:['20 €', '10 €', '30 €'], anime:() => { c25_page(S, 30, 150); c14_monChemin(S, 3000, 5000, 110); }, oui:'De 30 à 50, il y a 20. On te rend 20 €.', non:['10 €, c’est la réduction.', '30 €, c’est le prix payé.']});
     c25_vide(S, 40, 190); c25_lignes(S, ['tu économises 10 €', 'tu paies 30 €', 'on te rend 20 €'], 80);
@@ -43,20 +43,20 @@ const C25 = [
     const P = await c25_pari(S, 'Des tomates à 4 € le kilo. Tu en prends 1,5 kg. Léo calcule : 60 €. Est-ce possible ?', ['Non', 'Oui'], true);
     c25_vide(S, -4, 198); D = dd({but:3}); await c25_geste(S, D.A, {but:'Tire le rond jusqu’à 1,5 kilo.', nomme:() => `Là, tu es à ${c25_v(D.i/2)} kilo. Il faut 1,5.`, indice:'1,5 : après 1, et avant 2.', montre:'1,5 est entre 1 et 2.'});
     await c25_q(S, {q:'Regarde les euros, en bas. Le prix sera…', opts:['entre 4 € et 8 €', 'entre 0 € et 4 €', 'plus que 8 €'], oui:'1 kilo : 4 €. 2 kilos : 8 €. 1,5 kilo est entre les deux.', non:['Tu en prends plus que 1 kilo.', 'Tu en prends moins que 2 kilos.']});
-    await c25_dis(S, '60 €, c’est impossible.', (P === 'b' ? 'Oui. Tu l’avais vu. ' : 'Regarde. Le prix est entre 4 € et 8 €. ') + 'Léo a fait 4 × 15. Il a oublié la virgule.', P !== 'b');
+    await c25_dis(S, '60 €, c’est impossible.', (P === 'b' ? 'Oui. Tu l’avais vu. ' : 'Regarde. Ton pari : Oui. Mais le prix est entre 4 € et 8 €. ') + 'Léo a fait 4 × 15. Il a oublié la virgule.', P !== 'b');
     await c25_q(S, {q:'Le vrai prix de 1,5 kilo ?', opts:['6 €', '4,50 €', '5,50 €'], anime:() => D.met({b:i => ['0', '2', '4', '6', '8'][i]}), oui:'1 kilo : 4 €. Un demi-kilo : la moitié, 2 €. <span class="nw">4 + 2 = 6 €.</span>', non:['Un demi-kilo ne coûte pas 0,50 €.', '1,5, ce sont des kilos, pas des euros.']});
     c25_vide(S, 10, 190); const B = c25_boites(S, {y:50, n:3, k:3, dans:() => '1,95 €', b:'la calculatrice : 58,5'});
     await c25_q(S, {q:'3 jus à 1,95 €. La calculatrice affiche 58,5. Est-ce possible ?', opts:['Non', 'Oui'], bon:'Non', fixe:true, anime:() => B.met({dans:() => 'presque|2 €', bas:i => [2, 4, 6][i] + ' €', b:'à peu près 6 €'}), oui:'1,95 €, c’est presque 2 €. 2, 4, 6 : à peu près 6 €. On a tapé 19,5 au lieu de 1,95.', non:() => 'Un jus coûte presque 2 €. 3 jus : 2, 4, 6. À peu près 6 €, pas 58,50 €. On a tapé 19,5 au lieu de 1,95.'});
     await c25_dis(S, 'À la fin, demande-toi toujours : est-ce possible ?', 'Même la calculatrice peut se tromper, si on tape mal. Mais tu sais à peu près combien ça doit faire.'); }, undefined, 'possible'),
 
-  /* 5. Les soldes : −20 % puis −10 €. Puis « −30 % ou −… € ? », une fois dans chaque sens. */
+  /* 5. Les soldes : −20 % puis −5 €. Puis « −30 % ou −… € ? », une fois dans chaque sens. */
   sc([], async S => { c25_vide(S, 34, 208); let D = c19_bande(S, {haut:'Le jeu : 50 €', base:300, n:1}); c19_tag(S, 170, 186, '−20 %');
-    const P = await c25_pari(S, 'Un jeu à 50 €, soldé à −20 %. À la caisse, encore −10 €. Tu paies combien ? Parie !', ['30 €', '20 €', '35 €']);
+    const P = await c25_pari(S, 'Un jeu à 50 €, soldé à −20 %. À la caisse, encore −5 €. Tu paies combien ? Parie !', ['35 €', '25 €', '45 €']);
     c25_vide(S, 34, 208); D = c19_bande(S, {haut:'Le jeu : 50 €', base:300, n:1}); await c19_dix(S, D, 50); D.met({cumul:0});
     await c19_change(S, D, {sens:'moins', k:2, max:8, but:'Une part : 10 %, c’est 5 €. Enlève 20 % du prix.'}); await c19_nouveau(S, D, {N:50, pc:20, k:2, r:5, sens:'moins'});
     D.met({cumul:0, tot:'40 €', labs:null});
-    await c25_q(S, {q:'Le jeu est à 40 €. À la caisse, encore −10 €. Attention : des euros. Tu paies…', opts:['30 €', '36 €', '20 €'], anime:() => D.met({trou:2, moins:2, labs:['−10 €'], tot:'30 €'}), oui:'−10 €, c’est 10 € de moins. <span class="nw">40 − 10 = 30 €.</span>', non:['Tu as enlevé 10 % : 4 €. Ici, ce sont des euros.', 'Tu as enlevé 20 €. Ici, seulement 10 €.']});
-    await c25_dis(S, 'D’abord les parts. Puis les euros.', P === 'b' ? 'Oui. Ton pari était bon : 30 €.' : P === 'x1' ? 'Regarde. Ton pari : 20 €. Tu as enlevé 20 €, puis 10 €. Mais 20 % de 50 €, c’est 10 €.' : 'Regarde. Ton pari : 35 €. Tu as mis 20 % et 10 € ensemble. Mais des % et des €, ça ne s’ajoute pas.', P !== 'b');
+    await c25_q(S, {q:'Le jeu est à 40 €. À la caisse, encore −5 €. Attention : des euros. Tu paies…', opts:['35 €', '38 €', '30 €'], anime:() => D.met({trou:2, moins:1, labs:['−5 €'], tot:'35 €'}), oui:'−5 €, c’est 5 € de moins. <span class="nw">40 − 5 = 35 €.</span>', non:['Tu as enlevé 5 % : 2 €. Ici, ce sont des euros.', 'Tu as enlevé 10 €. Ici, seulement 5 €.']});
+    await c25_dis(S, 'D’abord les parts. Puis les euros.', P === 'b' ? 'Oui. Ton pari était bon : 35 €.' : P === 'x1' ? 'Regarde. Ton pari : 25 €. Tu as enlevé 20 €, puis 5 €. Mais 20 % de 50 €, c’est 10 €.' : 'Regarde. Ton pari : 45 €. Tu as enlevé seulement les 5 €. Il y a aussi −20 % : 10 € de moins.', P !== 'b');
     for(const [nomO, N, e, m] of [['Un sac à 20 €', 20, 5, 6], ['Un blouson à 40 €', 40, 15, 12]]){ c25_vide(S, 34, 208); D = c19_bande(S, {haut:`${nomO.split(' à')[0]} : ${N} €`, base:300, n:10}); const pct = m > e;
       await c25_q(S, {q:`${nomO}. Le mieux pour toi : −30 % ou −${e} € ?`, opts:['−30 %', `−${e} €`, 'Pareil'], bon:pct ? '−30 %' : `−${e} €`, fixe:true, anime:() => D.met({val:N/10, moins:3, labs:['−30 %', `−${m} €`]}), oui:`10 % : ${N/10} €. 30 %, c’est 3 parts : ${c25_l(N/10, 3)} €. ${m} €, c’est ${pct ? 'plus' : 'moins'} que ${e} €. ${pct ? '−30 % est mieux.' : `−${e} € est mieux.`}`}); }
     await c25_dis(S, 'Ça dépend du prix. On ne devine pas.', 'Pour comparer des % et des €, je change d’abord les % en euros.'); }, undefined, 'soldes'),
@@ -65,14 +65,15 @@ const C25 = [
   sc([], async S => { c25_vide(S, 0, 170); c25_ticket(S, [['Réparation du vélo', '50 €'], ['Taxe : 20 %', '?'], ['À payer', '?', true]]);
     await c25_dis(S, 'Un réparateur a remis ton vélo en état. Voici son papier.', 'Une taxe, c’est un peu d’argent en plus du prix. Le réparateur ne la garde pas : elle va à l’État. Elle paie les écoles, les routes, les hôpitaux.');
     const P = await c25_pari(S, 'La réparation : 50 €. La taxe : 20 %. Tu paies combien ? Parie !', ['60 €', '40 €', '70 €']);
-    c25_vide(S, 34, 206); const D = c19_bande(S, {haut:'La réparation : 50 €', base:222}); await c19_dix(S, D, 50); D.met({cumul:0});
+    c25_vide(S, 12, 206); const D = c19_bande(S, {haut:'La réparation : 50 €', base:222}); await c19_dix(S, D, 50); D.met({cumul:0});
     await c19_change(S, D, {sens:'plus', k:2, max:3, but:'Une part : 10 %, c’est 5 €. Ajoute la taxe : 20 %.'});
     await c25_q(S, {q:'La réparation : 50 €. La taxe : 10 €. Tu paies…', opts:['60 €', '40 €', '10 €'], anime:() => D.met({tot:'60 €'}), oui:'La taxe s’ajoute au prix. <span class="nw">50 + 10 = 60 €.</span>', non:['Tu as enlevé la taxe. Une taxe s’ajoute.', '10 €, c’est seulement la taxe.']});
     c25_vide(S, 0, 170); c25_ticket(S, [['Réparation du vélo', '50 €'], ['Taxe : 20 %', '10 €'], ['À payer', '60 €', true]]);
     await c25_dis(S, 'Le papier est complet.', P === 'b' ? 'Oui. Ton pari était bon : 60 €.' : P === 'x1' ? 'Regarde. Ton pari : 40 €. Ça, c’est pour les soldes. Une taxe, elle, s’ajoute.' : 'Regarde. Ton pari : 70 €. Tu as ajouté 20 €. Mais 20 % de 50 €, c’est 10 €.', P !== 'b');
     c25_vide(S, 0, 170); c25_ticket(S, [['Prix hors taxe', '50 €'], ['TVA : 20 %', '10 €'], ['À payer', '60 €', true]]);
     await c25_dis(S, 'Sur les vrais papiers, on lit ces mots : « hors taxe » et « TVA ».', '« Hors » veut dire : sans. Prix hors taxe : le prix sans la taxe. « TVA » : c’est le nom de cette taxe.');
-    await c25_dis(S, 'Et dans un magasin ?', 'Sur l’étiquette, la taxe est déjà dedans. Rien à ajouter : tu paies le prix écrit.');
+    c25_vide(S, 0, 170); c25_etiquette(S, 'Casque de vélo', '45 €');
+    await c25_dis(S, 'Et dans un magasin ?', 'Voici une étiquette. La taxe est déjà dedans. Rien à ajouter : tu paies 45 €.');
     c25_vide(S, 0, 170); c25_ticket(S, [['Prix hors taxe', '30 €'], ['TVA : 20 %', '?'], ['À payer', '?', true]]);
     await c25_q(S, {q:'À toi. Prix hors taxe : 30 €. TVA : 20 %. Tu paies…', opts:['36 €', '24 €', '50 €'], anime:() => { c25_page(S, 34, 206); c19_bande(S, {haut:'Hors taxe : 30 €', base:222, n:10, val:3, plus:2, labs:['+20 %', '+6 €'], tot:'36 €'}); }, oui:'10 % : 3 €. 20 % : 6 €. On l’ajoute : <span class="nw">30 + 6 = 36 €.</span>', non:['Tu as enlevé la taxe. « Hors taxe » : elle n’est pas encore dedans. On l’ajoute.', 'Tu as ajouté 20 €. Mais c’est 20 %.']}); }, undefined, 'taxe'),
 
@@ -83,6 +84,10 @@ const C25 = [
     c25_vide(S, 10, 190); B = c25_boites(S, {y:50, n:5, max:5, k:3, dans:() => '1,50 €', bas:i => i < 3 ? E(150*(i + 1)) : '?'});
     await c25_q(S, {q:'Un cahier : 1,50 €. Continue de compter. 5 cahiers coûtent…', opts:['7,50 €', '6 €', '9 €'], anime:async () => { B.met({k:4, bas:i => i < 4 ? E(150*(i + 1)) : '?'}); await S.wait(500); B.met({k:5, bas:i => E(150*(i + 1))}); }, oui:'5 fois 1 €, ça fait 5 €. 5 fois 50 centimes, ça fait 2,50 €. En tout : 7,50 €.', non:['6 €, c’est pour 4 cahiers.', '9 €, c’est pour 6 cahiers.']});
     await c25_dis(S, 'Le prix d’un seul ouvre toutes les portes.', P === 'b' ? 'Oui. Ton pari était bon : 7,50 €.' : P === 'x1' ? 'Regarde. Ton pari : 6,50 €. Tu as ajouté 2. Mais ce sont 2 cahiers de plus, pas 2 €.' : 'Regarde. Ton pari : 22,50 €. C’est 5 fois 4,50 €. Mais 4,50 €, c’est déjà pour 3 cahiers.', P !== 'b'); }, undefined, 'pour1'),
+
+  /* une pause, après la première partie */
+  sc([], async S => { c25_vide(S, 30, 180); c25_lignes(S, ['je lis toute l’histoire', 'je relis la question', 'est-ce possible ?'], 74);
+    await c25_dis(S, 'Première partie finie. Tu sais lire une histoire, et compter un prix.', 'Tu peux faire une pause ici. Ensuite : les recettes, l’heure, la vitesse.'); }, undefined, 'pause1'),
 
   /* 8. Doubler une recette avec des quarts : il verse, il lit les litres. 6/8 n'a rien doublé. */
   sc([], async S => { const L = q => { c25_page(S, 14, 236); c25_litres(S, q, 4, 2); }; c25_vide(S, 14, 236); L(3);
@@ -111,7 +116,8 @@ const C25 = [
     await c25_regle(S, {max:3, mot:'paquet de 8 heures', mots:'paquets de 8 heures', on:k => J(8, k, {k:8})}, {bon:3, faux:2, but:'Combien de paquets de 8 heures dans 1 jour ? Pose-les avec +, jusqu’à 24.', nomme:k => k ? `${plu(k, 'paquet')} : ${8*k} heures. Il faut aller jusqu’à 24.` : 'Aucun paquet. Touche +.', indice:'8, 16… et encore 8.', montre:'8, 16, 24 : 3 paquets.'});
     J(8, 3, {k:8}); await c25_q(S, {q:'3 paquets dans le jour. Tu dors pendant 1 paquet. Tu dors…', opts:['un tiers du jour', 'un huitième du jour', 'la moitié du jour'], oui:'1 paquet sur 3 : un tiers. 8, 16, 24.', non:['Un huitième, ce serait 1 part sur 8. Ici, 8, ce sont les heures.', 'La moitié de 24 heures, ce serait 12 heures.']});
     c25_vide(S, 36, 200); J(6, 0, {k:6});
-    await c25_q(S, {q:'Tu passes 6 heures à l’école. C’est quelle part des 24 heures ?', opts:['un quart', 'un sixième', 'un tiers'], anime:() => J(6, 4, {k:6}), oui:'6, 12, 18, 24 : 4 paquets de 6 heures. 1 paquet sur 4 : un quart.', non:['6, ce sont les heures. Compte plutôt les paquets : il y en a 4.', 'Un tiers, ce sont 8 heures.']}); }, undefined, 'journee'),
+    await c25_regle(S, {max:4, mot:'paquet de 6 heures', mots:'paquets de 6 heures', on:k => J(6, k, {k:6})}, {bon:4, faux:3, but:'Tu passes 6 heures à l’école : les 6 cases orange. Pose des paquets de 6 heures, jusqu’à 24.', nomme:k => k ? `${plu(k, 'paquet')} : ${6*k} heures. Il faut aller jusqu’à 24.` : 'Aucun paquet. Touche +.', indice:'Lis le dernier nombre sous les paquets. Il doit être 24.', montre:'6, 12, 18, 24 : 4 paquets.'});
+    J(6, 4, {k:6}); await c25_q(S, {q:'Tu es à l’école 6 heures : 1 paquet. C’est quelle part du jour ?', opts:['un quart', 'un sixième', 'un tiers'], oui:'Il y a 4 paquets dans le jour. 1 paquet sur 4 : un quart.', non:['6, ce sont les heures. Compte plutôt les paquets.', 'Un tiers, ce serait 1 paquet sur 3.']}); }, undefined, 'journee'),
 
   /* 11. La vitesse : km/h en mots, puis l'heure qu'on coupe. Aucune équation. */
   sc([], async S => { c25_vide(S, 34, 204); let D = c25_route(S, 15, 1, 0);
@@ -132,22 +138,26 @@ const C25 = [
     PZ(q + 1); await c25_q(S, {q:`${plu(q, 'pizza')} ne ${q > 1 ? 'suffisent' : 'suffit'} pas. Pourquoi ?`, opts:[`Il manque ${plu(r, 'part')}`, `${b} parts, c’est trop`, 'Il faut toujours une pizza de plus'], oui:`${plu(q, 'pizza')} : ${q*b} parts. Vous en voulez ${a}. On n’achète pas un morceau de pizza. Il en faut ${q + 1}.`, non:['Le nombre de parts est bon. Compte-les.', 'Pas toujours : parfois, le compte tombe juste.']});
     c25_vide(S, 0, 190); c25_rang(S.svg, '11 perles', 11, 0, 60);
     await c25_q(S, {q:'Attention, l’inverse. Tu as 11 perles. Il en faut 4 pour un bracelet. Combien de bracelets entiers ?', opts:['2', '3', '4'], anime:() => { c25_page(S, 0, 170); c25_tas(S, [[4, '', '1 bracelet'], [4, '', '2 bracelets'], [3, 'off', 'pas assez']], 40); }, oui:'4, 8 : 2 bracelets. Il reste 3 perles : pas assez pour un autre.', non:['Pour 3 bracelets, il faudrait 12 perles.', '4, ce sont les perles d’un bracelet.']});
-    await c25_dis(S, 'Au-dessus, ou en dessous ?', 'Pour acheter assez, je prends l’entier du dessus. Pour fabriquer avec ce que j’ai, l’entier du dessous. C’est l’histoire qui décide.');
-    const MUR = (p, one) => { c25_page(S, 0, 214); for(let i = 0; i < 25; i++) S.svg.append(s('rect', {x:85 + (i % 5)*34, y:14 + Math.floor(i/5)*34, width:34, height:34, class:'c25mur' + (i < 10*p ? ' p' + Math.floor(i/10) : one && i === 0 ? ' p0' : '')})); S.svg.append(tx(170, 206, p ? c25_l(10, p) + ' carrés peints' : one ? '1 carré orange : 1 mètre carré' : '25 mètres carrés', 'etiq fh', 17)); }; c25_vide(S, 0, 214); MUR(0, true);
-    await c25_dis(S, 'Un mur à peindre. Chaque carré fait 1 mètre de côté.', 'Un carré comme ça, on l’appelle 1 <b>mètre carré</b>. Sur les pots, on écrit : m². Le petit 2 ne se calcule pas, c’est juste le nom.'); MUR(0);
-    await c25_q(S, {q:'Le mur : 25 mètres carrés. Un pot en peint 10. Combien de pots acheter ?', opts:['3 pots', '2 pots', '25 pots'], anime:async () => { for(const k of [1, 2, 3]){ MUR(k); if(k < 3) await S.wait(500); } S.svg.lastChild.textContent = '10, 20, puis les 5 derniers'; }, oui:'10, 20 : 2 pots ne suffisent pas. Il reste 5 carrés. On n’achète pas un demi-pot : 3 pots.', non:['Il reste des carrés à peindre.', '25, ce sont les carrés, pas les pots.']}); },
+    await c25_dis(S, 'Au-dessus, ou en dessous ?', 'Le compte tombe juste ? Je prends ce nombre. Sinon : pour acheter assez, l’entier du dessus. Pour fabriquer avec ce que j’ai, l’entier du dessous.');
+    const MUR = (p, one) => { c25_page(S, 0, 182); for(let i = 0; i < 25; i++) S.svg.append(s('rect', {x:102 + (i % 5)*27, y:10 + Math.floor(i/5)*27, width:27, height:27, class:'c25mur' + (i < 10*p ? ' p' + Math.floor(i/10) : one && i === 0 ? ' p0' : '')})); S.svg.append(tx(170, 167, p ? c25_l(10, p) + ' carrés peints' : one ? '1 carré orange : 1 mètre carré' : '25 mètres carrés', 'etiq fh', 17)); }; c25_vide(S, 0, 182); MUR(0, true);
+    await c25_dis(S, 'Un mur à peindre. Chaque carré fait 1 mètre de côté.', 'Un carré comme ça, on l’appelle 1 <b>mètre carré</b>. Sur les pots, on écrit : m².'); MUR(0);
+    await c25_q(S, {q:'Le mur : 25 mètres carrés. Un pot en peint 10. Combien de pots acheter ?', opts:['3 pots', '2 pots', '25 pots'], anime:async () => { for(const k of [1, 2, 3]){ MUR(k); if(k < 3) await S.wait(500); } S.svg.lastChild.textContent = '10, 20, puis les 5 derniers'; }, oui:'2 pots : 20 carrés. Il en reste 5. On n’achète pas un demi-pot : il en faut 3.', non:['Ce n’est pas assez.', '25, ce sont les carrés, pas les pots.']}); },
     v => { if(v.a % v.b === 0) v.a += v.a + 1 < 4*v.b ? 1 : -1; }, 'dessus'),
+
+  /* une pause, après la deuxième partie */
+  sc([], async S => { c25_vide(S, 30, 180); c25_lignes(S, ['1,5 heure : 1 h 30', '15 km/h : 15 km en 1 heure', 'pour acheter : j’en prends assez'], 74);
+    await c25_dis(S, 'Deuxième partie finie. Tu sais compter le temps et le chemin.', 'Tu peux faire une pause ici. Ensuite : comparer, payer, passer sous zéro.'); }, undefined, 'pause2'),
 
   /* 13. Comparer pour de vrai : le record (le plus petit gagne), puis le prix pour le même poids. */
   sc([], async S => { c25_vide(S, 10, 150); let dr = c25_chiffres(S, [['le record', '25,3'], ['toi', '25,28']], 66);
     const P = await c25_pari(S, 'À la nage. Le record : 25,3 secondes. Toi : 25,28 secondes. As-tu battu le record ?', ['Oui', 'Non'], true);
     await c25_regle(S, {max:3, mot:'zéro ajouté', mots:'zéros ajoutés', on:z => dr([['le record', '25,3', z], ['toi', '25,28']])}, {bon:1, faux:2, but:'Il faut autant de chiffres après la virgule. Ajoute ce qu’il manque au record.', nomme:z => z ? `Maintenant, le record a ${z + 1} chiffres après la virgule. Le tien en a 2.` : 'Le record a 1 chiffre après la virgule. Le tien en a 2.', indice:'Un zéro au bout ne change pas le nombre. Il en faut 1.', montre:'25,3 = 25,30.'});
     dr([['le record', '25,3', 1], ['toi', '25,28']]); await c25_q(S, {q:'30 centièmes, ou 28 centièmes. Le plus petit temps ?', opts:['25,28', '25,30'], bon:'25,28', oui:'28, c’est moins que 30. 25,28 est plus petit.'});
-    await c25_dis(S, 'Record battu !', (P === 'b' ? 'Oui. Ton pari était bon. ' : 'Regarde. Tu as peut-être cru que 28 était plus grand que 3. ') + 'Pour une course, le plus petit nombre gagne : on a mis moins de temps.', P !== 'b');
+    await c25_dis(S, 'Record battu !', (P === 'b' ? 'Oui. Ton pari était bon. ' : 'Regarde. Ton pari : Non. Tu as peut-être cru que 28 était plus grand que 3. Mais 25,28 est plus petit que 25,30. ') + 'Dans une course, le plus petit temps gagne.', P !== 'b');
     c25_vide(S, 0, 190); let B; const pq = k => { c25_page(S, 0, 196); S.svg.append(tx(14, 24, 'Les petits paquets : 500 g à 1,50 €', 'etiq g', 15)); B = c25_boites(S, {y:36, h:46, n:k, max:4, k, dans:() => '500 g', bas:i => c25_E(150*(i + 1))}); S.svg.append(tx(14, 136, 'Le gros paquet : 2 kg à 5 €', 'etiq g', 15), s('rect', {x:14, y:146, width:312, height:42, rx:10, class:'c25boite on'}), tx(170, 173, '2 kg : 2000 g', 'etiq', 17)); }; pq(1);
     await c25_regle(S, {min:1, max:4, val:1, mot:'petit paquet', mots:'petits paquets', on:pq}, {bon:4, faux:3, but:'Du riz : un petit paquet, ou un gros ? Prends des petits paquets, jusqu’au même poids que le gros.', nomme:k => `${plu(k, 'petit paquet').replace('petit paquets', 'petits paquets')} : ${500*k} g. Le gros : 2000 g.`, indice:'500, 1000, 1500, 2000.', montre:'4 petits paquets de 500 g font 2000 g.'});
     pq(4); await c25_q(S, {q:'Le même poids. 4 petits : 6 €. Le gros : 5 €. Le moins cher au kilo ?', opts:['Le gros paquet', 'Les petits paquets', 'Pareil'], oui:'Pour le même poids, le gros coûte 1 € de moins.', non:['1,50 € a l’air plus petit que 5 €. Mais il y a beaucoup moins de riz dedans.', '6 € d’un côté, 5 € de l’autre.']});
-    await c25_dis(S, 'Pour comparer deux prix, il faut la même quantité.', 'Au magasin, cherche le petit prix « au kilo » ou « au litre » sur l’étiquette. Il fait ce calcul pour toi.'); }, undefined, 'comparer'),
+    await c25_dis(S, 'Pour comparer deux prix, il faut la même quantité.', 'Sur l’étiquette du magasin, il y a un prix écrit en petit : « au kilo », ou « au litre ». Il fait ce calcul pour toi.'); }, undefined, 'comparer'),
 
   /* 14. Ajouter avec la virgule dans la vie : grandir de 0,07 m, puis l'argent rendu en deux étapes. */
   sc([], async S => { const T = (k, fin) => { c25_page(S, 26, 190); c25_toise(S, 148, k, 140, fin); }; c25_vide(S, 26, 190); T(0);
@@ -174,42 +184,48 @@ const C25 = [
     N(2); await c25_q(S, {q:'8 paquets orange sur 10. Sur 100, ça fait…', opts:['80 sur 100', '16 sur 100', '8 sur 100'], oui:'8 sur 10, c’est 80 sur 100 : 10 fois plus de parts, des deux côtés. 80 sur 100, c’est 80 %.', non:['16, c’est sur 20. Pas sur 100.', '8, c’est sur 10. Pas sur 100.']});
     await c25_dis(S, '16 sur 20, c’est 80 %.', P === 'b' ? 'Oui. Ton pari était bon.' : P === 'x1' ? 'Regarde. Ton pari : 16 %. Ce serait une très mauvaise note. 16 sur 20, c’est plus que la moitié : plus que 50 %.' : 'Regarde. Ton pari : 36 %. Tu as ajouté 16 et 20. 16 sur 20, c’est plus que la moitié : plus que 50 %.', P !== 'b');
     c25_vide(S, 0, 170); c25_jours(S, 2, 10);
-    await c25_dis(S, 'Le téléphone annonce : « Risque de pluie : 20 % ».', '20 sur 100, c’est 2 sur 10. Voici 10 jours comme demain : il pleut 2 fois. Pour demain, on ne sait pas. Mais il y a plus souvent du soleil.');
+    await c25_dis(S, 'Le téléphone annonce : « Risque de pluie : 20 % ».', '20 sur 100, c’est 2 sur 10. Sur 10 jours comme demain, il pleut à peu près 2 fois. Pour demain, on ne sait pas. Mais il y a plus souvent du soleil.');
     await c25_q(S, {q:'2 jours de pluie sur 10. C’est comme…', opts:['1 jour sur 5', '1 jour sur 20', '2 jours sur 5'], anime:() => { c25_page(S, 0, 170); c25_jours(S, 2, 10, 5); }, oui:'Deux paquets de 5 jours. Dans chaque paquet, 1 jour de pluie. 20 %, c’est 1 fois sur 5.', non:['20, c’est sur 100. 1 jour sur 20, ce serait plus rare : 5 %.', 'Ça, ce serait 4 jours sur 10.']}); }, undefined, 'sur100'),
 
   /* 17. Tout seul : par quoi je commence ? puis la réponse. Quatre histoires qui ne se ressemblent pas. */
   sc([], async S => { c25_vide(S, 30, 180); c25_lignes(S, ['1. Qu’est-ce que je cherche ?', '2. Que se passe-t-il ?', '3. Est-ce possible ?'], 74);
-    await c25_dis(S, 'À toi de choisir le chemin. Trois questions à te poser.', 'On va s’entraîner sur quatre histoires. D’abord tu dis par quoi tu commences. Ensuite tu calcules.');
+    await c25_dis(S, 'À toi de choisir le chemin. Trois questions à te poser.', 'On va s’entraîner sur quatre histoires. D’abord, tu dis par quoi tu commences. Ensuite, tu fais chaque étape.');
     const PR = o => c25_prix(S, 80, 10, o || {});
     for(const T of [
-      {h:'Tu vends ton vélo 80 € sur un site. Le site garde 10 % du prix.', av:() => PR({val:null, n:1}), y:[34, 206], c:['Combien je reçois ?', 'Combien coûte un vélo neuf ?', 'Combien de vélos ?'],
+      {h:'Tu vends ton vélo 80 € sur un site. Le site garde 10 % du prix.', av:() => PR({val:null, n:1}), y:[24, 204], c:['Combien je reçois ?', 'Combien coûte un vélo neuf ?', 'Combien de vélos ?'],
         d:['Je cherche 10 % de 80 €', 'J’enlève 10 € de 80 €', 'J’ajoute 10 % à 80 €'], do:'Le site garde une part du prix. D’abord, combien vaut cette part ?', dn:['10 %, ce n’est pas 10 €.', 'Le site garde de l’argent : tu en reçois moins.'],
-        q:'10 % de 80 €, c’est 8 €. Le site les garde. Tu reçois…', o:['72 €', '8 €', '88 €'], oui:'<span class="nw">80 − 8 = 72 €.</span>', n:['8 €, c’est ce que le site garde.', 'Tu as ajouté 8 €. Le site les garde : tu reçois moins.'], fin:() => { c25_page(S, 34, 206); PR({moins:1, labs:['−8 €'], tot:'72 €'}); }},
+        e:{q:'Le prix est coupé en 10 parts. 10 % de 80 €, c’est…', o:['8 €', '10 €', '70 €'], oui:'10 parts de 8 € font 80 €. Une part : 8 €.', n:['10 %, ce n’est pas 10 €.', 'Tu as enlevé 10 €. On cherche une part sur 10.'], av:() => PR({val:null}), fin:() => { c25_page(S, 24, 204); PR({cumul:10}); }},
+        q:'Le site garde 8 €. Tu reçois…', o:['72 €', '8 €', '88 €'], oui:'<span class="nw">80 − 8 = 72 €.</span>', n:['8 €, c’est ce que le site garde.', 'Tu as ajouté 8 €. Le site les garde : tu reçois moins.'], fin:() => { c25_page(S, 24, 204); PR({moins:1, labs:['−8 €'], tot:'72 €'}); }},
       {h:'Une brique de jus : 1 litre. Tu sers 4 verres de 0,2 litre. Combien reste-t-il ?', av:() => c25_bande(S, {y:86, n:10, k:0, t:'1 litre, en 10 dixièmes'}), y:[40, 200],
-        d:['Je compte mes 4 verres', 'J’enlève 0,2 de 1', 'Je partage 1 en 4'], do:'4 verres sont partis. D’abord, combien ça fait en tout ?', dn:['0,2, c’est un seul verre.', 'On sait déjà ce qu’il y a dans un verre : 0,2 litre.'],
-        q:'4 fois 2 dixièmes : 8 dixièmes servis. Il reste…', o:['0,2 litre', '0,8 litre', '0,6 litre'], oui:'10 dixièmes, moins 8 dixièmes : 2 dixièmes. 0,2 litre.', n:['0,8 litre, c’est ce que tu as servi.', '8 dixièmes sont partis sur 10. Il en reste 2.'], fin:() => { c25_page(S, 40, 200); c25_bande(S, {y:86, n:10, k:8, t:'servi : 0,8 litre', paq:[2, 4], b:'il reste 0,2 litre'}); }},
+        d:['Je prends 4 fois 0,2 litre', 'J’ajoute 4 et 0,2', 'Je partage 1 en 4'], do:'4 verres sont partis. D’abord, combien ça fait en tout ?', dn:['4, ce sont des verres. 0,2, ce sont des litres.', 'On sait déjà ce qu’il y a dans un verre : 0,2 litre.'],
+        e:{q:'Un verre : 0,2 litre. Ce sont 2 dixièmes. 4 fois 0,2 litre, ça fait…', o:['0,8 litre', '8 litres', '0,6 litre'], oui:'Compte : 2, 4, 6, 8 dixièmes. On écrit 0,8.', n:['8, ce sont des dixièmes de litre.', '0,6 litre, c’est pour 3 verres.'], fin:() => { c25_page(S, 40, 200); c25_bande(S, {y:86, n:10, k:8, t:'1 litre, en 10 dixièmes', paq:[2, 4], b:'4 verres : 0,8 litre'}); }},
+        q:'Tu as servi 0,8 litre sur 1 litre. Il reste…', o:['0,2 litre', '0,8 litre', '0,6 litre'], oui:'10 dixièmes, moins 8 dixièmes : 2 dixièmes. 0,2 litre.', n:['0,8 litre, c’est ce que tu as servi.', '8 dixièmes sont partis sur 10. Il en reste 2.'], fin:() => { c25_page(S, 40, 200); c25_bande(S, {y:86, n:10, k:8, t:'servi : 0,8 litre', paq:[2, 4], b:'il reste 0,2 litre'}); }},
       {h:'Vous êtes 120 élèves. Un car a 50 places. Combien de cars ?', av:() => c25_boites(S, {y:50, n:1, max:3, k:1, dans:() => '50 places'}), y:[10, 190],
-        d:['Je compte les places', 'J’ajoute 120 et 50', 'J’enlève 50 de 120'], do:'On remplit des cars, un par un, jusqu’à avoir assez de places.', dn:['Des élèves et des places, ça ne s’ajoute pas.', 'Ça remplit un seul car.'],
-        q:'50, 100, 150… Il faut 120 places. Combien de cars ?', o:['3 cars', '2 cars', '150 cars'], oui:'2 cars : 100 places. 20 élèves restent dehors. Il faut un 3ᵉ car.', n:['Ce n’est pas assez de places.', '150, ce sont des places.'], fin:() => { c25_page(S, 10, 190); c25_boites(S, {y:50, n:3, k:3, dans:() => '50 places', bas:i => 50*(i + 1)}); }},
+        d:['Je prends plusieurs fois 50', 'J’ajoute 120 et 50', 'Je partage 50 en 120'], do:'On prend des cars, un par un, jusqu’à avoir assez de places.', dn:['Des élèves et des places, ça ne s’ajoute pas.', '50, ce sont les places d’un seul car.'],
+        g:async () => { const K = n => { c25_page(S, 10, 190); n ? c25_boites(S, {y:50, n, max:4, k:n, dans:() => '50 places', bas:i => 50*(i + 1)}) : S.svg.append(tx(170, 90, 'aucun car', 'etiq doux', 18)); };
+          await c25_regle(S, {max:4, mot:'car', mots:'cars', on:K}, {bon:3, faux:2, but:'Il faut 120 places. Prends des cars avec +.', nomme:n => n ? `${plu(n, 'car')} : ${50*n} places. ${50*n < 120 ? `Il en manque ${120 - 50*n}.` : 'Un car ne sert à rien.'}` : 'Aucun car. Touche +.', indice:'Lis le nombre sous le dernier car. Il faut 120 places, ou un peu plus.', montre:'50, 100, 150 : 3 cars.'});
+          K(3); await c25_dis(S, 'Il faut 3 cars.', '2 cars : 100 places. 20 élèves resteraient dehors. Il faut un 3ᵉ car, même pas plein.'); }},
       {h:'Un tour de lac : 2,5 km. Tu veux courir 10 km. Tu as fait 3 tours. Combien te manque-t-il ?', av:() => c25_boites(S, {y:50, n:3, max:4, k:3, dans:() => '2,5 km'}), y:[10, 190],
-        d:['Je compte mes 3 tours', 'J’enlève 2,5 de 10', 'Je fais 10 fois 2,5'], do:'Tu as fait 3 tours. D’abord, combien de kilomètres ça fait ?', dn:['2,5 km, c’est un seul tour.', '10, ce sont des kilomètres, pas des tours.'],
-        q:'2,5, puis 5, puis 7,5 km. Pour aller à 10 km, il manque…', o:['2,5 km', '7,5 km', '3,5 km'], oui:'De 7,5 à 8 : 0,5. De 8 à 10 : 2. En tout 2,5 km : encore 1 tour.', n:['7,5 km, c’est ce que tu as déjà couru.', 'C’est 1 km de trop.'], fin:() => { c25_page(S, 10, 190); c25_boites(S, {y:50, n:4, k:3, dans:() => '2,5 km', bas:i => ['2,5', '5', '7,5', '10'][i]}); }}]){
+        d:['Je prends 3 fois 2,5 km', 'Je partage 10 en 3', 'Je prends 10 fois 2,5 km'], do:'Tu as fait 3 tours. D’abord, combien de kilomètres ça fait ?', dn:['3, ce sont les tours déjà faits. On ne partage pas les 10 km.', '10, ce sont des kilomètres, pas des tours.'],
+        e:{q:'Un tour : 2,5 km. 3 fois 2,5 km, ça fait…', o:['7,5 km', '6,15 km', '5,5 km'], oui:'2 tours : 5 km. Et encore 2,5 km : 7,5 km.', n:['3 fois 5 dixièmes : 15 dixièmes. C’est 1 entier et 5 dixièmes.', 'Tu as ajouté 3 et 2,5. Mais 3, ce sont des tours.'], av:() => c25_boites(S, {y:50, n:3, max:4, k:3, dans:() => '2,5 km', bas:i => ['2,5', '5', '?'][i]}), fin:() => { c25_page(S, 10, 190); c25_boites(S, {y:50, n:3, max:4, k:3, dans:() => '2,5 km', bas:i => ['2,5', '5', '7,5'][i]}); }},
+        q:'Tu as couru 7,5 km. Pour aller à 10 km, il manque…', o:['2,5 km', '7,5 km', '3,5 km'], oui:'De 7,5 à 8 : 0,5. De 8 à 10 : 2. En tout 2,5 km : encore 1 tour.', n:['7,5 km, c’est ce que tu as déjà couru.', 'C’est 1 km de trop.'], fin:() => { c25_page(S, 10, 190); c25_boites(S, {y:50, n:4, k:3, dans:() => '2,5 km', bas:i => ['2,5', '5', '7,5', '10'][i]}); }}]){
       c25_vide(S, ...T.y); T.av(); await c25_q(S, {q:T.h + ' Je commence par…', opts:T.d, oui:T.do, non:r => T.dn[+r.slice(1) - 1] + ' ' + T.do});
+      if(T.g){ c25_vide(S, ...T.y); await T.g(); continue; }
+      { const E = T.e; if(E.av){ c25_page(S, ...T.y); E.av(); } await c25_q(S, {q:E.q, opts:E.o, anime:E.fin, oui:E.oui, non:r => E.n[+r.slice(1) - 1] + ' ' + E.oui}); }
       await c25_q(S, {q:T.q, opts:T.o, anime:T.fin, oui:T.oui, non:r => T.n[+r.slice(1) - 1] + ' ' + T.oui}); }
     c25_vide(S, 30, 180); c25_lignes(S, ['1. Qu’est-ce que je cherche ?', '2. Que se passe-t-il ?', '3. Est-ce possible ?'], 74);
     await c25_dis(S, 'Tu as tout ce qu’il faut. Voici le bilan.', 'Tu vas voir 8 histoires. Pose-toi ces trois questions à chaque fois.'); }, undefined, 'choisir')
 ];
 
 /* ═════════ LE DÉFI : 12 idées, 8 histoires par partie, jamais deux de la même idée ═════════
-   Chaque idée tire ses nombres. Une réponse fausse reçoit SA raison, puis le chemin, puis le chapitre à relire. Le dessin prouve la réponse. */
-const c25_chap = id => { const i = CH.findIndex(C => C.id === id); return i < 0 ? '' : `chapitre ${i + 1}`; };
-const c25_page1 = p => 1 + C25.findIndex(X => X.id === p), c25_ou = x => x.chap === 'vie' ? `<span class="nw">page ${c25_page1(x.page)}</span> de ce chapitre` : `<span class="nw">${c25_chap(x.chap)}</span>`;
+   Chaque idée tire ses nombres. Une réponse fausse reçoit SA raison, puis le chemin, puis la page de ce chapitre à revoir. Le dessin prouve la réponse. */
+const c25_page1 = p => 1 + C25.findIndex(X => X.id === p), c25_ou = x => `<span class="nw">page ${c25_page1(x.page)}</span> de ce chapitre`;
 let c25_bilan = [];
 /* f() rend {q, o:[bonne, piège, piège], n:[raison, raison], dit, des(S), y:[haut, bas]} ou {geste(S), but, dit} */
 const c25_D = (idee, page, chap, f) => { const Q = QD(idee, page, async S => { const T = f(); if(T.o && !T.fixe) T.o = c25_opt(T.o); let ok, r = 'b'; c25_seul(S); if(T.geste){ if(T.y) cadre(S, ...T.y); const A = T.geste(S); S.at = A; S.ask(T.but); await S.bouton('Valider'); ok = A.ok(); if(!ok){ r = T.dis ? T.dis() : ''; await S.wait(400); A.gagne(); } A.fige(); if(T.des){ c25_page(S, ...T.y); T.des(S); } $('outils').textContent = ''; }
     else { ok = await qcm(S, {q:T.q, opts:T.o, bon:T.fixe ? T.o[0] : undefined, apres:() => { c25_page(S, ...(T.y || [0, 230])); T.des(S); }}); r = [...$('ans').children].filter(x => x.classList.contains('pasbon')).map(x => x.dataset.v)[0] || 'b'; r = ok ? '' : T.fixe ? T.n[T.o.indexOf(r) - 1] : T.n[+r.slice(1) - 1]; }
     const t = (ok ? '' : (r || '') + ' ') + T.dit; S.pourquoi = t; if($('vif').textContent.startsWith('Défi')) c25_bilan.push({idee, page, chap, ok});
-    S.note((ok ? 'Juste. ' : 'Regarde. ') + t + (ok || !chap ? '' : `<span class="c25ch">À revoir : ${c25_ou({chap, page})}${chap === 'vie' ? '' : ' · ' + CH.find(C => C.id === chap).t}</span>`), !ok); return ok; }); Q.chap = chap; return Q; };
+    S.note((ok ? 'Juste. ' : 'Regarde. ') + t + (ok || !chap ? '' : `<span class="c25ch">À revoir : ${c25_ou({page})}</span>`), !ok); return ok; }); Q.chap = chap; return Q; };
 /* jamais deux fois la même histoire tant qu'il en reste une neuve */
 const c25_vu = new Set(), c25_neuf = L => { const k = x => JSON.stringify(x); let N = L.filter(x => !c25_vu.has(k(x))); if(!N.length){ L.forEach(x => c25_vu.delete(k(x))); N = L; } const x = pick(N); c25_vu.add(k(x)); return x; };
 const D25 = [
@@ -244,10 +260,10 @@ const D25 = [
 /* le tirage : d'abord les idées ratées la fois d'avant (elles reviennent, avec d'autres nombres), puis celles qu'on n'a pas vues. Hors d'une partie (« À consolider »), les 12 idées répondent. */
 const c25_tire = () => { if(!(ici.ecran === 'play' && CH[ici.ci] && CH[ici.ci].id === 'vie' && cur && cur.etape === 'defi')) return D25.slice(); const rate = c25_bilan.filter(x => !x.ok).map(x => x.idee), vus = c25_bilan.map(x => x.idee), rang = q => rate.includes(q.idee) ? 0 : vus.includes(q.idee) ? 2 : 1;
   const L = shuffle(D25).sort((a, b) => rang(a) - rang(b)).slice(0, 8); c25_bilan = []; return shuffle(L); };
-/* le défi de ce chapitre dit la règle du jeu avant de jouer, et nomme ce qui est raté avec son chapitre */
+/* le défi de ce chapitre dit la règle du jeu avant de jouer, et prévient que ce qui est raté reviendra (la liste et ses boutons viennent du moteur) */
 { const avant = defi; defi = async function(S, QQ, seuil){ if(!CH[ici.ci] || CH[ici.ci].id !== 'vie') return avant(S, QQ, seuil); const ask = S.ask, note = S.note;
     S.ask = (t, ...r) => { if(t === 'À toi de montrer ce que tu sais.'){ const T = S.svg.querySelectorAll('text'); if(T[1]) T[1].textContent = `8 histoires · il en faut ${seuil}`; ask('Tu peux ouvrir les outils et te servir d’un brouillon. Prends ton temps.', ...r); return; } ask(t, ...r); };
-    S.note = (t, ...r) => { if(String(t).startsWith('À revoir :')) t = 'À revoir. Ces idées reviendront, avec d’autres nombres :' + c25_bilan.filter(x => !x.ok).map(x => `<span class="arv">${x.idee} · ${c25_ou(x)}</span>`).join(''); note(t, ...r); };
+    S.note = (t, ...r) => { if(String(t).startsWith('À revoir :')) t = String(t).replace('À revoir :', 'À revoir. Ces idées reviendront, avec d’autres nombres :'); note(t, ...r); };
     try { return await avant(S, QQ, seuil); } finally { S.ask = ask; S.note = note; } }; }
 /* l'écran de fin : ce qui a été raté reste écrit, avec un bouton vers la page */
 { const avant = fin; fin = function(ci){ avant(ci); if(!CH[ci] || CH[ci].id !== 'vie') return; const L = c25_bilan.filter(x => !x.ok); if(!L.length) return; const li = h('li', {class:'c25rev', id:'c25rev'}, h('b', null, 'À revoir, pour être tranquille :'));

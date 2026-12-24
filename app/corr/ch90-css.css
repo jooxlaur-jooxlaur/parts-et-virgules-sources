@@ -70,3 +70,39 @@
 
 @container fen (min-aspect-ratio: 13/10) and (min-width: 450px){ #feuille .ob .ovisu{height:calc(100cqh - 78px)} }
 @container fen (min-height:480px) and (max-aspect-ratio: 13/10){ .ob .ovisu{flex-basis:max(170px,var(--hd))} }
+
+@media (max-width:359px){ .fong:only-child .fnom{font-size:12.5px;padding-left:7px} .fhead .fb{min-width:44px;padding:1px 2px} .fhead .fb span{font-size:9.5px} }
+@media (max-width:330px){ .fong:only-child .fnom{font-size:11.8px;padding-left:5px} .fhead .fb{min-width:42px;padding:1px 0} }
+
+/* « Chapitres 5 et 6. » commence toujours sa ligne */
+.ogeste small .ochap{display:block}
+
+/* ───────── deuxième relecture (lecteur C, zone outils : CO-01…CO-51) ───────── */
+.ojeu .ocmp{display:flex;flex-wrap:wrap;gap:2px 16px} .ojeu .otoi{font-weight:700;color:#7A4E00}
+.ogeste small.oatt{color:var(--accent);font-weight:600}
+.ob.faire .octl .extra,.octl [hidden]{display:none !important}
+/* après la réponse : le dessin garde presque sa taille, ses mots se lisent */
+.ob.fini .ovisu{flex-basis:max(170px,calc(var(--hd)*1.36))}
+.octl .prems{order:-1}
+.ob.fini .orep{gap:6px} .ob.fini .orep button{padding:4px 8px;font-size:15px}
+/* le tableau aux millièmes : quatre compteurs, deux par deux */
+.octl.deux2{display:grid;grid-template-columns:1fr 1fr} .octl.deux2 .seg,.octl.deux2 .olims{grid-column:1 / -1} .octl.deux2 .st{min-width:0;justify-content:space-between} .octl.deux2 .st small{padding-left:6px}
+/* les unités : leur nom en entier */
+.pasts{flex-wrap:wrap} .pasts .pnom{flex:1 0 100%;padding-left:58px;font-size:14px;color:var(--encre)}
+/* multiplier : la légende en texte normal, une fraction dessinée par réglage */
+.otxt p.leg{font-size:15.5px;margin:0 0 3px} .leg i{display:inline-block;vertical-align:-2px;margin-right:8px;width:22px;height:16px;border-radius:4px;border:1px solid var(--trait2)} .leg i.cb{background:#CFE0F7} .leg i.ca{background:var(--prisdoux)} .leg i.deux{background:var(--haut)}
+.frg{display:inline-flex;flex-direction:column;align-items:center;border:1.5px solid var(--trait2);border-radius:12px;background:var(--carte);padding:4px 8px} .frg b{font-size:13.5px;font-weight:600;color:var(--doux)} .frg i{width:44px;height:3px;border-radius:2px;background:var(--encre)} .frg .st{border:0;background:none;box-shadow:none;padding:0;min-height:44px} .frg .st small{display:none}
+/* proportion : le tableau en texte normal */
+.ptab{border-collapse:separate;border-spacing:3px 3px;margin:4px 0 6px} .ptab th{font-size:14.5px;font-weight:600;text-align:left;padding:2px 8px 2px 0} .ptab td{border:1.5px solid var(--trait2);border-radius:8px;background:var(--carte);min-width:46px;height:34px;text-align:center;font-size:18px;font-weight:700;padding:0 6px} .ptab td.fin{background:var(--accentdoux);border-color:var(--accent)} .ptab td.fl{border:0;background:none;min-width:0;font-size:14.5px;font-weight:600;color:var(--accent);white-space:nowrap}
+@media (max-width:399px){ .ptab{border-spacing:2px} .ptab th{font-size:13px;padding-right:3px} .ptab td{min-width:0;font-size:15.5px;padding:0 5px} .ptab td.fl{font-size:12.5px;padding:0 1px} .ob.fini .ogeste b{font-size:13px} .ob.fini .orep button{min-height:44px} }
+/* l'outil en petit : le dessin rétrécit, le nombre reste visible dessous */
+@container fen (max-height:400px) and (max-width:519.9px){ .ob{gap:6px;padding-top:6px} .ob .ovisu,.ob.fini .ovisu{flex:0 0 clamp(92px,calc(100cqh - 214px),210px);padding:3px} .ob .ogeste b{font-size:14px;line-height:1.2} .ob .ogeste small:not(.oatt){display:none} .ob .og{margin:0;gap:6px} .ob .og,.ob .og>span{font-size:18px} .ob .og .fr{font-size:20px} }
+@container fen (max-height:260px) and (max-width:519.9px){ .ob{gap:4px;padding-top:4px} .ob .ovisu,.ob.fini .ovisu{flex-basis:80px;padding:2px} .ob .ogeste b{font-size:12.5px;line-height:1.12} .ob .omode button{padding:2px 6px;font-size:13px} }
+@media (max-width:330px){ .fong:only-child .fnom{padding-right:0;letter-spacing:-.01em} .fong:only-child button:last-child{min-width:30px;width:30px;padding:0} }
+/* la question gardée en haut */
+.fquest .ph.coupee::before{content:'… '} .fquest p .ph[hidden]{display:none}
+.fquest{position:relative} .fquest .ecoute{margin:0}
+@media (max-width:699px){ .fquest{flex-direction:column;align-items:stretch;gap:6px} .fquest p{flex:none;max-height:min(8.2em,30vh);width:100%} .fquest .frev{align-self:flex-end} .fquest .frev br{display:none} .fquest .frev{white-space:nowrap;max-width:none;width:auto;min-height:40px} .fquest .ecoute{position:absolute;left:12px;bottom:8px} }
+/* la boîte, depuis l'accueil */
+.voirtout{width:100%;min-height:50px;margin-top:10px;border-radius:12px;border:1.5px solid var(--accent);background:var(--carte);color:var(--accent);font-size:16px;font-weight:600}
+#lieChoix .vplus{justify-content:center;color:var(--accent);font-weight:600}

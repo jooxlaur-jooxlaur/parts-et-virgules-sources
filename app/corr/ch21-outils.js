@@ -62,8 +62,10 @@ function c21_mob(S, o){ const g = s('g', {class:'c21m pubq'}), li = o.type !== '
       if(lab) g.append(li ? c21_lab(lx, bas ? y0 + 66 : y0 - 46, lab, z, c21_cl(k)) : c21_lab(cx + 158, M.py(k), lab, 22, c21_cl(k))); });
     M.sauts.forEach(([a, b, lab]) => arc(a, b, li ? 18 : 16, li ? Math.min(46, 14 + Math.abs(b - a)*un*.22) : 30, a + b < 0, true, lab || '', /\//.test(lab) ? 18 : 17));
     if(M.pion){ const d = Math.sign(M.k - M.dep); if(d && M.trace){ for(let p = M.dep, i = 1; p !== M.k; p += d, i++) arc(p, p + d, 16, Math.min(li ? 13 : 12, un*.55), 2*p + d < 0, p + d === M.k, un < 13 && i % 2 ? '' : i, Math.min(16, un < 13 ? 13 : un*.8));
-        if(li) g.append(s('circle', {cx:M.px(M.dep), cy:y0, r:7, class:'c21dep'}), tx(Math.max(32, Math.min(308, M.px(M.dep))), y0 + 54, 'départ', 'etiq doux', 14)); }
+        if(li) g.append(s('circle', {cx:M.px(M.dep), cy:y0, r:7, class:'c21dep'}), tx(Math.max(32, Math.min(308, M.px(M.dep))), y0 + 54, M.faux === undefined ? 'départ' : '', 'etiq doux', 14)); }
       if(li) g.append(s('circle', {cx:M.px(M.k), cy:y0, r:11, class:'c21p' + (M.k < 0 ? ' neg' : M.k ? '' : ' z')})); }
+    /* au défi : son point à lui reste, en pointillé, à côté du bon */
+    if(M.faux !== undefined) g.append(s('circle', {cx:M.px(M.faux), cy:y0, r:12, fill:'none', stroke:'var(--encre)', 'stroke-width':2.5, 'stroke-dasharray':'4 3'}), tx(Math.max(44, Math.min(296, M.px(M.faux))), y0 + 58, 'ta réponse', 'etiq', 16));
     if(M.plus) M.plus(g); if(M.bt) M.bt.maj(); lie.sale(); return M; };
   M.met = x => { Object.assign(M, x); return M.draw(); };
   M.set = k => { M.k = Math.max(o.min*M.n, Math.min(o.max*M.n, Math.round(k))); M.draw(); };
@@ -79,6 +81,21 @@ function c21_nomme(M){ const f = M.k - M.dep, F = M.but - M.dep, th = M.o.type =
   if(!f) return `Le pion est encore au départ. Il faut aller ${w(F)}.`; if(Math.sign(f) !== Math.sign(F)) return `Le pion est allé ${w(f)}. Il faut aller de l’autre côté, ${w(F)}.`;
   const d = Math.abs(f) - Math.abs(F); return d > 0 ? `Tu as fait ${P(f)}. C’est trop loin : il en faut ${Math.abs(F)}. Reviens de ${P(d)}.` : `Tu as fait ${P(f)}. Ce n’est pas assez : il en faut ${Math.abs(F)}. Encore ${P(d)} ${w(F)}.`; }
 async function c21_trajet(S, M, but, o){ o = o || {}; const A = M.joue(but); await c21_geste(S, A, Object.assign({nomme:() => c21_nomme(M), indice:`Compte ${c21_q(Math.abs(but - M.dep), M.n)}, un par un, ${but < M.dep ? 'vers la gauche' : 'vers la droite'}.`}, o)); }
+
+/* le défi : un seul essai. Raté : son point reste en pointillé, et les bons pas se comptent un par un depuis 0. */
+async function c21_uneFois(S, M, A, but, pq){ S.ask(but); await S.bouton('Valider'); const ok = A.ok(), k = M.k; A.fige(); if(!ok){ S.pourquoi = pq(k); M.met({faux:k, trace:true, k:M.dep}); await M.va(M.but, 300); } return ok; }
+
+/* son argent en haut, coupé en petites cases ; ses dettes dessous. L'argent d'une dette déchirée devient à lui (orange). o = {n dettes, parts (cases par dette), euros, lab} */
+function c21_dettes(S, o){ const g = s('g'), D = {g, dech:new Set(), libre:false}, U = o.n*o.parts, x0 = 26, w = 288/U, e = 288/o.euros, d = o.parts*w; S.svg.append(g);
+  D.nb = () => D.dech.size; D.draw = () => { g.textContent = ''; g.append(tx(x0, 20, 'ton argent', 'etiq g', 16));
+    for(let i = 0; i < U; i++) g.append(s('rect', {x:x0 + i*w, y:30, width:w, height:46, class:D.dech.has(Math.floor(i/o.parts)) ? 'c21bil' : 'c21hors'}));
+    for(let i = 0; i < o.euros; i++) g.append(s('rect', {x:x0 + i*e, y:30, width:e, height:46, rx:4, fill:'none', stroke:'var(--encre)', 'stroke-width':2.2, 'pointer-events':'none'}), tx(x0 + (i + .5)*e, 59, '1 €', 'etiq', 17));
+    for(let i = 0; i < o.n; i++){ const x = x0 + i*d + 3, l = d - 6, m = x + l/2, G = s('g', {class:'c21dt', role:'button', 'aria-label':'une dette'});
+      if(D.dech.has(i)){ const z = `L${m + 5},106 L${m - 5},122 L${m + 5},138 L${m - 3},156`; G.append(s('path', {d:`M${x},90 L${m},90 ${z} L${x},156Z`, class:'c21case dette', opacity:.55, transform:`rotate(-5 ${m} 160) translate(-3 6)`}), s('path', {d:`M${x + l},90 L${m},90 ${z} L${x + l},156Z`, class:'c21case dette', opacity:.55, transform:`rotate(5 ${m} 160) translate(3 6)`})); }
+      else G.append(s('rect', {x, y:90, width:l, height:66, rx:6, class:'c21case t dette', style:'stroke-width:3'}), c21_lab(m, 123, o.lab, 25));
+      G.addEventListener('click', () => { if(!D.libre) return; D.dech.has(i) ? D.dech.delete(i) : D.dech.add(i); D.draw(); }); g.append(G); } return D; };
+  D.joue = () => { const pose = k => { D.dech = new Set(Array.from({length:k}, (_, i) => i)); D.draw(); }; D.libre = true; S.svg.classList.add('touche'); return {ok:() => D.nb() === o.n, gagne(){ pose(o.n); }, rate(){ pose(o.n - 1); }, hasard(){ pose(Math.floor(Math.random()*(o.n + 1))); }, fige(){ D.libre = false; S.svg.classList.remove('touche'); }}; };
+  return D.draw(); }
 
 /* des papiers de dette de 1 € : chacun est coupé en k parts. Il touche les parts qu'il prend. o = {N, k, tot (parts qui sont vraiment de la dette, sinon toutes), noms, y, but, meme (une seule part par papier)} */
 function c21_papiers(S, o){ const g = s('g'), w = o.w || 92, hh = o.h || 62, ec = 12, x0 = 170 - (o.N*w + (o.N - 1)*ec)/2, y = o.y || 44, P = {g, pris:new Set(), libre:false, k:o.k, dette:o.tot === undefined ? o.N*o.k : o.tot}; S.svg.append(g);

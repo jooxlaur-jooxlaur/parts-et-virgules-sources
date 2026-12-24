@@ -104,7 +104,7 @@ rep(r"""S.ask(o.intro || 'Deux dessins. La même quantité, ou pas ? Réponds d�
 rep(r"""tx(170, 160, o.paires ? '10 paires' : '10 paires de dessins', 'etiq doux', 19)""", r"""tx(170, 160, o.paires || o.grand ? '10 paires' : '10 paires de dessins', 'etiq doux', 19)""")
 rep(r"""S.ask(o.q || 'La même quantité ?', i > 0); const bon = p.pareil ? 'p' : 'n', r = await S.choix([{h:o.oui || 'Pareil', v:'p'}, {h:o.non || 'Pas pareil', v:'n'}], bon);""",
     r"""S.ask(o.q || (o.grand ? 'Laquelle est la plus grande ?' : 'La même quantité ?'), i > 0); const bon = o.grand ? p.grand : p.pareil ? 'p' : 'n',
-        r = await S.choix(o.grand ? (pile ? [{h:'▲ en haut', v:'g'}, {h:'pareil', v:'p'}, {h:'▼ en bas', v:'d'}] : [{h:'◀ à gauche', v:'g'}, {h:'pareil', v:'p'}, {h:'à droite ▶', v:'d'}]) : [{h:o.oui || 'Pareil', v:'p'}, {h:o.non || 'Pas pareil', v:'n'}], bon);""")
+        r = await S.choix(o.grand ? (pile ? [{h:'▲ en haut', v:'g'}, {h:'pareil', v:'p'}, {h:'▼ en bas', v:'d'}] : [{h:'← à gauche', v:'g'}, {h:'pareil', v:'p'}, {h:'à droite →', v:'d'}]) : [{h:o.oui || 'Pareil', v:'p'}, {h:o.non || 'Pas pareil', v:'n'}], bon);""")
 rep(r"""S.note('Regarde. ' + oeilPourquoi(p) + (deux && !o.paires ? ' Compare les deux longueurs orange.' : ''), true); await S.suite(); } }""",
     r"""S.note('Regarde. ' + (o.grand ? pqGrand(p) : oeilPourquoi(p)) + (deux && !o.paires ? ' Compare les deux longueurs orange.' : ''), true); await S.suite(); } }""")
 rep(r"""tx(170, y + 50, (p.pareil ? o.oui || 'pareil' : o.non || 'pas pareil').toLowerCase(), 'etiq doux', 14)); });""",
@@ -136,7 +136,7 @@ rep(r"""if(pq){ S.note(pq, true); await S.suite(); $('note').textContent = ''; $
 
 # défi raté : les idées à revoir, une par ligne (elles étaient collées par des points), jusqu'à 4, et le compte du reste
 rep(r"""    if(rates.length) S.note('À revoir : ' + rates.slice(0, 3).map(x => x.idee).join(' · ') + '.', true);""",
-    r"""    if(rates.length) S.note('À revoir :' + rates.slice(0, 4).map(x => `<span class="arv">${x.idee}</span>`).join('') + (rates.length > 4 ? `<span class="arv doux">et ${rates.length - 4} ${rates.length - 4 > 1 ? 'autres idées' : 'autre idée'}</span>` : ''), true);""")
+    r"""    if(rates.length) S.note('À revoir :' + rates.slice(0, 4).map(x => `<span class="arv">${x.idee}</span>`).join('') + (rates.length > 4 ? `<span class="arv doux">et le reste du chapitre. Le plus simple : refais la leçon depuis le début.</span>` : ''), true);""")
 
 # compteur : « 1 part », pas « 1 parts » (le premier mot s'accorde avec le nombre)
 rep(r"""h('div', {class:'cval'}, out, h('small', null, o.mot || 'parts')), plus));
@@ -201,3 +201,104 @@ rep(r"""const nb = x => nbT(x).replace(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, m =
 const nb = x => /<(svg|path|g|line|circle|rect)\b/.test(String(x)) ? String(x).split(/(<[^>]*>)/).map((t, i) => i % 2 ? t : nb1(t)).join('') : nb1(x);""")
 # Noms du bilan du Coup d'œil : le « % » et le « € » sont larges, le mot suivant leur collait (« 25 %de 80 € »).
 rep(r"""Math.max(...t.split('/').map(q => q.length))*z*.6 + 6 : t.length*z*.56), esp = z*.32""", r"""Math.max(...t.split('/').map(q => q.length))*z*.6 + 6 : (t.length + (t.match(/[%€mMwW]/g) || []).length*.45)*z*.56), esp = z*.32""")
+
+# Vue « Écritures » : pas de pourcentage dans une leçon tant que le chapitre des pourcentages n'est pas atteint (A05-54 : seulement les écritures déjà apprises).
+rep(r"""        if(!q.u && w.a >= 0 && w.a <= 2*q.b) L.push(`<b class="lc">${pcT(w.a, q.b)}</b>`);""",
+    r"""        const Cl = lie.aide(), pcOK = !Cl || CH.indexOf(Cl) >= CH.findIndex(x => x.id === 'pourcent');
+        if(pcOK && !q.u && w.a >= 0 && w.a <= 2*q.b) L.push(`<b class="lc">${pcT(w.a, q.b)}</b>`);""")
+
+# Un petit mot reste aussi collé à une fraction suivie de son signe (« Le dénominateur de 3/4, » : « de » ne reste plus seul en fin de ligne).
+rep(r"""(<span class="fr"[^>]*><span class="n">[^<]*</span><span class="d">[^<]*</span></span>)', 'giu');""",
+    r"""(<span class="nw"><span class="fr"[^>]*><span class="n">[^<]*</span><span class="d">[^<]*</span></span>[^<]{0,3}</span>|<span class="fr"[^>]*><span class="n">[^<]*</span><span class="d">[^<]*</span></span>)', 'giu');""")
+
+# La page déborde encore quand l'explication arrive : la question, déjà lue, s'écrit plus petit AVANT que le dessin ne rétrécisse.
+rep(r"""if(d > 6){ $('ans').classList.add('court'); d = M.scrollHeight - M.clientHeight; } if(d > 6){ const hs = sv.getBoundingClientRect().height;""",
+    r"""if(d > 6){ $('ans').classList.add('court'); d = M.scrollHeight - M.clientHeight; } if(d > 6){ M.classList.add('tasse'); d = M.scrollHeight - M.clientHeight; } if(d > 6){ const hs = sv.getBoundingClientRect().height;""")
+rep(r"""P.classList.remove('fil'); trop = false; cede = false; serre0();""",
+    r"""P.classList.remove('fil'); $('milieu').classList.remove('tasse'); trop = false; cede = false; serre0();""")
+
+# Jamais « ✓ Juste » (le geste) et « ✗ Ce n'est pas ça » (le pari) en même temps : la pastille s'efface dès qu'une erreur s'explique (C05-06).
+rep(r"""$('note').innerHTML = V.tete + typo(nb(html)); lexique($('note'));""",
+    r"""if(V.etat === 'ko'){ const fl = $('flash'); if(fl) fl.remove(); } $('note').classList.remove('vieux'); $('note').innerHTML = V.tete + typo(nb(html)); lexique($('note'));""")
+
+# Défi très raté (plus de 4 idées) : « Revoir la leçon » repart du début, comme la phrase le dit.
+rep(r"""S.revoirPage = rates.length ? rates[0].page : undefined;""", r"""S.revoirPage = rates.length && rates.length <= 4 ? rates[0].page : undefined;""")
+
+# Coup d'œil, une tablette face à une droite : la tablette va du 0 au 1 de la droite (mêmes bords), sinon l'œil compare deux longueurs qui ne se comparent pas (C04-15). Fait ici, pas dans pDessin : des chapitres redessinent par-dessus pDessin en comptant sur toute la largeur.
+rep(r"""        boite2 = (sp, B) => !pile ? boite(sp, B) : fin2(sp.type) ? {x:B.x + 16, y:B.y + 8, w:B.w - 32, h:92} : {x:B.x, y:B.y + 4, w:B.w, h:100};""",
+    r"""        mixte = [p.g, p.d].some(sp => sp.type === 'barre') && [p.g, p.d].some(sp => sp.type === 'droite'), rentre = sp => mixte && sp.type === 'barre' ? 22 : 0,
+        boite2 = (sp, B) => !pile ? boite(sp, B) : fin2(sp.type) ? {x:B.x + 16 + rentre(sp), y:B.y + 8, w:B.w - 32 - 2*rentre(sp), h:92} : {x:B.x, y:B.y + 4, w:B.w, h:100};""")
+
+# Bilan du Coup d'œil : les paires ratées se lisent (dessins deux fois plus grands, l'un sous l'autre) (C04-16).
+rep(r"""    const M = rate.slice(0, 3); M.forEach((p, i) => { const y = 78 + i*72, mini = (sp, x) => { const g = s('g', {transform:`translate(${x} ${y}) scale(.5)`}); g.append(pDessin(sp, sp.type === 'barre' || sp.type === 'droite' ? {x:0, y:30, w:180, h:70} : {x:30, y:5, w:120, h:120}).g); return g; };
+      const nom = (p.nom || pNom(p.g) + (p.pareil ? ' = ' : ' et ') + pNom(p.d)).replace(' ≠ ', ' et '), mots = p.g.type === 'ecrit' && p.d.type === 'ecrit', place = mots ? 316 : 110;
+      if(!mots) sv.append(mini(p.g, 22), mini(p.d, 228)); sv.append(nomSvg(170, y + 30, nom, Math.min(mots ? 23 : 19, place/(nom.length*.56))), tx(170, y + 50, (o.grand ? (p.pareil ? 'pareil' : 'plus grand : ' + pNom(p.grand === 'd' ? p.d : p.g)) : p.pareil ? o.oui || 'pareil' : o.non || 'pas pareil').toLowerCase(), 'etiq doux', o.grand ? 15 : 16)); });""",
+    r"""    /* une paire par rangée : son nom à gauche, ses deux dessins à droite, l'un sous l'autre comme dans la question, assez grands pour être lus */
+    const M = rate.slice(0, 3); let debut = 0; const sv0 = sv, pose = () => { sv0.querySelectorAll('.bilanR').forEach(x => x.remove()); const sv = s('g', {class:'bilanR'}); sv0.append(sv);
+      if(rate.length > 3){ const g = s('g', {class:'bilanP', role:'button', tabindex:0, 'aria-label':'Voir d’autres paires ratées'}, s('rect', {x:226, y:8, width:108, height:30, rx:15}), tx(280, 28, 'autres paires ›', 'etiq', 13));
+        const va = e => { if(e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); debut = debut + 3 >= rate.length ? 0 : debut + 3; pose(); const n = sv0.querySelector('.bilanP'); if(n && e.type === 'keydown') n.focus(); }; g.addEventListener('click', va); g.addEventListener('keydown', va); sv.append(g); }
+      rate.slice(debut, debut + 3).forEach((p, i) => { const y = 42 + i*85, large = sp => sp.type === 'barre' || sp.type === 'droite', mots = p.g.type === 'ecrit' && p.d.type === 'ecrit';
+      const vrai = !p.pareil && p.nom && / = /.test(p.nom) ? p.nom : '', nomG = pNom(p.g) + (p.pareil || (vrai && /juste/.test(o.non || '')) ? ' = ' : ' et ') + pNom(p.d), nom = (p.nom && !vrai ? p.nom : nomG).replace(' ≠ ', ' et '), dit = (o.grand ? (p.pareil ? 'pareil' : 'plus grand : ' + pNom(p.grand === 'd' ? p.d : p.g)) : p.pareil ? o.oui || 'pareil' : o.non || 'pas pareil').toLowerCase();
+      if(mots){ if(!vrai){ sv.append(nomSvg(170, y + 28, nom, Math.min(23, 316/(nom.length*.56))), tx(170, y + 64, dit, 'etiq doux', 16)); return; }
+        /* la paire ratée en haut ; dessous, sur une seule ligne : le verdict, puis la vraie égalité */
+        sv.append(tx(170, y + 16, dit + ' :', 'etiq doux', 15), nomSvg(170, y + 46, vrai, Math.min(21, 316/(vrai.length*.56)))); return; }
+      /* une paire avec un dessin, et sa vraie égalité : le dessin en haut, l'égalité dessous sur toute la largeur (le calcul écrit est déjà dans l'égalité) */
+      if(vrai){ const D = [p.g, p.d].filter(sp => sp.type !== 'ecrit'), w = D.length > 1 ? 150 : 200; D.forEach((sp, k) => sv.append(pDessin(sp, {x:170 - (D.length*w + (D.length - 1)*12)/2 + k*(w + 12), y:y - 8, w, h:36}).g));
+        sv.append(nomSvg(170, y + 51, vrai, Math.min(17, 316/(vrai.length*.56)))); return; }
+      const empile = large(p.g) && large(p.d);
+      const mixte = empile && p.g.type !== p.d.type, rentre = sp => mixte && sp.type === 'barre' ? 12 : 0;
+      const dd = empile && p.g.type === 'droite' && p.d.type === 'droite', GG = [p.g, p.d].map((sp, k) => pDessin(sp, empile ? {x:128 + rentre(sp), y:y - (dd ? 8 : 2) + k*(dd ? 38 : 42), w:196 - 2*rentre(sp), h:36} : {x:128 + k*100, y:y + 2, w:94, h:72}).g); GG.forEach(g => sv.append(g));
+      /* deux droites l'une sous l'autre, avec les mêmes repères : on garde ceux du bas, ceux du haut se cognaient à la deuxième droite */
+      if(empile && p.g.type === 'droite' && p.d.type === 'droite'){ const T = GG.map(g => [...g.querySelectorAll('text')]); if(T[0].length && T[0].map(x => x.textContent).join('|') === T[1].map(x => x.textContent).join('|')) T[0].forEach(x => x.remove()); }
+      sv.append(nomSvg(64, y + (vrai ? 14 : 30), nom, Math.min(vrai ? 15 : 19, 112/(nom.length*.56))), tx(64, y + (vrai ? 45 : 60), dit, 'etiq doux', vrai || dit.length > 14 ? 12.5 : 15)); if(vrai) sv.append(nomSvg(64, y + 66, vrai, Math.min(13, 120/(vrai.length*.56)))); }); }; pose();""")
+rep(r"""sv.append(tx(170, 48, pts + ' sur ' + P.length, 'etiq', 32));""", r"""sv.append(tx(170, 27, pts + ' sur ' + P.length, 'etiq', 24));""")
+
+# Après un geste réussi, la carte qui revient sur le PARI du début le dit dans son titre : « Ton pari était faux », pas « Ce n'est pas ça » (C05-06, C11-01, C18-01, C19-01).
+rep(r"""  const mot = ok ? 'Juste' : encore ? 'Pas encore' : 'Ce n’est pas ça';""",
+    r"""  const mot = ok ? 'Juste' : encore ? 'Pas encore' : /^(Ton pari\b|Tu avais parié)/.test(reste) ? 'Ton pari était faux' : 'Ce n’est pas ça';""")
+
+# « À revoir » : chaque idée ratée dit sa page, pour savoir où retourner (C13-12).
+rep(r"""rates.slice(0, 4).map(x => `<span class="arv">${x.idee}</span>`).join('')""",
+    r"""rates.slice(0, rates.length > 5 ? 4 : 5).map(x => { const n = x.page === undefined ? -1 : CH[ici.ci].scenes.findIndex(X => X.id === x.page); return `<span class="arv"${n >= 0 ? ` data-p="${x.page}" role="button" tabindex="0"` : ''}><span class="arvt">${String(x.idee).replace(/(\d) (\d{3})(?!\d)/g, '$1\u00a0$2')}</span>${n >= 0 ? `<small class="arvp">page ${n + 1} ›</small>` : ''}</span>`; }).join('')""")
+# … et se touche : on retourne droit à la page de cette idée (C01-19, C02-21).
+rep(r"""    else if(pts < seuil - 1) S.note('Ce n’est pas grave. Revois la leçon, puis reviens au défi : les questions changent.', true);""",
+    r"""    else if(pts < seuil - 1) S.note('Ce n’est pas grave. Revois la leçon, puis reviens au défi : les questions changent.', true);
+    { const va = e => { if(e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+        /* « les voir » : toutes les idées ratées, chacune avec sa page (la carte défile alors, c'est l'élève qui l'a demandé) */
+        if(e.target.closest && e.target.closest('[data-tout]')){ e.preventDefault(); const N = $('note'), d = N.querySelector('.arv.doux'), deja = N.querySelectorAll('.arv:not(.doux)').length;
+          rates.slice(deja).forEach(x => { const n = x.page === undefined ? -1 : CH[ici.ci].scenes.findIndex(X => X.id === x.page), r = h('span', {class:'arv'}); if(n >= 0){ r.dataset.p = x.page; r.setAttribute('role', 'button'); r.tabIndex = 0; }
+            r.innerHTML = `<span class="arvt">${String(x.idee).replace(/(\d) (\d{3})(?!\d)/g, '$1\u00a0$2')}</span>` + (n >= 0 ? `<small class="arvp">page ${n + 1} ›</small>` : ''); d && d.parentNode ? d.parentNode.insertBefore(r, d) : N.append(r); });
+          if(d) d.textContent = 'Le plus simple : refais la\u00a0leçon depuis le\u00a0début.'; $('milieu').dispatchEvent(new Event('scroll')); return; }
+        const el = e.target.closest && e.target.closest('.arv[data-p]'), b = [...document.querySelectorAll('#ans button')].find(x => x.textContent.trim() === 'Revoir la leçon'); if(!el || !b || e.target.closest('.lexm') || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return; e.preventDefault(); const sc = CH[ici.ci].scenes.find(X => String(X.id) === el.dataset.p); S.revoirPage = sc ? sc.id : undefined; b.click(); }; const N = $('note'); if(N._arv){ N.removeEventListener('click', N._arv); N.removeEventListener('keydown', N._arv); } N._arv = va; N.addEventListener('click', va); N.addEventListener('keydown', va); }""")
+
+# « Refais-le ici », fin de phrase ratée : toujours le titre « Ce n'est pas ça », comme dans les pages (C04-14).
+rep(r"""S.note(/^(Regarde|Non|Pas |Presque)/.test(pq) ? pq : 'Regarde. ' + (pq || 'La bonne fin est écrite en vert.'), true);""",
+    r"""S.note(/^(Regarde\.|Pas encore\.)/.test(pq) ? pq : 'Regarde. ' + (pq.replace(/^(Non|Presque)\.\s*/, '') || 'La bonne fin est écrite en vert.'), true);""")
+
+# « À revoir » : jusqu'à 6 idées nommées, chacune avec son bouton de page ; au-delà, on dit combien il en reste (C03-20, C04-18).
+rep(r"""(rates.length > 4 ? `<span class="arv doux">et le reste du chapitre. Le plus simple : refais la leçon depuis le début.</span>` : '')""",
+    r"""(rates.length > 4 ? `<span class="arv doux">${rates.length > 5 ? `Et ${rates.length - 4} autres idées. ` : ''}Le plus simple : refais la\u00a0leçon depuis le\u00a0début.</span>` : '')""")
+
+# Coup d'œil, deux cartes écrites : si l'une touche ses bords (un calcul long), on empile les deux sur toute la largeur (C15-13).
+rep(r"""pile = [p.g, p.d].every(sp => fin2(sp.type) || sp.type === 'ecrit') && [p.g, p.d].some(sp => fin2(sp.type)), G2 =""",
+    r"""pile = ([p.g, p.d].every(sp => fin2(sp.type) || sp.type === 'ecrit') && [p.g, p.d].some(sp => fin2(sp.type))) || ([p.g, p.d].every(sp => sp.type === 'ecrit') && (() => { const t = [p.g, p.d].map(sp => pDessin(sp, boite(sp, G)).g); t.forEach(g => sv.append(g)); let large = false; try { large = t.some(g => g.getBBox().width > G.w - 20); } catch(e){} t.forEach(g => g.remove()); return large; })()), G2 =""")
+
+# Geste raté une 3e fois : le conseil utile reste affiché, on ne revient pas à la première phrase (C15-02).
+rep(r"""const aide = (e % 2 && o.nomme ? o.nomme() : ind()) ||""", r"""const aide = (e === 1 && o.nomme ? o.nomme() : ind()) ||""")
+
+# « À revoir » : si la liste dépasse la place (noms d'idées longs, petit écran), on retire des idées par la fin et on dit combien il en reste. Jamais de liste coupée.
+rep(r"""    const r = await S.choix(pts < seuil - 1 ? ['Revoir la leçon', 'Refaire le défi', 'Plus tard'] : ['Refaire le défi', 'Revoir la leçon', 'Plus tard']);""",
+    r"""    { const tient = () => { const M = $('milieu'), N = $('note'); if(!M || !N || !N.querySelector('.arv')) return; const L = [...N.querySelectorAll('.arv:not(.doux)')]; let cache = rates.length - L.length, garde = 0;
+        for(;;){ if(cache > 0){ let d = N.querySelector('.arv.doux'); if(!d){ d = h('span', {class:'arv doux'}); N.append(d); } d.innerHTML = `Et ${cache} autre${cache > 1 ? 's idées' : ' idée'} <small class="arvp" data-tout role="button" tabindex="0">${cache > 1 ? 'les' : 'la'} voir ›</small><span class="arvs">Le plus simple : refais la\u00a0leçon depuis le\u00a0début.</span>`; }
+          if(M.scrollHeight - M.clientHeight <= 4 || L.length <= 2 || ++garde > 8) break; L.pop().remove(); cache++; } };
+      setTimeout(tient, 0); setTimeout(tient, 350); }
+    const r = await S.choix(pts < seuil - 1 ? ['Revoir la leçon', 'Refaire le défi', 'Plus tard'] : ['Refaire le défi', 'Revoir la leçon', 'Plus tard']);""")
+
+# Le calcul en gros reste visible pendant une correction… sauf si la place manque : il s'efface AVANT que les phrases se mettent à la suite (sinon on perd en lisibilité ce qu'on gagne en repère).
+rep(r"""const P = $('play'), p0 = sv.classList.contains('petit'); P.classList.remove('fil'); $('milieu').classList.remove('tasse'); trop = false; cede = false; serre0();""",
+    r"""const P = $('play'), p0 = sv.classList.contains('petit'); P.classList.remove('fil'); P.classList.remove('sansvif'); $('milieu').classList.remove('tasse'); trop = false; cede = false; serre0();
+    if(trop && $('vif').classList.contains('gros') && $('vif').textContent && $('note').classList.contains('ko')){ P.classList.add('sansvif'); if(!p0) sv.classList.remove('petit'); trop = false; cede = false; serre0(); }""")
+
+# Défi raté, petit écran : la phrase « Il en faut 6 sur 8 » peut glisser sous le dessin épinglé. Le seuil est donc aussi écrit dans le dessin.
+rep("S.svg.append(tx(170, 150, pts + ' sur ' + Q.length, 'etiq', 54));",
+    "S.svg.append(tx(170, 150, pts + ' sur ' + Q.length, 'etiq', 54)); if(pts < seuil) S.svg.append(tx(170, 192, 'Il en faut ' + seuil + '.', 'etiq doux', 27));")

@@ -9,14 +9,7 @@ rep(r"""{id:'centimes', t:'Les centimes', d:'0,25 € · 0,5 = 0,50', scenes:C6,
 # la carte de fin : le piège n° 1 avec ses deux pièces dessinées (A06-55)
 rep("'La place du chiffre compte : 0,5 €, c’est 50 centimes. 0,05 €, c’est 5 centimes.'", "'La place du chiffre compte : 0,5 €, c’est 50 centimes. 0,05 €, c’est 5 centimes.' + c06_minip([[50, '0,5 €'], [5, '0,05 €']])")
 # ───────── le pont et le Coup d'œil du chapitre 6 (A06-39 à A06-49) ─────────
-bloc("  centimes:[pont([\n", "  division:[pont([\n", r"""  centimes:[pont([
-    {tag:'Le dessin', ex:{type:'carre', a:35, b:100}, cible:{type:'tableau', cols:3}, dis:'Le carré entier, c’est 1. Écris la quantité orange dans le tableau.',
-      aide1:'Pas encore. Compte d’abord les colonnes pleines. Puis les petites cases en plus.', aide2:'3 colonnes pleines : 3 dans les dixièmes. 5 petites cases en plus : 5 dans les centièmes.',
-      phrases:[{q:'3 colonnes pleines, ce sont', opts:['3 dixièmes', '3 centièmes', '3 unités'], non:{1:'Un centième, c’est 1 seule petite case. Une colonne pleine est plus grande : il en faut 10 pour tout le carré. C’est un dixième.', 2:'3 unités, ce seraient 3 carrés entiers. Ici, on a 3 colonnes d’un seul carré. Une colonne : un dixième.'}},
-        {q:'En tout, les cases orange sont', opts:['35 sur 100', '8 sur 100', '305 sur 100'], non:{1:'Tu as peut-être fait 3 + 5. Mais une colonne, c’est 10 petites cases. 3 colonnes : 10, 20, 30. Plus 5 : 35.', 2:'305, c’est plus que tout le carré : il a 100 cases. 3 colonnes : 10, 20, 30. Plus 5 : 35.'}}], fin:`3 colonnes : 10, 20, 30 petites cases. Plus 5 : 35 cases sur 100. ${F(35, 100)} = 0,35.`},
-    {tag:'Le nombre', ex:{type:'ecrit', txt:'0,08', a:8, b:100}, cible:{type:'carre'}, dis:'Colorie 0,08 dans le carré. Glisse ton doigt, ou touche + et −.', aide1:'Pas encore. Où est le 8 : juste après la virgule, ou une place plus loin ?', aide2:'0 dixième : aucune colonne pleine. 8 centièmes : colorie 8 petites cases.',
-      phrases:[{q:'0,08, c’est', opts:['8 petites cases', '8 colonnes', '80 petites cases'], non:{1:'8 colonnes, ce serait 0,8. Dans 0,08, il y a un 0 juste après la virgule : aucune colonne pleine. Le 8 compte les petites cases.', 2:'80 petites cases, ce serait 0,8. Dans 0,08, le 8 est à la 2e place : 8 petites cases.'}},
-        {q:'0,08 ou 0,8 : le plus grand, c’est', opts:['0,8', '0,08', 'aucun : c’est pareil'], non:{1:'Le zéro ne rend pas le nombre plus grand : il pousse le 8 chez les petites cases. 0,08 : 8 petites cases. 0,8 : 8 colonnes.', 2:'Le 8 n’est pas à la même place : 8 petites cases d’un côté, 8 colonnes de l’autre.'}}], fin:'0,08 : 8 petites cases. 0,8 : 8 colonnes, donc 80 petites cases.' + c06_mini([[8, '0,08'], [80, '0,8']])}]),
+bloc("  centimes:[pont([\n", "  division:[pont([\n", r"""  centimes:[c06_pont,
     /* toujours un nombre à virgule d'un côté ; de l'autre, des pièces, un carré qu'on peut compter, ou un autre nombre */
     oeil({intro:'Un nombre à virgule. À côté : des pièces, un carré de 100 cases, ou un autre nombre. La même quantité, ou pas ?', paires:c06_paires()})],
 """)

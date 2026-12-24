@@ -51,6 +51,12 @@ if(!document.getElementById('c07css')) document.head.append(h('style', {id:'c07c
 .c07cel.vide rect{stroke-dasharray:5 4;stroke:var(--accent);fill:var(--accentdoux)}
 .c07cel.vide{cursor:pointer}
 .c07cel.pose text{fill:var(--doux)}
+.c07zone{fill:transparent;stroke:none;cursor:pointer}
+.c07zone.bonne{stroke:var(--accent);stroke-width:4;pointer-events:none}
+.c07sirop{fill:#F0C36A}
+.c07eau{fill:#9CC9E8}
+.c07bord{fill:none;stroke:var(--encre);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.c07cui{fill:none;stroke:var(--encre);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
 .c07bt{cursor:pointer}
 .c07bt rect{fill:var(--carte);stroke:var(--trait2);stroke-width:1.5}
 .c07bt text{font-family:var(--corps);font-weight:600;fill:var(--accent);text-anchor:middle;pointer-events:none}
@@ -157,12 +163,16 @@ function c07_plaques(S){ const c = 56, P = [], G = s('g'); cadre(S, 8, 200); S.s
   for(let i = 0; i < 10; i++){ const x = 14 + (i % 5)*(c + 8), y = 20 + Math.floor(i/5)*(c + 12), pl = s('g', {class:'c07pl part'}, s('rect', {x, y, width:c, height:c, rx:3, class:'fond'}), c07_trame(x, y, c)); pl.x = x; pl.y = y; G.append(pl); P.push(pl);
     pl.onclick = () => { if(pl.classList.contains('pris')) return; pl.classList.add('pris'); n++; pl.append(s('rect', {x:x + c/2 - 24, y:y + c/2 - 13, width:48, height:26, rx:8, class:'badge'}), tx(x + c/2, y + c/2 + 6, 100*n, 'etiq', 16)); $('vif').className = 'gros'; S.vif(100*n + ' miettes'); if(n === 10){ S.svg.classList.remove('touche'); fini(); } }; }
   S.svg.classList.add('touche', 'stable'); return {P, c, compte:() => new Promise(res => { fini = res; })}; }
-/* une grande plaque : 1 dixième de kilo. Ses 10 colonnes se touchent : 10, 20… 100. */
-function c07_plaque(S, x, y, c){ const C = [], G = s('g'), lab = s('g'); cadre(S, y - 8, y + c + 36); S.svg.append(G, lab); let n = 0, fini;
-  for(let i = 0; i < 10; i++){ const cx = x + c*i/10, col = s('g', {class:'c07col part'}, s('rect', {x:cx, y, width:c/10, height:c, class:'fond'})); const tr = s('g', {class:'trame'}); for(let j = 1; j < 10; j++) tr.append(s('line', {x1:cx, y1:y + c*j/10, x2:cx + c/10, y2:y + c*j/10})); col.append(tr); G.append(col); C.push(col);
-    col.onclick = () => { if(col.classList.contains('pris')) return; col.classList.add('pris'); n++; lab.textContent = ''; lab.append(tx(x + c/2, y + c + 24, 10*n + ' petites cases', 'etiq', 17)); if(n === 10){ S.svg.classList.remove('touche'); fini(); } }; }
-  G.append(s('rect', {x, y, width:c, height:c, rx:2, class:'gcadre', fill:'none', stroke:'#1E2230', 'stroke-width':3, 'pointer-events':'none'})); S.svg.classList.add('touche', 'stable');
-  return {C, lab, compte:() => new Promise(res => { fini = res; }), teinte(k, cls){ C.forEach((col, i) => { col.classList.remove('part', 'pris', 'cent'); if(i < k) col.classList.add(cls); }); }}; }
+/* les 10 carrés du kilo, en petit à gauche. On en touche un : il grossit à droite, avec son nom (1 dixième de kilo). Ses 10 colonnes se touchent : 10, 20… 100. */
+function c07_plaque(S){ const m = 25, c = 150, x = 158, y = 32, C = [], P = [], fond = s('g'), g0 = s('g'), G = s('g'), lab = s('g'); cadre(S, 2, y + c + 32); S.svg.append(fond, g0, G, lab); S.svg.classList.add('stable'); let n = 0, fini;
+  g0.append(tx(49, 22, '1 kilo', 'etiq', 15)); for(let i = 0; i < 10; i++){ const px = 21 + (i % 2)*(m + 6), py = y + Math.floor(i/2)*(m + 6), pl = s('g', {class:'c07pl part'}, s('rect', {x:px, y:py, width:m, height:m, rx:2, class:'fond'}), c07_trame(px, py, m)); pl.x = px; pl.y = py; g0.append(pl); P.push(pl); }
+  const col1 = i => { const cx = x + c*i/10, col = s('g', {class:'c07col part'}, s('rect', {x:cx, y, width:c/10, height:c, class:'fond'})), tr = s('g', {class:'trame'}); for(let j = 1; j < 10; j++) tr.append(s('line', {x1:cx, y1:y + c*j/10, x2:cx + c/10, y2:y + c*j/10})); col.append(tr); G.append(col); C.push(col);
+    col.onclick = () => { if(!fini || col.classList.contains('pris')) return; col.classList.add('pris'); n++; lab.textContent = ''; lab.append(tx(x + c/2, y + c + 23, 10*n + ' petites cases', 'etiq', 17)); if(n === 10){ S.svg.classList.remove('touche'); fini(); } }; };
+  return {C, lab,
+    async ouvre(){ const pc = await c07_touche(S, P); P.forEach(q => q.classList.remove('part')); const z = s('rect', {class:'c07z', rx:3}), tr = s('path', {class:'zoomc'}); fond.append(tr); G.append(z);
+      for(let k = 0; k <= 10; k++){ const f = k/10, w = m + (c - m)*f, zx = pc.x + (x - pc.x)*f, zy = pc.y + (y - pc.y)*f; z.setAttribute('x', zx); z.setAttribute('y', zy); z.setAttribute('width', w); z.setAttribute('height', w); tr.setAttribute('d', `M${pc.x + m},${pc.y} L${zx},${zy} L${zx},${zy + w} L${pc.x + m},${pc.y + m}Z`); await S.wait(45); }
+      z.remove(); G.append(tx(x + c/2, 22, '1 dixième de kilo', 'etiq c07h', 15)); for(let i = 0; i < 10; i++) col1(i); G.append(s('rect', {x, y, width:c, height:c, rx:2, class:'gcadre', fill:'none', stroke:'#1E2230', 'stroke-width':3, 'pointer-events':'none'})); },
+    compte:() => new Promise(res => { fini = res; S.svg.classList.add('touche'); }), teinte(k, cls){ C.forEach((col, i) => { col.classList.remove('part', 'pris', 'cent'); if(i < k) col.classList.add(cls); }); }}; }
 /* 132 millièmes en plaques : 1 plaque (un dixième), 3 colonnes (des centièmes), 2 petites cases (des millièmes) */
 function c07_blocs(S, g){ const [, D, C, M] = chif(g), c = 70, G = s('g'); let x = 170 - (D*(c + 6) + C*(c/10 + 4) + (M ? c/10 + 8 : 0))/2; const y = 40;
   const xs = [x]; for(let i = 0; i < D; i++){ G.append(s('rect', {x, y, width:c, height:c, rx:2, fill:'#F7B27E', stroke:'#C94A0A', 'stroke-width':2}), c07_trame(x, y, c)); x += c + 6; } xs.push(x);
@@ -171,15 +181,17 @@ function c07_blocs(S, g){ const [, D, C, M] = chif(g), c = 70, G = s('g'); let x
   G.querySelectorAll('.trame line').forEach(l => { l.setAttribute('stroke', '#D9793A'); l.setAttribute('stroke-width', '.6'); });
   G.append(tx((xs[0] + xs[1])/2 - 3, y + c + 22, plu(D, 'dixième'), 'etiq c07h', 14), tx((xs[1] + xs[2])/2, y + c + 44, plu(C, 'centième'), 'etiq c07c', 14), tx((xs[2] + xs[3])/2 + 26, y + c + 22, plu(M, 'millième'), 'etiq c07m', 14)); S.svg.append(G); return G; }
 
+/* les poids rangés pile au-dessus de leur colonne ; rien au-dessus des kilos */
+function c07_tasCol(zone, n, XS, PY){ zone.textContent = ''; POIDS.forEach((g, r) => { const T = C07_T[g], plein = g === 10 && n[g] > 6, k = plein ? .66 : .85, cols = g === 1 || plein ? 3 : 2, w = T.w*k + 2.5, hh = T.h*k + 7*k + 1, N = n[g]; for(let i = 0; i < N; i++){ const l = Math.floor(i/cols), enL = Math.min(cols, N - l*cols); zone.append(c07_poids(XS[r + 1] + w*(i % cols - (enL - 1)/2), PY - 1 - l*hh, g, k)); } }); }
 /* écrire un poids en kilos, chiffre par chiffre : un + au-dessus de chaque chiffre, un − dessous. Les poids sont déjà posés au-dessus. */
-function c07_ecris(S, o){ const PY = 84, k = .8, XS = [62, 140, 200, 260], COL = ['var(--encre)', 'var(--haut)', 'var(--cent)', 'var(--mil)'], NOM = ['kilos', 'dixièmes', 'centièmes', 'millièmes'], d = [0, 0, 0, 0], T = [], G = s('g'), zone = s('g'); let libre = true;
+function c07_ecris(S, o){ const PY = 92, XS = [42, 126, 196, 266], COL = ['var(--encre)', 'var(--haut)', 'var(--cent)', 'var(--mil)'], NOM = ['kilos', 'dixièmes', 'centièmes', 'millièmes'], d = [0, 0, 0, 0], T = [], G = s('g'), zone = s('g'); let libre = true;
   const n = {}; POIDS.forEach((g, i) => n[g] = chif(o.but)[i + 1]);
-  cadre(S, 0, 250); S.svg.append(s('g', {class:'balance'}, s('rect', {x:10, y:PY, width:320, height:8, rx:4, class:'plat'})), zone, G); const poids = () => c07_tas(zone, POIDS, n, PY, k); if(o.nu) zone.append(c07_etiquette(S, 26, o.but + ' g')); else poids(); S.svg.classList.add('stable');
+  cadre(S, 0, 258); S.svg.append(s('g', {class:'balance'}, s('rect', {x:10, y:PY, width:320, height:8, rx:4, class:'plat'})), zone, G); const poids = () => c07_tasCol(zone, n, XS, PY); if(o.nu) zone.append(c07_etiquette(S, 26, o.but + ' g')); else poids(); S.svg.classList.add('stable');
   const val = () => 1000*d[0] + 100*d[1] + 10*d[2] + d[3], maj = () => { T.forEach((t, i) => { t.textContent = d[i]; }); G.classList.toggle('c07fige', !libre); };
-  const bt = (x, y, signe, f) => { const b = s('g', {class:'c07bt'}, s('rect', {x:x - 27, y, width:54, height:36, rx:10}), tx(x, y + 26, signe, '', 26)); b.lastChild.removeAttribute('class'); b.addEventListener('click', () => { if(libre){ f(); maj(); } }); return b; };
-  XS.forEach((x, i) => { const t = tx(x, 189, '0', '', 32); t.removeAttribute('class'); t.setAttribute('fill', COL[i]); T.push(t);
-    const tn = tx(x, 108, NOM[i], 'etiq', 10.5); tn.setAttribute('fill', COL[i]); G.append(tn, bt(x, 114, '+', () => { d[i] = (d[i] + 1) % 10; }), s('g', {class:'c07cel'}, s('rect', {x:x - 27, y:154, width:54, height:48, rx:i === 0 ? 8 : 0}), t), bt(x, 206, '−', () => { d[i] = (d[i] + 9) % 10; })); });
-  G.append(tx(101, 196, ',', 'etiq', 36), tx(308, 188, 'kg', 'etiq doux', 18)); maj();
+  const bt = (x, y, signe, f) => { const b = s('g', {class:'c07bt'}, s('rect', {x:x - 31, y, width:62, height:36, rx:10}), tx(x, y + 26, signe, '', 26)); b.lastChild.removeAttribute('class'); b.addEventListener('click', () => { if(libre){ f(); maj(); } }); return b; };
+  XS.forEach((x, i) => { const t = tx(x, 197, '0', '', 32); t.removeAttribute('class'); t.setAttribute('fill', COL[i]); T.push(t);
+    const tn = tx(x, 116, NOM[i], 'etiq', 10.5); tn.setAttribute('fill', COL[i]); G.append(tn, bt(x, 122, '+', () => { d[i] = (d[i] + 1) % 10; }), s('g', {class:'c07cel'}, s('rect', {x:x - 31, y:162, width:62, height:48, rx:8}), t), bt(x, 214, '−', () => { d[i] = (d[i] + 9) % 10; })); });
+  G.append(tx(84, 204, ',', 'etiq', 36), tx(318, 196, 'kg', 'etiq doux', 18)); maj();
   const ecrit = g => { const c = chif(g); d[0] = c[0] % 10; d[1] = c[1]; d[2] = c[2]; d[3] = c[3]; maj(); };
   const A = {val, ok:() => val() === o.but, gagne(){ ecrit(o.but); }, rate(){ ecrit(o.but*10); }, hasard(){ ecrit(Math.floor(Math.random()*999)); }, fige(){ libre = false; if(o.nu) poids(); maj(); }}; S.at = A; return A; }
 function c07_ecritNomme(A, but){ const w = A.val(), dit = `${kg3(w)} kg, ça ferait ${w} g.`;
@@ -198,7 +210,13 @@ function c07_aligne(S, t1, t2){ const XS = [70, 146, 204, 262], COL = ['var(--en
   [t1, t2].forEach((t, r) => { const [e, dc = ''] = t.split(','), y = 62 + r*82; G.append(tx(107, y + 46, ',', 'etiq', 36), tx(310, y + 40, 'kg', 'etiq doux', 17));
     XS.forEach((x, i) => { const ch = i ? dc[i - 1] : e, vide = ch === undefined, cel = s('g', {class:'c07cel' + (vide ? ' vide part' : '')}, s('rect', {x:x - 27, y, width:54, height:54, rx:i === 0 ? 8 : 0})), tt = tx(x, y + 39, vide ? '' : ch, '', 32); tt.removeAttribute('class'); tt.setAttribute('fill', COL[i]); cel.append(tt); G.append(cel);
       if(vide){ reste++; cel.onclick = () => { if(cel.classList.contains('pris')) return; cel.classList.add('pris', 'pose'); cel.classList.remove('vide'); tt.textContent = '0'; tt.setAttribute('fill', '#8A8F9C'); if(!--reste){ S.svg.classList.remove('touche'); fini(); } }; } }); });
-  S.svg.classList.add('touche'); return {fini:() => new Promise(res => { fini = res; if(!reste) res(); })}; }
+  /* la première colonne où les chiffres changent : l'élève la touche, elle est entourée. Une colonne touchée trop tôt reçoit « = ». */
+  const A = chif(Math.round(1000*parseFloat(t1.replace(',', '.')))), B = chif(Math.round(1000*parseFloat(t2.replace(',', '.')))), bon = A.findIndex((a, i) => a !== B[i]);
+  const differe = () => new Promise(res => { G.querySelectorAll('.part').forEach(c => c.classList.remove('part')); const Z = XS.map((x, i) => { const z = s('rect', {x:x - 29, y:57, width:58, height:146, rx:12, class:'c07zone part'}); G.append(z); z.onclick = () => { if(z.classList.contains('pris')) return; z.classList.add('pris');
+      if(i === bon){ S.svg.classList.remove('touche'); Z.forEach(q => { if(q !== z) q.remove(); }); z.classList.remove('part'); z.classList.add('bonne'); $('note').textContent = ''; $('note').className = ''; res(); return; }
+      if(i < bon){ G.append(tx(x, 137, '=', 'etiq doux', 22)); S.note(`Pas encore. Les ${NOM[i]} : ${A[i]} et ${B[i]}. C’est pareil. Regarde la colonne d’après, à droite.`, true, true); }
+      else S.note(A[i] === B[i] ? `Pas encore. Les ${NOM[i]} : ${A[i]} et ${B[i]}. C’est pareil. Pars de la gauche.` : `Pas encore. Les ${NOM[i]} sont différents. Mais une autre colonne, plus à gauche, change déjà.`, true, true); }; return z; }); S.svg.classList.add('touche'); });
+  S.svg.classList.add('touche'); return {differe, fini:() => new Promise(res => { fini = res; if(!reste) res(); })}; }
 
 /* la règle des poids, qu'on peut regarder de plus en plus près : le bout choisi s'étire jusqu'à prendre toute la largeur, puis ses 9 petits traits arrivent */
 function c07_regle(S, o){ const X0 = 30, W = 280, y = o.y || 150, G = s('g', {class:'ligne', 'pointer-events':'none'}), deco = s('g'), fl = s('g', {class:'curseur'}, s('path', {d:`M0,${y - 13} l-10,-17 l20,0Z`}), s('circle', {cx:0, cy:y - 40, r:12})); fl.style.display = 'none';
@@ -247,6 +265,17 @@ function c07_verre(S, o){ o = o || {}; const cx = o.cx || 160, Wd = 130, yb = 21
     const pose = v => { pile.length = 0; for(let t = v; t >= 100; t -= 100) pile.push(100); for(let t = v % 100; t >= 10; t -= 10) pile.push(10); set(v); };
     const A = {total:() => ml, pose, ok:() => ml === o.but, gagne(){ pose(o.but); }, rate(){ const [, D, C] = chif(o.but), f = 10*(D + C); pose(f === o.but ? o.but + 10 : f); }, hasard(){ pose(10*Math.floor(Math.random()*100)); }, fige(){ libre = false; vu = true; lie.sale(); }}; S.at = A; V.A = A; }
   return V; }
+
+/* un petit gobelet plein, avec ce qu'il contient ; et la petite cuillère de 5 mL qu'on remplit (elle déborde au-delà) */
+function c07_dose(x, y, mot, k, cls){ k = k || 1; return s('g', {class:'c07obj', transform:`translate(${x},${y}) scale(${k})`}, s('path', {d:'M-20,-13 H20 L16,17 H-16Z', class:cls || 'c07sirop'}), s('path', {d:'M-21,-19 L-16,17 H16 L21,-19', class:'c07bord'}), tx(0, 6, mot, 'etiq', 11)); }
+function c07_cuillere(S, o){ const zone = s('g'), jus = s('path', {class:'c07sirop'}), nom = tx(130, 192, 'petite cuillère', 'etiq', 15), pile = []; let libre = !o.vue; cadre(S, 42, 202);
+  S.svg.append(jus, s('path', {d:'M62,128 Q70,166 128,166 Q184,166 198,132 Q206,116 232,112 L322,100', class:'c07cui'}), s('path', {d:'M62,128 H199', class:'c07bord'}), zone, nom); S.svg.classList.add('stable');
+  const total = () => pile.reduce((t, q) => t + q, 0), maj = () => { const f = Math.min(1, total()/5), yy = 164 - 33*f, l = 67*Math.sqrt(1 - Math.pow((yy - 128)/38, 2)); jus.setAttribute('d', f ? `M${129 - l},${yy} H${129 + l} Q${129 + l*.85},164 129,164 Q${129 - l*.85},164 ${129 - l},${yy}Z` : ''); zone.textContent = ''; let x = 12; pile.forEach(q => { const k = q === 10 ? 1.1 : .85, w = 44*k; zone.append(c07_dose(x + w/2, q === 10 ? 82 : 86, q + ' mL', k)); x += w; }); if(total() > 5) zone.append(tx(264, 156, 'ça déborde !', 'etiq', 15)); };
+  const pose = v => { pile.length = 0; for(let t = v; t >= 10; t -= 10) pile.push(10); for(let t = v % 10; t > 0; t--) pile.push(1); maj(); }, dit = () => { nom.textContent = 'petite cuillère : 5 mL'; };
+  if(o.vue){ pose(o.but); dit(); return; }
+  const box = h('div', {class:'bourse'}), B = []; [10, 1].forEach(q => { const b = h('button', {class:'pb c07b eau', 'aria-label':'Verser ' + plu(q, 'millilitre')}, '+ ' + q + ' mL'); b.onclick = () => { if(libre && pile.length < 6){ pile.push(q); maj(); } }; B.push(b); box.append(b); });
+  const en = h('button', {class:'pb vider', 'aria-label':'Enlever ce que tu viens de verser'}, 'Enlever'); en.onclick = () => { if(libre && pile.length){ pile.pop(); maj(); } }; box.append(en); $('outils').append(box); maj();
+  const A = {total, pose, ok:() => total() === o.but, gagne(){ pose(o.but); }, rate(){ pose(10*o.but); }, hasard(){ pose(Math.floor(Math.random()*7)); }, fige(){ libre = false; dit(); B.concat(en).forEach(b => b.disabled = true); }}; S.at = A; return A; }
 
 /* des objets de tous les jours */
 function c07_sucre(S, x, y, k){ k = k || 1; const g = s('g', {class:'c07obj', transform:`translate(${x},${y}) scale(${k})`}, s('path', {d:'M-40,-58 L-30,-70 H30 L40,-58Z', class:'blanc'}), s('rect', {x:-40, y:-58, width:80, height:116, rx:5, class:'blanc'}), s('rect', {x:-40, y:-34, width:80, height:34, class:'bleu'}), tx(0, -10, 'SUCRE', 'etiq', 17), tx(0, 34, '1 kg', 'etiq', 22)); S.svg.append(g); return g; }

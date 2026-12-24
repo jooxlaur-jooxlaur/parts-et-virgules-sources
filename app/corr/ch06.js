@@ -29,7 +29,7 @@ const C6 = [
     await essaie(S, A, {but:'Maintenant, fais 10 centimes avec des pièces de 1 centime.',
       nomme:() => `Tu as posé ${plu(A.n(), 'pièce')} : ${plu(A.total(), 'centime')}. Il en faut 10.`, indice:'Compte : 1, 2, 3… Arrête-toi à 10.', montre:'10 pièces de 1 centime : 10 centimes.'});
     S.svg.append(tx(170, 262, '10 pièces de 1 centime = 10 centimes', 'etiq', 18));
-    S.ask('10 pièces de 1 centime valent 1 pièce de 10 centimes.', true); S.note('Le centime est 10 fois plus petit que la pièce de 10 centimes.'); await S.suite();
+    S.ask('10 pièces de 1 centime valent 1 pièce de 10 centimes.', true); S.note('Oui. Le centime vaut 10 fois moins : il en faut 10 pour faire cette pièce.'); await S.suite();
     S.vide(); c06_seul(); S.svg.append(c06_piece(34, 84, 100, 24), tx(68, 92, '=', 'etiq', 26), c06_piece(34, 204, 10, 21), tx(68, 212, '=', 'etiq', 26));
     for(let i = 0; i < 10; i++) S.svg.append(c06_piece(98 + (i % 5)*50, 62 + Math.floor(i/5)*46, 10, 19), c06_piece(98 + (i % 5)*50, 184 + Math.floor(i/5)*42, 1, 15));
     S.ask('Chaque fois, il en faut 10.'); S.note('1 euro = 10 pièces de 10 centimes. 1 pièce de 10 centimes = 10 pièces de 1 centime.'); await S.suite(); }, undefined, 'euro'),
@@ -39,17 +39,17 @@ const C6 = [
     const G = c06_carre({x:70, y:44, c:200, cols:1}), P1 = c06_piece(170, 144, 100, 50), lab = tx(170, 284, '1 euro', 'etiq', 19), haut = s('g'); S.svg.append(G.g, P1, lab, haut);
     S.ask('Pour couper 1 euro, on le dessine en carré.'); S.note('Ce carré, c’est 1 euro tout entier : 100 centimes.'); await S.suite(); c06_net(); P1.remove();
     const cp = S.compteur({min:1, max:12, val:1, mot:'parts', on:n => { G.cols = n; G.draw(); }});
-    const A1 = {ok:() => G.cols === 10, gagne(){ cp.set(10); }, rate(){ cp.set(5); }, hasard(){ cp.set(4); }, fige(){ cp.bloque(true); }}; S.at = A1;
+    const A1 = {vide(){ cp.set(1); }, ok:() => G.cols === 10, gagne(){ cp.set(10); }, rate(){ cp.set(5); }, hasard(){ cp.set(4); }, fige(){ cp.bloque(true); }}; S.at = c06_vierge(A1);
     await essaie(S, A1, {but:'Coupe l’euro en parts égales : 1 part pour chaque pièce de 10 centimes.',
       nomme:() => `Là, ${plu(G.cols, 'part')}. Rappelle-toi : combien de pièces de 10 centimes pour faire 1 euro ?`, indice:'Il faut 10 pièces de 10 centimes pour faire 1 euro. Coupe en 10 parts.', montre:'10 parts égales. Chaque part vaut 10 centimes.'});
     $('outils').textContent = ''; G.n = 10; G.draw(); haut.append(c06_piece(80, 22, 10, 17)); lab.textContent = '10 colonnes';
-    S.ask('Chaque colonne vaut 1 pièce de 10 centimes.', true); S.note('1 colonne : 1 dixième d’euro. Ça s’écrit 0,1 €.'); await S.suite(); c06_net();
+    S.ask('Chaque colonne vaut 1 pièce de 10 centimes.', true); S.note('Oui. 1 colonne : 1 dixième d’euro. Ça s’écrit 0,1 €.'); await S.suite(); c06_net();
     const cq = S.compteur({min:1, max:12, val:1, mot:'cases dans la colonne', on:k => { G.cut[0] = k; G.draw(); }});
-    const A2 = {ok:() => G.cut[0] === 10, gagne(){ cq.set(10); }, rate(){ cq.set(5); }, hasard(){ cq.set(2); }, fige(){ cq.bloque(true); }}; S.at = A2;
+    const A2 = {vide(){ cq.set(1); }, ok:() => G.cut[0] === 10, gagne(){ cq.set(10); }, rate(){ cq.set(5); }, hasard(){ cq.set(2); }, fige(){ cq.bloque(true); }}; S.at = c06_vierge(A2);
     await essaie(S, A2, {but:'Recoupe la colonne orange : 1 case pour chaque centime.',
       nomme:() => `Là, ${plu(G.cut[0], 'case')} dans la colonne. 1 pièce de 10 centimes vaut 10 pièces de 1 centime.`, indice:'10 centimes : il faut 10 cases. Mets le compteur sur 10.', montre:'10 cases dans la colonne : 10 centimes.'});
     $('outils').textContent = ''; G.num = 0; G.draw(); lab.textContent = '10 cases orange';
-    S.ask('10 petites cases. La colonne n’a pas changé de taille.', true); S.note('1 pièce de 10 centimes : 10 centimes, 10 petites cases.'); await S.suite(); c06_net();
+    S.ask('10 petites cases. La colonne n’a pas changé de taille.', true); S.note('Oui. 1 pièce de 10 centimes : 10 centimes, 10 petites cases.'); await S.suite(); c06_net();
     await quest(S, {q:'On recoupe pareil les 9 autres colonnes. Combien de petites cases en tout ?', opts:['20', '100', '1 000'], bon:'100', fixe:true,
       apres:async () => { G.num = -1; G.sous[0] = 10; G.draw(); for(let i = 1; i < 10; i++){ await S.wait(C06_T); G.cut[i] = 10; G.sous[i] = 10*(i + 1); G.draw(); lab.textContent = `${10*(i + 1)} cases`; } },
       oui:'10 colonnes de 10 cases. On compte de 10 en 10 : 10, 20, 30… jusqu’à 100.',
@@ -65,7 +65,7 @@ const C6 = [
       non:r => r === '0,1 €' ? '0,1 €, c’est déjà pris : c’est la pièce de 10 centimes. Le centime est plus petit. Il lui faut une place de plus, à droite : 0,01 €.' : '1,0 €, ce serait 1 euro entier. Le centime est tout petit : il se range à la 2e place après la virgule. 0,01 €.'});
     S.ask('Une place par sorte de pièce.'); S.note('Avant la virgule : les euros. 1re place après : les pièces de 10 centimes, les dixièmes. 2e place après : les pièces de 1 centime, les centièmes.'); await S.suite();
     const tour = async (d, c, o) => { S.vide(); c06_seul(); S.svg.classList.add('stable'); cadre(S, 0, 232); const A = c06_cases(S, {d, c, ecris:true, faux:o.faux});
-      await essaie(S, A, {but:o.but, nomme:() => (o.piege && o.piege(A)) || `Tu as écrit ${A.lu()}. Compte les pièces de chaque boîte.`, indice:o.indice, montre:o.montre}); S.ask(o.dit, true); S.note(o.note); await S.suite(); };
+      await essaie(S, A, {but:o.but, nomme:() => (o.piege && o.piege(A)) || `Tu as écrit ${A.lu()}. Compte les pièces de chaque boîte.`, indice:o.indice, montre:o.montre}); S.ask(o.dit, true); S.note('Oui. ' + o.note); await S.suite(); };
     await tour(2, 5, {but:'Des pièces, rangées dans 3 boîtes. Écris le prix : un chiffre sous chaque boîte.', faux:[0, 5, 2],
       indice:'2 pièces de 10 centimes : écris 2 à la 1re place après la virgule. 5 pièces de 1 centime : écris 5 à la 2e place.', montre:'0 euro, 2 pièces de 10 centimes, 5 pièces de 1 centime : 0,25 €.', dit:'0,25 € : 25 centimes.',
       note:'10, 20 : les 2 pièces de 10 font 20 centimes. Plus 5 centimes : 25 centimes.' + places(`0,${dx(2)}${cx(5)}`, [['0 euro'], ['2 dixièmes : 20 centimes', 'lh'], ['5 centièmes : 5 centimes', 'lc']])});
@@ -80,7 +80,7 @@ const C6 = [
   sc([p('b1', 'Premier prix (centimes)', 10, 90, 30, {pas:10, aff:x => EURO(x)}), p('b2', 'Deuxième prix (centimes)', 11, 99, 34, {gros:10, aff:x => EURO(x)}), p('b3', 'Troisième prix (centimes)', 1, 9, 7, {aff:x => EURO(x)})], async (S, v) => { const {b1, b2, b3} = v, D = Math.floor(b2/10), C = b2 % 10;
     const paie = async (but, o) => { S.vide(); c06_seul(); S.svg.classList.add('stable'); cadre(S, 0, 186); const A = c06_bourse(S, {pieces:o.pieces || [10, 1], but, cases:true, faux:o.faux});
       await essaie(S, A, {but:o.but, nomme:() => !A.n() ? `Tu n’as posé aucune pièce. Je veux ${EURO(but)}.` : (o.piege && o.piege(A)) || `Tu as posé ${A.dit()} : ${EURO(A.total())}. Je veux ${EURO(but)}.`, indice:o.indice, montre:o.montre});
-      A.T.chiffres(); S.ask(o.dit, true); S.note(o.note); await S.suite(); };
+      A.T.chiffres(); S.ask(o.dit, true); S.note('Oui. ' + o.note); await S.suite(); };
     await paie(b1, {but:`Paie ${EURO(b1)} : touche les pièces du bas.`, faux:Array(b1/10).fill(1),
       indice:`Dans ${EURO(b1)}, le ${b1/10} est juste après la virgule : ${plu(b1/10, 'pièce')} de 10 centimes.`, montre:`${plu(b1/10, 'pièce')} de 10 centimes : ${EURO(b1)}.`, dit:`${EURO(b1)} : ${b1} centimes.`,
       note:`${plu(b1/10, 'pièce')} de 10 centimes : ${c06_liste(10, b1/10)} centimes. C’est ${plu(b1/10, 'dixième')} d’euro.`});
@@ -108,20 +108,26 @@ const C6 = [
       apres:async () => { S.svg.textContent = ''; S.svg.append(c06_piece(170, 70, 50, 36), tx(170, 136, '=', 'etiq', 30)); for(let i = 0; i < 5; i++){ await S.wait(C06_T); S.svg.append(c06_piece(50 + i*60, 186, 10, 25), tx(50 + i*60, 240, 10*(i + 1), 'etiq', 18)); } },
       oui:'10, 20, 30, 40, 50. La pièce de 50 centimes vaut 5 pièces de 10 centimes : 5 dixièmes d’euro. 0,50 €.',
       non:r => r === 'x1' ? '50 pièces de 10 centimes, ce serait 5 euros. Compte de 10 en 10 jusqu’à 50 : 10, 20, 30, 40, 50. Il en faut 5.' : '5 pièces de 1 centime, ça fait 5 centimes seulement. Compte de 10 en 10 jusqu’à 50 : 10, 20, 30, 40, 50. C’est 5 pièces de 10 centimes.'});
-    await c06_lis(S, [20, 5, 2], {but:'Trois vraies pièces. Combien d’argent ? Écris le prix.', faux:[0, 7, 2], indice:'20 + 5 + 2 = 27 centimes. 27 centimes : 2 pièces de 10, et 7 pièces de 1.', montre:'27 centimes : 0,27 €.',
+    S.vide(); c06_seul(); S.svg.append(c06_piece(170, 130, 5, 46));
+    await quest(S, {q:'Et 1 pièce de 5 centimes ?', opts:[{h:'5 pièces de 10 centimes', v:'x1'}, {h:'5 pièces de 1 centime', v:'b'}, {h:'1 pièce de 10 centimes', v:'x2'}], fixe:true,
+      apres:async () => { S.svg.textContent = ''; cadre(S, 0, 236); S.svg.append(c06_piece(40, 60, 5, 28), tx(82, 70, '=', 'etiq', 28)); for(let i = 0; i < 5; i++){ await S.wait(C06_T); S.svg.append(c06_piece(118 + i*48, 60, 1, 20), tx(118 + i*48, 106, i + 1, 'etiq', 18)); }
+        S.svg.append(c06_piece(40, 176, 2, 25), tx(82, 186, '=', 'etiq', 28)); for(let i = 0; i < 2; i++){ await S.wait(C06_T); S.svg.append(c06_piece(118 + i*48, 176, 1, 20), tx(118 + i*48, 222, i + 1, 'etiq', 18)); } },
+      oui:'Elle vaut 5 pièces de 1 centime. La pièce de 2 : 2 pièces de 1 centime. Leur place : la 2e après la virgule.',
+      non:r => r === 'x1' ? '5 pièces de 10 centimes, ça fait 50 centimes. Ici, il faut 5 pièces de 1 centime. Et pour la pièce de 2 : 2 pièces de 1 centime.' : '1 pièce de 10 centimes, c’est trop. Ici, il faut 5 pièces de 1 centime. Et pour la pièce de 2 : 2 pièces de 1 centime.'});
+    await c06_lis(S, [20, 5, 2], {but:'Trois vraies pièces. Combien d’argent ? Écris le prix.', faux:[0, 7, 2], indice:'20, puis 25, puis 27 centimes. C’est 2 pièces de 10 et 7 pièces de 1.', montre:'27 centimes : 0,27 €.',
       note:'La pièce de 20 vaut 2 pièces de 10. Les pièces de 5 et de 2 valent 7 pièces de 1. 27 centimes : 0,27 €.'}); }, undefined, 'vraies'),
 
   /* Vraie vie 1 : la boulangerie. Deux tas de vraies pièces à écrire (dont 1 € + 5 c = 1,05 €), puis il paie 0,85 € comme il veut. */
   sc([], async S => { c06_seul();
-    await c06_lis(S, [50, 10, 2, 2], {but:'Dans ta main : 4 pièces. Combien d’argent ? Écris le prix.', faux:[0, 4, 6], indice:'50 + 10 = 60 centimes. 2 + 2 = 4 centimes. En tout : 64 centimes.', montre:'64 centimes : 0,64 €.',
+    await c06_lis(S, [50, 10, 2, 2], {but:'Dans ta main : 4 pièces. Combien d’argent ? Écris le prix.', faux:[0, 4, 6], indice:'Compte en montant : 50, puis 60. Puis 62, puis 64 centimes.', montre:'64 centimes : 0,64 €.',
       note:'50 et 10 : 6 pièces de 10 centimes. 2 et 2 : 4 pièces de 1 centime. 64 centimes : 0,64 €.'});
     await c06_lis(S, [100, 5], {but:'Et là : 1 euro et 5 centimes. Écris le prix.', faux:[1, 5, 0], piege:A => A.e() === 1 && A.d() === 5 && A.c() === 0 ? 'Tu as écrit 1,50 € : ça, c’est 1 euro et 50 centimes. La pièce de 5 centimes vaut 5 pièces de 1 centime : regarde sa boîte.' : '',
       indice:'1 euro : avant la virgule. Aucune pièce de 10 centimes : 0. 5 centimes : à la 2e place.', montre:'1 euro, 0 pièce de 10 centimes, 5 centimes : 1,05 €.',
       note:'1 euro et 5 centimes : 1,05 €. Le zéro garde la place des pièces de 10. Sans lui : 1,5 €, c’est 1 euro et 50 centimes.'});
-    S.vide(); c06_seul(); const A = c06_bourse(S, {pieces:[50, 20, 10, 5, 2, 1], but:85, faux:[50, 20, 20, 5]});
-    await essaie(S, A, {but:'À la boulangerie : un pain au chocolat à 0,85 €. Paie avec les pièces que tu veux.', nomme:() => !A.n() ? 'Tu n’as posé aucune pièce. Je veux 0,85 €.' : `Tu as posé ${A.tas().sort((a, b) => b - a).join(' + ')} : ${A.total()} centimes. Je veux 0,85 € : 85 centimes.`,
-      indice:'0,85 € : 85 centimes. Par exemple : 50 + 20 + 10 + 5.', montre:'50 + 20 + 10 + 5 = 85 centimes : 0,85 €.'});
-    S.ask('Tu as payé 0,85 € : 85 centimes.', true); S.note(`Tu as posé ${A.tas().sort((a, b) => b - a).join(' + ')}. Il y a plusieurs façons de payer : toutes font 85 centimes.`); await S.suite(); }, undefined, 'monnaie'),
+    S.vide(); c06_seul(); const A = c06_bourse(S, {pieces:[50, 20, 10, 5, 2, 1], but:85, compte:true, max:15, faux:[50, 20, 20, 5]});
+    await essaie(S, A, {but:'À la boulangerie : un pain au chocolat à 0,85 €. Paie avec les pièces que tu veux.', nomme:() => !A.n() ? 'Tu n’as posé aucune pièce. Je veux 0,85 €.' : `Tu as posé ${A.tas().join(' + ')} : ${plu(A.total(), 'centime')}. Je veux 0,85 € : 85 centimes. ${A.total() > 85 ? 'C’est trop : enlève une pièce.' : 'Il en manque : ajoute une pièce.'}`,
+      indice:'Commence par la pièce de 50. Ajoute des pièces plus petites. Lis le compte sous chaque pièce. Arrête-toi à 85.', montre:'50, puis 70, puis 80, puis 85 centimes : 0,85 €.'});
+    S.ask('Tu as payé 0,85 € : 85 centimes.', true); S.note(`Oui. Tu as posé ${A.tas().join(' + ')}. Il y a plusieurs façons de payer : toutes font 85 centimes.`); await S.suite(); }, undefined, 'monnaie'),
 
   /* Le même orange, recoupé : 3 dixièmes = 30 centièmes, donc 0,3 = 0,30. C'est lui qui recoupe. Puis 42 cases (4 colonnes et 2 cases), puis il colorie 0,07. */
   sc([], async S => { c06_seul(); S.svg.classList.add('stable'); cadre(S, 0, 292); const G = c06_carre({x:70, y:46, c:200, n:30}), lab = tx(170, 284, '3 colonnes orange', 'etiq', 18), hits = s('g'); S.svg.append(G.g, lab, hits);
@@ -129,7 +135,7 @@ const C6 = [
     S.ask('Voici 0,3 € : 3 pièces de 10 centimes.'); S.note('3 colonnes orange : 3 dixièmes d’euro.'); await S.suite(); c06_net();
     const coupes = () => [0, 1, 2].filter(i => G.cut[i] === 10).length, maj = () => { let k = 0; [0, 1, 2].forEach(i => { G.sous[i] = G.cut[i] === 10 ? 10*++k : ''; }); G.draw(); lab.textContent = coupes() ? `${c06_liste(10, coupes())} petites cases` : '3 colonnes orange'; };
     [0, 1, 2].forEach(i => { const r = s('rect', {x:70 + i*20, y:46, width:20, height:200, style:'fill:transparent;cursor:pointer'}); c06_btn(S, r, `Recouper la colonne ${i + 1}`, () => { if(!libre) return; G.cut[i] = G.cut[i] === 10 ? 1 : 10; maj(); }); hits.append(r); });
-    const A = {ok:() => coupes() === 3, gagne(){ [0, 1, 2].forEach(i => G.cut[i] = 10); maj(); }, rate(){ G.cut[0] = 10; G.cut[1] = G.cut[2] = 1; maj(); }, hasard(){ A.rate(); }, fige(){ libre = false; hits.remove(); }}; S.at = A;
+    const A = {vide(){ [0, 1, 2].forEach(i => G.cut[i] = 1); maj(); }, ok:() => coupes() === 3, gagne(){ [0, 1, 2].forEach(i => G.cut[i] = 10); maj(); }, rate(){ G.cut[0] = 10; G.cut[1] = G.cut[2] = 1; maj(); }, hasard(){ A.rate(); }, fige(){ libre = false; hits.remove(); }}; S.at = c06_vierge(A);
     await essaie(S, A, {but:'Touche chaque colonne orange pour la recouper en 10.', nomme:() => `${plu(coupes(), 'colonne')} recoupée${coupes() > 1 ? 's' : ''} sur 3. Touche les autres colonnes orange.`,
       indice:'Touche une colonne orange : elle se recoupe en 10 petites cases.', montre:'3 colonnes recoupées : 10, 20, 30 petites cases orange.'});
     await quest(S, {q:'Tu as recoupé. L’orange a-t-il grandi ?', opts:[{h:'Oui', v:'x1'}, {h:'Non', v:'b'}], fixe:true, apres:() => { lab.textContent = '3 dixièmes = 30 centièmes'; },
@@ -143,7 +149,7 @@ const C6 = [
       non:r => (r === '6' ? 'Tu as peut-être compté 4 colonnes et 2 cases : 4 + 2. Mais une colonne, c’est 10 cases : 10, 20, 30, 40. Plus 2 : 42 cases sur 100. Ça s’écrit 0,42.' : '402, c’est trop : le carré n’a que 100 cases. 4 colonnes : 10, 20, 30, 40 cases. Plus 2 : 42 cases sur 100. Ça s’écrit 0,42.')});
     S.vide(); c06_seul(); S.svg.classList.add('stable'); cadre(S, 10, 262); const K = c06_carre({x:70, y:24, c:200, n:0, cut:10}), l3 = tx(170, 250, '', 'etiq', 18); S.svg.append(K.g, l3); let a = 0, b = 0; const mj = () => { K.n = 10*a + b; K.draw(); l3.textContent = `${plu(a, 'colonne')}, ${plu(b, 'case')}`; };
     $('outils').classList.add('deux'); const ca = S.compteur({id:'A', min:0, max:9, val:0, mot:'colonnes', on:x => { a = x; mj(); }}), cb = S.compteur({id:'B', min:0, max:9, val:0, mot:'cases en plus', on:x => { b = x; mj(); }});
-    const A3 = {ok:() => a === 0 && b === 7, gagne(){ ca.set(0); cb.set(7); }, rate(){ ca.set(7); cb.set(0); }, hasard(){ A3.rate(); }, fige(){ ca.bloque(true); cb.bloque(true); }}; S.at = A3;
+    const A3 = {vide(){ ca.set(0); cb.set(0); }, ok:() => a === 0 && b === 7, gagne(){ ca.set(0); cb.set(7); }, rate(){ ca.set(7); cb.set(0); }, hasard(){ A3.rate(); }, fige(){ ca.bloque(true); cb.bloque(true); }}; S.at = c06_vierge(A3);
     await essaie(S, A3, {but:'Colorie 0,07 € sur le carré. Règle les colonnes, puis les cases en plus.', nomme:() => a === 7 && !b ? 'Là, 7 colonnes : 7 dixièmes, 0,70 €. Je veux 0,07 € : regarde où est le 7.' : `Là, ${plu(a, 'colonne')} et ${plu(b, 'case')} : ${EURO(10*a + b)}. Je veux 0,07 €.`,
       indice:'Dans 0,07, il y a 0 à la place des dixièmes : aucune colonne. Le 7 est à la 2e place : 7 petites cases.', montre:'0 colonne, 7 petites cases : 0,07.'});
     S.vide(); c06_seul(); S.svg.append(tx(170, 150, '?', 'etiq doux', 90));
@@ -161,7 +167,7 @@ const C6 = [
     T.rows[0].c = 0; T.rows[0].mot = 10*d + ' centimes'; T.rows[1].mot = c + ' centimes'; T.draw(); S.ask('Ensuite, je compare.', true); S.note(`0,${d} devient 0,${d}0. On compare ${10*d} et ${c} : ${Math.max(10*d, c)}, c’est plus.`); await S.suite();
     await c06_duel(S, {court:[0, 6], long:[0, 4, 5], q:'À toi : 0,6 et 0,45.', fin:'Encore un nombre long qui perd.'});
     await c06_duel(S, {court:[0, 2], long:[0, 2, 7], q:'Encore : 0,2 et 0,27.', fin:'Ici, c’est le plus long qui gagne. On ne devine pas avec la longueur : on met le même nombre de chiffres.'});
-    await c06_duel(S, {court:[0, 5], long:[0, 0, 8], q:'Un dernier : 0,5 et 0,08.', fin:'Dans 0,08, le zéro pousse le 8 chez les centièmes : 8 petites cases seulement.'}); },
+    await c06_duel(S, {court:[0, 5], long:[0, 0, 8], seul:true, q:'Un dernier, sans le tableau. Ajoute le zéro dans ta tête. Le plus grand ?', fin:'Dans 0,08, le zéro pousse le 8 chez les centièmes : 8 petites cases seulement.'}); },
     v => pasPareil(v, 'd', 'c')),
 
   /* 4. La place du chiffre (0,5 et 0,05), puis 0,5 = 0,50 recoupé sous ses yeux, puis LA règle, dite en entier : « après la virgule, tout à droite ». Et quatre cas pour la mettre à l'épreuve, dont 2 et 20. */
@@ -189,6 +195,10 @@ const C6 = [
     await cas('1,60', '1,6', true, () => { c06_deux(S, 60, 60, '1,60', '1,6', {droite:1, y:70, c:120}); S.svg.append(c06_piece(92, 36, 100, 20), c06_piece(248, 36, 100, 20)); },
       'Après la virgule, le zéro tout à droite ne change rien. 1 euro et 6 dixièmes des deux côtés : 1,60 = 1,6.', 'Regarde : 1 euro et 6 colonnes des deux côtés. Le zéro tout à droite, après la virgule, ne change rien.'); }),
 
+  /* une pause : c'est un long chapitre */
+  sc([], async S => { c06_seul(); cadre(S, 20, 230); S.svg.append(c06_piece(92, 116, 50, 44), c06_piece(248, 116, 5, 34), tx(92, 196, '0,5 €', 'etiq', 26), tx(248, 196, '0,05 €', 'etiq', 26));
+    S.ask('La moitié du chapitre est faite. Tu peux faire une pause.'); S.note('Ta page est gardée. Pour t’arrêter, touche la croix, en haut. Tu reprendras ici.'); await S.suite('Je continue'); }, undefined, 'pause'),
+
   /* 5. Chaque chiffre a sa place. Il parie sur un chiffre, puis il écrit lui-même un prix avec un zéro au milieu. */
   sc([p('e', 'Euros', 1, 5, 2), p('d', 'Dixièmes', 1, 9, 4), p('c', 'Centièmes', 1, 9, 7)], async (S, v) => { const {e, d, c} = v; c06_seul(); S.svg.append(tx(170, 150, '?', 'etiq doux', 90));
     await quest(S, {q:`Dans ${e},${d}${c} €, le ${d} vaut…`, opts:[{h:plu(d, 'centime'), v:'x1'}, {h:`${10*d} centimes`, v:'b'}, {h:plu(d, 'euro'), v:'x2'}], fixe:true,
@@ -198,7 +208,7 @@ const C6 = [
     S.vide(); c06_seul(); S.svg.classList.add('stable'); cadre(S, 0, 232); const A = c06_cases(S, {e:2, d:0, c:6, ecris:true, faux:[2, 6, 0]});
     await essaie(S, A, {but:'Dans les boîtes : 2 pièces de 1 euro et 6 pièces de 1 centime. Écris le prix.', nomme:() => A.d() === 6 && !A.c() ? 'Tu as écrit 2,60 € : ça, c’est 6 pièces de 10 centimes. Ici, la boîte des pièces de 10 est vide.' : `Tu as écrit ${A.lu()}. Compte les pièces de chaque boîte.`,
       indice:'2 euros : avant la virgule. Aucune pièce de 10 centimes : écris 0. 6 pièces de 1 centime : écris 6 à la 2e place.', montre:'2 euros, 0 pièce de 10 centimes, 6 centimes : 2,06 €.'});
-    S.ask('2,06 € : 2 euros et 6 centimes.', true); S.note('La boîte du milieu est vide : on écrit 0. Sans ce zéro, on lirait 2,6 € : 2 euros et 60 centimes.'); await S.suite(); },
+    S.ask('2,06 € : 2 euros et 6 centimes.', true); S.note('Oui. La boîte du milieu est vide : on écrit 0. Sans ce zéro, on lirait 2,6 € : 2 euros et 60 centimes.'); await S.suite(); },
     v => { if(v.d === v.e) v.d = v.d % 9 + 1; while(v.c === v.d || v.c === v.e) v.c = v.c % 9 + 1; }),
 
   /* Vraie vie 2 : lire une étiquette. « 2 euros 50 », le prix écrit 3,5 €, le bonbon à 0,05 €. Puis il écrit lui-même « 1 euro et 8 centimes ». */
@@ -209,7 +219,7 @@ const C6 = [
       oui:'Avant la virgule : les euros. Après la virgule : les centimes. On dit aussi : « 2 euros 50 ».',
       non:r => r === '250 euros' ? 'La virgule sépare : 2 euros avant, 50 centimes après. On dit : « 2 euros 50 ».' : 'Le 5 est juste après la virgule : 5 pièces de 10 centimes. 10, 20, 30, 40, 50 centimes. On dit : « 2 euros 50 ».'});
     S.note('Au magasin, un prix a toujours 2 chiffres après la virgule : 2,50 €, et pas 2,5 €.'); await S.suite();
-    S.vide(); c06_seul(); ecran('3,5 €');
+    S.vide(); c06_seul(); S.svg.append(c06_ardoise(170, 100, '3,5 €'));
     await quest(S, {q:'Ici, le prix est écrit à la main : 3,5 €. C’est 3 euros et…', opts:['50 centimes', '35 centimes', '5 centimes'], bon:'50 centimes', fixe:true,
       apres:() => { [0, 1, 2].forEach(i => S.svg.append(c06_piece(70 + i*54, 214, 100, 24))); S.svg.append(c06_piece(256, 214, 50, 23)); },
       oui:'3,5 € = 3,50 €. Le 5 est juste après la virgule : 5 pièces de 10 centimes. 50 centimes.',
@@ -220,7 +230,7 @@ const C6 = [
     S.vide(); c06_seul(); S.svg.classList.add('stable'); cadre(S, 0, 232); const A = c06_cases(S, {but:108, ecris:true, faux:[1, 8, 0]});
     await essaie(S, A, {but:'Le pain coûte 1 euro et 8 centimes. Écris le prix pour l’étiquette.', nomme:() => A.e() === 1 && A.d() === 8 && !A.c() ? 'Tu as écrit 1,80 € : ça se dit « 1 euro 80 ». Pour 8 centimes, le 8 va à la 2e place.' : `Tu as écrit ${A.lu()}. Je veux 1 euro et 8 centimes.`,
       indice:'1 euro : avant la virgule. 8 centimes : moins de 10. Donc 0 à la 1re place, et 8 à la 2e place.', montre:'1 euro, 0 pièce de 10 centimes, 8 centimes : 1,08 €.'});
-    A.remplis(); S.ask('1,08 € : 1 euro et 8 centimes.', true); S.note('Moins de 10 centimes : il faut un zéro juste après la virgule. Lui, il compte.'); await S.suite(); }, undefined, 'lire'),
+    A.remplis(); S.ask('1,08 € : 1 euro et 8 centimes.', true); S.note('Oui. Moins de 10 centimes : il faut un zéro juste après la virgule. Lui, il compte.'); await S.suite(); }, undefined, 'lire'),
 
   /* 6. Le pont avec les fractions : la moitié d'abord, puis la moitié de la moitié. Il partage, il compte 25, 50, 75, 100. */
   sc([], async S => { c06_seul(); S.svg.classList.add('stable'); cadre(S, 0, 292); const G = c06_carre({x:70, y:26, c:200, cut:10}), lab = tx(170, 276, '1 euro : 100 centimes', 'etiq', 18); G.cases = new Set(); S.svg.append(G.g, lab); const colonne = i => { for(let j = 0; j < 10; j++) G.cases.add(10*i + j); };
@@ -235,7 +245,7 @@ const C6 = [
       non:r => r === '4' ? 'Il y a 4 amis. Mais chacun reçoit une part des 100 centimes. Compte une part : 5, 10, 15, 20, 25 centimes.' : 'La moitié de 50, c’est dur de tête. Alors compte sur le dessin : 5, 10, 15, 20, 25. Chacun a 25 centimes.'});
     c06_net(); G.cases.clear(); G.draw(); lab.textContent = '25 centimes par part'; const Q = c06_quarts(S, G, lab);
     await essaie(S, Q, {but:'Donne sa part à chaque ami : touche les 4 parts, une par une.', nomme:() => `${plu(Q.k(), 'part')} donnée${Q.k() > 1 ? 's' : ''} : ${25*Q.k()} centimes. Il reste ${plu(4 - Q.k(), 'ami')} à servir.`, indice:'Touche une part blanche du carré : elle devient orange.', montre:'4 parts de 25 centimes : 25, 50, 75, 100.'});
-    S.ask('25, 50, 75, 100.', true); S.note('4 parts de 25 centimes font 100 centimes : 1 euro. 1 part sur 4 : un quart d’euro.'); await S.suite(); c06_net(); Q.garde(1); lab.textContent = '25 cases sur 100';
+    S.ask('25, 50, 75, 100.', true); S.note('Oui. 4 parts de 25 centimes font 100 centimes : 1 euro. 1 part sur 4 : un quart d’euro.'); await S.suite(); c06_net(); Q.garde(1); lab.textContent = '25 cases sur 100';
     await quest(S, {q:'Alors 0,25 €, c’est quelle part d’un euro ?', opts:[{h:fr(1, 25), v:'x1'}, {h:fr(2, 5), v:'x2'}, {h:fr(1, 4), v:'b'}], fixe:true,
       oui:`1 part, quand on coupe l’euro en 4 parts égales. 25 cases sur 100 : ${fr(25, 100)} = ${frp(1, 4, '.')}`,
       non:r => r === 'x1' ? `${fr(1, 25)} : il faudrait couper l’euro en 25 parts. Ici, il est coupé en 4. 25 cases sur 100 : ${fr(25, 100)} = ${frp(1, 4, '.')}` : `Dans 0,25, le 2 et le 5 sont des chiffres de place. Pas 2 parts sur 5. L’euro est coupé en 4 : ${fr(25, 100)} = ${frp(1, 4, '.')}`});
@@ -246,18 +256,22 @@ const C6 = [
     await quest(S, {q:'Et 0,75 € ? Quelle part d’un euro ?', opts:[{h:fr(7, 5), v:'x1'}, {h:fr(3, 4), v:'b'}, {h:fr(1, 75), v:'x2'}], fixe:true,
       apres:async () => { for(let q = 0; q < 3; q++){ await S.wait(C06_T); Q.pose(q + 1); } lab.textContent = '25, 50, 75 centimes'; },
       oui:`25, 50, 75 : 3 parts de 25 centimes. 3 quarts d’euro : ${fr(75, 100)} = ${frp(3, 4, '.')}`,
-      non:r => r === 'x1' ? `Dans 0,75, le 7 et le 5 sont des chiffres de place. Compte les parts : 25, 50, 75. 3 parts sur 4 : ${fr(75, 100)} = ${frp(3, 4, '.')}` : `${fr(1, 75)} : il faudrait couper l’euro en 75 parts. Compte les parts de 25 centimes : 25, 50, 75. 3 sur 4 : ${frp(3, 4, '.')}`}); }),
+      non:r => r === 'x1' ? `Dans 0,75, le 7 et le 5 sont des chiffres de place. Compte les parts : 25, 50, 75. 3 parts sur 4 : ${fr(75, 100)} = ${frp(3, 4, '.')}` : `${fr(1, 75)} : il faudrait couper l’euro en 75 parts. Compte les parts de 25 centimes : 25, 50, 75. 3 sur 4 : ${frp(3, 4, '.')}`});
+    c06_net(); S.vif(''); G.cases.clear(); Q.pose(0); lab.textContent = '';
+    await quest(S, {q:'Dans l’autre sens : un quart d’euro, ça s’écrit…', opts:['0,4 €', '1,4 €', '0,25 €'], bon:'0,25 €', fixe:true, apres:() => { Q.pose(1); lab.textContent = '1 part sur 4 : 25 centimes'; },
+      oui:'1 part sur 4 : 25 centimes. 2 pièces de 10 et 5 pièces de 1 : 0,25 €.',
+      non:r => r === '0,4 €' ? '0,4 €, c’est 40 centimes. Un quart, c’est 25 centimes : 0,25 €.' : '1,4 €, c’est plus que 1 euro. Un quart, c’est 25 centimes : 0,25 €.'}); }),
 
   /* 7. Dans sa vie : le moins cher. Le pari, puis trois prix où il ajoute lui-même le zéro. Dans le dernier, c'est le prix le plus court le moins cher. */
   sc([p('e', 'Euros (les deux prix)', 1, 5, 1), p('d', 'Premier prix : dixièmes', 1, 9, 5), p('c', 'Deuxième prix : centimes', 11, 99, 45, {gros:10})], async (S, v) => { const {e, d, c} = v, un = 10*d < c, p1 = `${e},${d} €`, p2 = `${e},${CC(c)} €`; c06_seul();
-    S.svg.append(c06_etiq(92, 120, p1, 132, 26), c06_etiq(248, 120, p2, 132, 26));
-    await quest(S, {q:'Deux stylos pareils, dans deux magasins. Le moins cher ?', opts:[{h:p1, v:un ? 'b' : 'x'}, {h:p2, v:un ? 'x' : 'b'}], fixe:true,
+    S.svg.append(c06_ardoise(90, 130, p1, 142, 30), c06_ardoise(250, 130, p2, 142, 30));
+    await quest(S, {q:'Au marché, les prix sont écrits à la main. Deux stylos pareils : lequel est le moins cher ?', opts:[{h:p1, v:un ? 'b' : 'x'}, {h:p2, v:un ? 'x' : 'b'}], fixe:true,
       apres:async () => { S.svg.textContent = ''; cadre(S, 12, 246); for(let i = 0; i < e; i++) S.svg.append(c06_piece(92 + (i - (e - 1)/2)*26, 30, 100, 12), c06_piece(248 + (i - (e - 1)/2)*26, 30, 100, 12)); await c06_deux(S, 10*d, c, `${e},${d} € = ${e},${d}0 €`, p2, {anime:true, y:52, c:130, cents:true}); },
       oui:`${p1}, c’est ${e},${d}0 €. Autant d’euros. Alors on regarde les centimes : ${10*d} contre ${c}.`,
       non:() => un ? '' : `Tu as peut-être lu ${d} contre ${c}. Mais ${p1}, c’est ${e},${d}0 € : ${10*d} centimes, contre ${c}.`});
-    await c06_duel(S, {court:[2, 3], long:[2, 2, 8], u:' €', cher:true, q:'Le kilo de pommes : 2,3 € ici, 2,28 € là-bas.', fin:'2 centimes de moins : c’est peu, mais c’est moins cher.'});
-    await c06_duel(S, {court:[1, 1], long:[1, 0, 5], u:' €', cher:true, q:'Une baguette : 1,1 € ou 1,05 €.', fin:'1,05 € : 1 euro et 5 centimes seulement.'});
-    await c06_duel(S, {court:[0, 9], long:[0, 9, 5], u:' €', cher:true, seul:true, q:'Un jus de fruits : 0,9 € ou 0,95 €. Cette fois, sans aide. Le moins cher ?', fin:'Ici, c’est le prix le plus court le moins cher. On ne devine pas : on ajoute le zéro, puis on compare.'}); },
+    await c06_duel(S, {court:[2, 3], long:[2, 2, 8], u:' €', cher:true, q:'Des pommes, sur deux ardoises : 2,3 € et 2,28 €.', fin:'2 centimes de moins : c’est peu, mais c’est moins cher.'});
+    await c06_duel(S, {court:[1, 1], long:[1, 0, 5], u:' €', cher:true, q:'Une baguette, sur deux ardoises : 1,1 € et 1,05 €.', fin:'1,05 € : 1 euro et 5 centimes seulement.'});
+    await c06_duel(S, {court:[0, 9], long:[0, 9, 5], u:' €', cher:true, seul:true, q:'Un jus de fruits : 0,9 € ou 0,95 €. Cette fois, sans le tableau. Le moins cher ?', fin:'Ici, c’est le prix le plus court le moins cher. On ne devine pas : on ajoute le zéro, puis on compare.'}); },
     v => pasPareil(v, 'd', 'c')),
 
   /* Hors de l'argent : le mètre. « Centi » veut dire cent. Le même piège avec des longueurs. */
@@ -287,6 +301,8 @@ const c06_seul = () => { lie.moi = true; lie.sale(); };
 /* efface l'explication d'avant, rend la place aux outils et sa taille au dessin */
 const c06_net = () => { $('note').textContent = ''; $('note').className = ''; $('ans').textContent = ''; $('ans').className = ''; $('outils').hidden = false; $('scene').classList.remove('petit'); };
 const C06_T = 240;      /* un cran d'un compte qu'on suit des yeux (10, 20, 30…) */
+/* « Montre-moi » : le moteur fait le geste (gagne), puis défait (rate). Après une démonstration, on repart de rien (A.vide), pas d'une erreur toute faite. */
+const c06_vierge = A => { const g = A.gagne, f = A.rate; let vu = false; A.gagne = () => { vu = true; g(); }; A.rate = () => vu ? A.vide() : f(); return A; };
 /* un morceau du dessin qu'on peut toucher, au doigt comme au clavier */
 const c06_btn = (S, el, label, fn) => { el.setAttribute('role', 'button'); el.setAttribute('tabindex', 0); el.setAttribute('aria-label', label); el.addEventListener('click', fn);
   el.addEventListener('keydown', e => { if(e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); S.svg.dispatchEvent(new Event('pointerdown')); fn(e); }); return el; };
@@ -318,6 +334,8 @@ async function c06_deux(S, n1, n2, t1, t2, o){ o = o || {}; const c = o.c || 140
 function c06_billes(S, cx, n){ const g = s('g', {class:'jetons'}); for(let i = 0; i < n; i++) g.append(s('circle', {cx:cx - 54 + (i % 10)*12, cy:120 + Math.floor(i/10)*16, r:5, class:'jeton'})); S.svg.append(g); return g; }
 /* une étiquette de magasin */
 function c06_etiq(x, y, t, w, z){ w = w || 190; z = z || 40; return s('g', null, s('rect', {x:x - w/2, y:y - z, width:w, height:z*1.6, rx:10, style:'fill:var(--carte);stroke:var(--encre);stroke-width:2.5'}), s('circle', {cx:x - w/2 + 13, cy:y - z*.2, r:4.5, style:'fill:var(--fond);stroke:var(--encre);stroke-width:2'}), tx(x + 8, y + z*.14, t, 'etiq', z)); }
+/* une ardoise : un prix écrit à la main, à la craie (là, on écrit parfois 3,5 € au lieu de 3,50 €) */
+function c06_ardoise(x, y, t, w, z){ w = w || 190; z = z || 42; const H = z*2.1; return s('g', null, s('rect', {x:x - w/2, y:y - H/2, width:w, height:H, rx:8, style:'fill:#33413C;stroke:#B98A56;stroke-width:7'}), (e => { e.setAttribute('style', 'fill:#fff;stroke:none;font-weight:600;font-style:italic;transform-box:fill-box;transform-origin:center;transform:rotate(-3deg)'); return e; })(tx(x, y + z*.34, t, 'etiq', z))); }
 /* le mètre : 100 centimètres, un trait par centimètre, un grand trait tous les 10 */
 function c06_metre(S, y){ const X0 = 30, W = 280, px = i => X0 + W*i/100, g = s('g', {class:'ligne'}, s('rect', {x:X0 - 4, y, width:W + 8, height:40, rx:4, class:'reglecorps'}));
   for(let i = 0; i <= 100; i++){ const maj = i % 10 === 0; g.append(s('line', {x1:px(i), y1:y, x2:px(i), y2:y + (maj ? 22 : i % 5 === 0 ? 14 : 8), class:maj ? 'tmaj' : 'tmin', style:maj ? 'stroke-width:2' : 'stroke-width:1'})); if(maj) g.append(tx(px(i), y + 58, i, 'etiq', 13)); }
@@ -339,14 +357,16 @@ function c06_cases(S, o){ o = o || {}; const tas0 = (o.tas || []).slice(), y = o
     if(aff){ (aff === 'D' ? Dg : P).forEach((n, i) => gc.append(tx(C06_X[i], yc, n, C06_CL[i], 40))); gc.append(tx(108, yc, ',', 'etiq', 40), tx(323, yc, '€', 'etiq', 26)); }
     bts.forEach(b => { const off = b.__d < 0 ? Dg[b.__i] <= 0 : Dg[b.__i] >= 9; b.style.opacity = off ? .3 : 1; b.style.display = libre ? '' : 'none'; }); };
   const A = {e:() => Dg[0], d:() => Dg[1], c:() => Dg[2], lu:() => `${Dg[0]},${Dg[1]}${Dg[2]} €`, pose(l){ P = l.slice(); maj(); }, chiffres(){ aff = 'P'; maj(); }, remplis(){ P = bon.slice(); maj(); },
-    ecrit(l){ Dg = l.slice(); maj(); }, ok:() => 100*Dg[0] + 10*Dg[1] + Dg[2] === but, gagne(){ A.ecrit(bon); }, rate(){ A.ecrit(o.faux || (bon[1] !== bon[2] ? [bon[0], bon[2], bon[1]] : [bon[0], (bon[1] + 1) % 10, bon[2]])); }, hasard(){ A.rate(); }, fige(){ libre = false; maj(); },
+    ecrit(l){ Dg = l.slice(); maj(); }, vide(){ A.ecrit([0, 0, 0]); },
+    juge(){ const [e, d, c] = bon; return Dg[0] !== e ? (e ? `Compte les pièces d’euro : ${e}. Ce chiffre va avant la virgule.` : 'Il n’y a aucun euro : 0 avant la virgule.') : Dg[1] === d ? `Le ${d} est bon. Recompte les centimes en plus : les pièces de 5, de 2 et de 1.` : Dg[2] === c ? `Le ${c} est bon. Recompte les pièces de 10 centimes : la pièce de 20 en vaut 2, celle de 50 en vaut 5.` : 'Compte d’abord tous les centimes.'; },
+    ok:() => 100*Dg[0] + 10*Dg[1] + Dg[2] === but, gagne(){ A.ecrit(bon); }, rate(){ A.ecrit(o.faux || (bon[1] !== bon[2] ? [bon[0], bon[2], bon[1]] : [bon[0], (bon[1] + 1) % 10, bon[2]])); }, hasard(){ A.rate(); }, fige(){ libre = false; maj(); },
     /* les vraies pièces s'échangent une à une contre des pièces de 1 €, 10 c et 1 c, chacune dans sa boîte */
     async range(){ for(const c of tas.slice().sort((a, b) => b - a)){ await S.wait(C06_T); tas.splice(tas.indexOf(c), 1); const i = c >= 100 ? 0 : c >= 10 ? 1 : 2; P[i] += c/[100, 10, 1][i]; maj(); } await S.wait(200); }};
-  maj(); if(o.ecris) S.at = A; return A; }
+  maj(); c06_vierge(A); if(o.ecris) S.at = A; return A; }
 /* un tas de vraies pièces : il écrit le prix, puis les pièces s'échangent sous ses yeux contre des pièces de 10 c et de 1 c */
 async function c06_lis(S, tas, o){ S.vide(); c06_seul(); S.svg.classList.add('stable'); cadre(S, 0, 284); const A = c06_cases(S, {tas, ecris:true, faux:o.faux});
-  await essaie(S, A, {but:o.but, nomme:() => (o.piege && o.piege(A)) || `Tu as écrit ${A.lu()}. Compte d’abord tous les centimes.`, indice:o.indice, montre:o.montre});
-  S.ask('Regarde : chaque pièce s’échange.', true); await A.range(); S.ask(`${A.lu()}.`, true); S.note(o.note); await S.suite(); }
+  await essaie(S, A, {but:o.but, nomme:() => (o.piege && o.piege(A)) || `Tu as écrit ${A.lu()}. ${A.juge()}`, indice:o.indice, montre:o.montre});
+  S.ask('Regarde : chaque pièce s’échange.', true); await A.range(); S.ask(`${A.lu()}.`, true); S.note('Oui. ' + o.note); await S.suite(); }
 /* les pièces : un plateau en bas, on touche pour poser. Une pièce posée qu'on touche repart. Le total ne s'écrit pas : c'est à lui de le savoir.
    o.cases : les pièces vont dans les 3 boîtes (9 au plus par boîte). o.compte : le compte qui monte est écrit sous chaque pièce (10, 20, 30…). */
 function c06_bourse(S, o){ const tray = o.pieces, max = o.max || 20, zone = s('g'); S.svg.append(zone); let tas = [], libre = true; const total = () => tas.reduce((x, y) => x + y, 0), nbDe = c => tas.filter(x => x === c).length;
@@ -362,9 +382,9 @@ function c06_bourse(S, o){ const tray = o.pieces, max = o.max || 20, zone = s('g
     b.onclick = () => { if(!libre) return; if(T && nbDe(c) >= 9){ msg.textContent = 'Déjà 9 dans cette boîte : pas plus.'; return; } if(tas.length >= max){ msg.textContent = 'Ça fait déjà beaucoup de pièces.'; return; } tas.push(c); msg.textContent = AIDE; maj(); }; box.append(b); });
   $('outils').append(box, msg); maj();
   const desc = l => l.slice().sort((a, b) => b - a);
-  const A = {T, total, n:() => tas.length, nb:nbDe, tas:() => tas.slice(), pose(l){ tas = l.slice(); maj(); }, ok:() => total() === o.but, gagne(){ A.pose(o.bon || enPieces(o.but, desc(tray))); }, rate(){ A.pose(o.faux || enPieces(o.but + desc(tray)[0], desc(tray))); }, hasard(){ A.rate(); }, fige(){ libre = false; box.remove(); msg.remove(); },
+  const A = {T, total, n:() => tas.length, nb:nbDe, tas:() => tas.slice(), pose(l){ tas = l.slice(); maj(); }, vide(){ A.pose([]); }, ok:() => total() === o.but, gagne(){ A.pose(o.bon || enPieces(o.but, desc(tray))); }, rate(){ A.pose(o.faux || enPieces(o.but + desc(tray)[0], desc(tray))); }, hasard(){ A.rate(); }, fige(){ libre = false; box.remove(); msg.remove(); },
     dit(){ const m = [...new Set(tas)].sort((a, b) => b - a).map(c => plu(nbDe(c), 'pièce') + ' de ' + c06_nomP(c)); return !m.length ? 'aucune pièce' : m.length === 1 ? m[0] : m.slice(0, -1).join(', ') + ' et ' + m[m.length - 1]; }};
-  S.at = A; return A; }
+  S.at = c06_vierge(A); return A; }
 /* des nombres posés l'un sous l'autre, virgule sous virgule. Une place vide se voit : une case en pointillés. À droite : un mot, ou des pièces. */
 function c06_pose(S, rows, o){ o = o || {}; const g = s('g'), X = [28, 88, 152], y0 = o.y || 84, pas = o.pas || 62, z = 44, T = {g, rows}; S.svg.append(g);
   T.draw = () => { g.textContent = ''; [[o.u || 'unités', 'etiq'], ['dixièmes', 'etiq fh'], ['centièmes', 'etiq fc']].forEach(([t, cl], i) => g.append(tx(X[i], y0 - 50, t, cl, 12)));
@@ -375,21 +395,23 @@ function c06_pose(S, rows, o){ o = o || {}; const g = s('g'), X = [28, 88, 152],
   return T.draw(); }
 /* le duel : deux nombres posés virgule sous virgule. Il dit où va le zéro qui manque, puis il compare. o.cher : on cherche le moins cher. o.seul : il compare tout de suite, le zéro vient après. */
 async function c06_duel(S, o){ const [e, d] = o.court, [E, D, C] = o.long, u = o.u || '', nC = `${e},${d}${u}`, nL = `${E},${D}${C}${u}`, zC = `${e},${d}0${u}`, vC = 10*d, vL = 10*D + C, gagneC = o.cher ? vC < vL : vC > vL, mot = o.cher ? 'moins cher' : 'plus grand', cent = u ? ' centimes' : ' centièmes';
-  S.vide(); c06_seul(); cadre(S, 0, 200); const T = c06_pose(S, [{e, d, c:null}, {e:E, d:D, c:C}], {u:u ? 'euros' : 'unités'});
+  S.vide(); c06_seul(); let T; const table = () => { S.svg.textContent = ''; cadre(S, 0, 200); T = c06_pose(S, [{e, d, c:null}, {e:E, d:D, c:C}], {u:u ? 'euros' : 'unités'}); };
+  if(!o.seul) table(); else if(u) S.svg.append(c06_ardoise(90, 130, nC, 142, 30), c06_ardoise(250, 130, nL, 142, 30)); else S.svg.append(tx(92, 150, nC, 'etiq', 44), tx(248, 150, nL, 'etiq', 44));
   const zero = {q:o.q + ` D’abord, écris ${nC} avec 2 chiffres après la virgule.`, opts:[`${e},0${d}${u}`, zC, `${e || ''}${d},0${u}`], bon:zC, fixe:true, apres:() => { T.rows[0].c = 0; T.draw(); },
     oui:`Après la virgule, un zéro tout à droite ne change rien : ${plu(d, 'dixième')}, 0 centième. ${nC} = ${zC}.`,
     non:r => r === `${e},0${d}${u}` ? `Dans ${e},0${d}, le zéro est au milieu : il pousse le ${d} chez les centièmes. Le zéro qui ne change rien se met tout à droite : ${zC}.` : `${e || ''}${d},0, ce serait ${e || ''}${d} ${u ? 'euros entiers' : 'unités entières'}. Le zéro se met tout à droite, après la virgule : ${zC}.`};
   if(!o.seul) await quest(S, zero);
-  await quest(S, {q:o.seul ? o.q : `Alors, le ${mot} : ${nC} ou ${nL} ?`, opts:[{h:nC, v:gagneC ? 'b' : 'x'}, {h:nL, v:gagneC ? 'x' : 'b'}], fixe:true, apres:() => { T.rows[0].c = 0; T.rows[0].mot = vC + cent; T.rows[1].mot = vL + cent; T.draw(); },
-    oui:`${zC} contre ${nL} : ${vC}${cent} contre ${vL}. ${gagneC ? nC : nL} est ${mot}. ${o.fin}`}); }
+  await quest(S, {q:o.seul ? o.q : `Alors, le ${mot} : ${nC} ou ${nL} ?`, opts:[{h:nC, v:gagneC ? 'b' : 'x'}, {h:nL, v:gagneC ? 'x' : 'b'}], fixe:true, apres:() => { if(o.seul) table(); T.rows[0].c = 0; T.rows[0].mot = vC + cent; T.rows[1].mot = vL + cent; T.draw(); },
+    oui:`${zC} contre ${nL} : ${vC}${cent} contre ${vL}. ${gagneC ? nC : nL} est ${mot}. ${o.fin}`,
+    non:() => `Tu as choisi ${gagneC ? nL : nC}. ${nC}, c’est ${zC}. ${vC}${cent} contre ${vL} : ${gagneC ? nC : nL} est ${mot}.`}); }
 /* les 4 quarts du carré de 100 : il touche une part, elle se donne. Le compte qui monte s'écrit dessus : 25, 50, 75, 100. */
 function c06_quarts(S, G, lab){ const hits = s('g'), bad = s('g'); S.svg.append(bad, hits); let ordre = [], libre = true; const u = G.c/10;
   const maj = () => { G.cases = new Set(); bad.textContent = ''; ordre.forEach((q, k) => { const c0 = q % 2 ? 5 : 0, r0 = q > 1 ? 5 : 0; for(let i = 0; i < 5; i++) for(let j = 0; j < 5; j++) G.cases.add(10*(c0 + i) + r0 + j);
       const cx = G.x + (c0 + 2.5)*u, cy = G.y + (r0 + 2.5)*u; bad.append(s('circle', {cx, cy, r:20, class:'badge'}), tx(cx, cy + 7, 25*(k + 1), 'etiq', 19)); }); G.croix = 2; G.draw(); if(lab) lab.textContent = ordre.length ? c06_liste(25, ordre.length) + ' centimes' : '25 centimes par part'; };
   [0, 1, 2, 3].forEach(q => { const r = s('rect', {x:G.x + (q % 2)*G.c/2, y:G.y + (q > 1 ? G.c/2 : 0), width:G.c/2, height:G.c/2, style:'fill:transparent;cursor:pointer'}); c06_btn(S, r, `Part ${q + 1}`, () => { if(!libre) return; ordre.includes(q) ? ordre.splice(ordre.indexOf(q), 1) : ordre.push(q); maj(); }); hits.append(r); });
-  const A = {k:() => ordre.length, pose(n){ ordre = [0, 1, 2, 3].slice(0, n); maj(); }, garde(n){ ordre = ordre.slice(0, 0); bad.textContent = ''; G.cases = new Set(); for(let i = 0; i < 5; i++) for(let j = 0; j < 5; j++) G.cases.add(10*i + j); G.draw(); },
+  const A = {vide(){ A.pose(0); }, k:() => ordre.length, pose(n){ ordre = [0, 1, 2, 3].slice(0, n); maj(); }, garde(n){ ordre = ordre.slice(0, 0); bad.textContent = ''; G.cases = new Set(); for(let i = 0; i < 5; i++) for(let j = 0; j < 5; j++) G.cases.add(10*i + j); G.draw(); },
     ok:() => ordre.length === 4, gagne(){ A.pose(4); }, rate(){ A.pose(2); }, hasard(){ A.pose(1); }, fige(){ libre = false; hits.remove(); }};
-  S.at = A; return A; }
+  S.at = c06_vierge(A); return A; }
 
 const D6 = [
   /* deux comparaisons : une où le plus long perd, une où le plus long gagne. « Toujours le plus long » ou « toujours le plus court » : l'une des deux tombe. */
@@ -403,28 +425,58 @@ const D6 = [
     const ok = await uneFois(S, A, `Paie ${EURO(but)}.`, () => (A.n() ? `Tu avais posé ${A.dit()} : ${EURO(A.total())}.` : 'Tu n’avais posé aucune pièce.') + ` Pour ${EURO(but)} : ${plu(E, 'euro')}, ${plu(D, 'pièce')} de 10 centimes, ${plu(C, 'pièce')} de 1 centime.`); A.T.chiffres(); return ok; }),
   QD('Le zéro après la virgule : tout à droite, ou au milieu', 4, S => { const [a, b] = pick([[1, 8], [3, 6], [4, 2], [5, 9], [7, 3]]);
     return qcm(S, {q:`${a},${b} est égal à…`, opts:[`${a},${b}0`, `${a},0${b}`, `${a}${b},0`], apres:() => { cadre(S, 0, 200); c06_pose(S, [{e:a, d:b, c:null, mot:plu(b, 'dixième')}, {e:a, d:b, c:0, mot:'0 centième en plus'}]); },
+      non:r => r === 'x2' ? `Dans ${a}${b},0, la virgule a bougé : ça fait ${a}${b} unités entières. ${a},${b}, c’est ${plu(a, 'unité')} et ${plu(b, 'dixième')}. Le zéro va tout à droite : ${a},${b}0.` : '',
       pq:`Après la virgule, un zéro tout à droite ne change rien : ${a},${b} = ${a},${b}0. Dans ${a},0${b}, le zéro est au milieu : il pousse le ${b} chez les centièmes.`}); }),
   QD('La valeur d’un chiffre selon sa place', 5, S => { const [e, d, c] = pick([[3, 5, 8], [4, 9, 2], [1, 7, 6], [6, 2, 4]]), dix = Math.random() < .5, x = dix ? d : c;
     return qcm(S, {q:`Dans ${e},${d}${c} €, le ${x} vaut…`, opts:[{h:dix ? `${10*x} centimes` : plu(x, 'centime'), v:'b'}, {h:dix ? plu(x, 'centime') : `${10*x} centimes`, v:'x1'}, {h:plu(x, 'euro'), v:'x2'}], apres:() => { cadre(S, 0, 184); c06_cases(S, {e, d, c, chiffres:true}); },
       pq:dix ? `Le ${d} est juste après la virgule : ${plu(d, 'pièce')} de 10 centimes. ${10*d} centimes.` : `Le ${c} est à la 2e place après la virgule : ${plu(c, 'pièce')} de 1 centime. ${plu(c, 'centime')}.`}); }),
   QD('Lire un prix : les euros, puis les centimes', 'lire', S => { const [e, d] = pick([[4, 2], [6, 3], [8, 4], [5, 7], [9, 6]]), zero = Math.random() < .5, prix = zero ? `${e},0${d} €` : `${e},${d} €`;
-    return qcm(S, {q:`${prix}, c’est ${plu(e, 'euro')} et…`, opts:[{h:zero ? plu(d, 'centime') : `${10*d} centimes`, v:'b'}, {h:zero ? `${10*d} centimes` : plu(d, 'centime'), v:'x1'}, {h:`${e}${d} centimes`, v:'x2'}], avant:() => S.svg.append(c06_etiq(170, 150, prix)), garde:true,
+    return qcm(S, {q:`${prix}, c’est ${plu(e, 'euro')} et…`, opts:[{h:zero ? plu(d, 'centime') : `${10*d} centimes`, v:'b'}, {h:zero ? `${10*d} centimes` : plu(d, 'centime'), v:'x1'}, {h:`${e}${d} centimes`, v:'x2'}], avant:() => S.svg.append(zero ? c06_etiq(170, 150, prix) : c06_ardoise(170, 140, prix)), garde:true,
       apres:() => { S.svg.textContent = ''; cadre(S, 0, 184); c06_cases(S, {e, d:zero ? 0 : d, c:zero ? d : 0, chiffres:true}); },
       pq:zero ? `Juste après la virgule, il y a 0 : aucune pièce de 10 centimes. Le ${d} est à la 2e place : ${plu(d, 'centime')}.` : `${prix}, c’est ${e},${d}0 €. Le ${d} est juste après la virgule : ${plu(d, 'pièce')} de 10 centimes. ${10*d} centimes.`}); }),
-  QD('La moitié, le quart, les trois quarts d’un euro', 6, S => { const [q, o, n] = pick([['0,75 €, c’est…', [`${fr(3, 4)} d’euro`, `${fr(7, 5)} d’euro`, `${fr(1, 75)} d’euro`], 3], ['0,25 €, c’est…', [`${fr(1, 4)} d’euro`, `${fr(2, 5)} d’euro`, `${fr(1, 25)} d’euro`], 1], ['0,50 €, c’est…', [`${fr(1, 2)} euro`, `${fr(1, 5)} d’euro`, `${fr(1, 50)} d’euro`], 2],
-      ['Un quart d’euro, c’est…', ['0,25 €', '0,4 €', '0,14 €'], 1], ['Trois quarts d’euro, c’est…', ['0,75 €', '0,34 €', '3,4 €'], 3], ['La moitié d’un euro, c’est…', ['0,50 €', '0,2 €', '0,12 €'], 2]]);
-    return qcm(S, {q, opts:o, apres:() => { cadre(S, 0, 262); const G = c06_carre({x:70, y:26, c:200, cut:10}); S.svg.append(G.g); const Q = c06_quarts(S, G); Q.pose(n); Q.fige(); S.at = null; },
-      pq:'1 euro coupé en 4 parts : 25 centimes la part. On compte : 25, 50, 75. La moitié, c’est 2 parts : 50 centimes.'}); })
+  /* la raison suit la réponse donnée : les chiffres de 0,25 sont des places, pas une fraction ; et l'inverse */
+  QD('La moitié, le quart, les trois quarts d’un euro', 6, S => { const pas = (c, d, fin) => ({x1:`${c} centimes, c’est ${fin} Dans 0,${c}, les chiffres sont des places. Ils ne font pas ${d}`, x2:`${c} centimes, c’est ${fin} ${fr(1, c)} : il faudrait couper l’euro en ${c} parts.`}),
+      trois3 = '3 parts de 25 centimes : 25, 50, 75. Trois quarts.', un1 = '1 part, quand on coupe l’euro en 4 : un quart.', deux2 = 'la moitié de 100 centimes.', cher = (p, c, fin) => `${p}, c’est ${c}. ${fin}`,
+      Q4 = 'L’euro coupé en 4 : 25 centimes la part. Un quart : 0,25 €.', T4 = 'Trois quarts : 3 parts de 25 centimes. 25, 50, 75 : 0,75 €.', M2 = 'La moitié de 100 centimes : 50 centimes. 0,50 €.';
+    const [q, o, n, pq] = pick([['0,75 €, c’est…', [`${fr(3, 4)} d’euro`, `${fr(7, 5)} d’euro`, `${fr(1, 75)} d’euro`], 3, pas(75, frp(7, 5, '.'), trois3)], ['0,25 €, c’est…', [`${fr(1, 4)} d’euro`, `${fr(2, 5)} d’euro`, `${fr(1, 25)} d’euro`], 1, pas(25, frp(2, 5, '.'), un1)],
+      ['0,50 €, c’est…', [`${fr(1, 2)} euro`, `${fr(1, 5)} d’euro`, `${fr(1, 50)} d’euro`], 2, pas(50, frp(1, 5, '.'), deux2)],
+      ['Un quart d’euro, c’est…', ['0,25 €', '0,4 €', '0,14 €'], 1, {x1:cher('0,4 €', '40 centimes', Q4), x2:cher('0,14 €', '14 centimes', Q4)}], ['Trois quarts d’euro, c’est…', ['0,75 €', '0,34 €', '3,4 €'], 3, {x1:cher('0,34 €', '34 centimes', T4), x2:cher('3,4 €', 'plus que 3 euros', T4)}],
+      ['La moitié d’un euro, c’est…', ['0,50 €', '0,2 €', '0,12 €'], 2, {x1:cher('0,2 €', '20 centimes', M2), x2:cher('0,12 €', '12 centimes', M2)}]]);
+    return qcm(S, {q, opts:o, apres:() => { cadre(S, 0, 262); const G = c06_carre({x:70, y:26, c:200, cut:10}); S.svg.append(G.g); const Q = c06_quarts(S, G); Q.pose(n); Q.fige(); S.at = null; }, non:r => pq[r]}); })
 ];
 const c06_cent = t => Math.round(parseFloat(t.replace(',', '.'))*100);
 /* pour le défi : les deux nombres posés virgule sous virgule, le zéro écrit */
 function c06_defiPose(S, a, b){ cadre(S, 0, 200); const [e, d] = a.split(','), [E, r] = b.split(','); c06_pose(S, [{e, d, c:0, mot:c06_cent(a) % 100 + ' centièmes'}, {e:E, d:r[0], c:r[1], mot:c06_cent(b) % 100 + ' centièmes'}]); }
 
 /* ───── le pont et le Coup d'œil du chapitre 6 ───── */
-/* deux petits carrés de 100, côte à côte, dans une phrase : [[cases orange, étiquette], …] */
-function c06_mini(L){ const g = s('svg', {viewBox:`0 0 ${L.length*130} 122`, style:'display:block;margin:8px auto 2px;width:min(100%,190px);height:auto', 'aria-hidden':'true'});
-  L.forEach(([n, t], q) => { const x = q*130 + 17; for(let i = 0; i < 100; i++) g.append(s('rect', {x:x + Math.floor(i/10)*9.6, y:2 + (i % 10)*9.6, width:9.6, height:9.6, class:'pc' + (i < n ? ' pris' : '')}));
-    g.append(s('rect', {x, y:2, width:96, height:96, class:'pcadre'}), tx(x + 48, 118, t, 'etiq', 17)); }); return g.outerHTML; }
+/* « Refais-le ici » : le grand carré des pages d'avant (traits visibles, 10, 20, 30 dessous). Après une erreur : ce qui est bon, puis où recompter, entouré sur le dessin. */
+const c06_pont = Object.assign(async S => { const C = {x:90, y:4, c:160};
+  const debut = vif => { S.vide(); c06_seul(); S.svg.classList.add('stable'); S.vif(vif); };
+  /* 1. lire le dessin, écrire le nombre */
+  debut('Refais-le ici · 1 sur 2'); cadre(S, -2, 314);
+  const G = c06_carre({...C, n:35, cut:10}), rond = s('g'), P = pCible(S, {type:'tableau', cols:3}, {x:20, y:184, w:300, h:122}); [10, 20, 30].forEach((x, i) => G.g.append(tx(C.x + 16*i + 8, C.y + 175, x, 'etiq', 10.5))); S.svg.append(G.g, rond, P.g); P.prends();
+  const entoure = (c0, n, r) => { rond.textContent = ''; if(n) rond.append(s('rect', {x:C.x + c0*16 - 2, y:C.y - 2, width:n*16 + 4, height:r*16 + 4, rx:5, style:'fill:none;stroke:var(--accent);stroke-width:4;pointer-events:none'})); };
+  const lu = () => { const k = String(P.k()).padStart(3, '0'); return [+k[0], +k[1], +k[2]]; };
+  const A = c06_vierge({vide(){ P.pose(100, 0); entoure(); }, ok:() => P.k() === 35, gagne(){ P.pose(100, 35); entoure(); }, rate(){ P.pose(100, 34); }, hasard(){ P.pose(100, 53); }, fige(){ P.fige(); entoure(); }}); S.at = A;
+  await essaie(S, A, {but:'Le carré entier, c’est 1. Écris le nombre orange.', nomme(){ const [u, d, c] = lu(), t = `Tu as écrit ${u},${d}${c}. `; if(u){ entoure(); return t + 'Avant la virgule : les carrés entiers. Ici, le carré n’est pas plein : 0.'; }
+      if(d === 3){ entoure(3, 1, 5); return t + 'Le 3 est bon. Recompte les petites cases entourées en bleu.'; } entoure(0, 3, 10);
+      return t + (c === 5 ? 'Le 5 est bon. Recompte les colonnes pleines, entourées en bleu.' : d === 5 && c === 3 ? 'Les deux chiffres sont inversés. Juste après la virgule : les colonnes pleines, entourées en bleu.' : 'Compte d’abord les colonnes pleines, entourées en bleu. Ce nombre va juste après la virgule.'); },
+    indice:'Les colonnes pleines : des dixièmes. Les petites cases en plus : des centièmes.', montre:'3 colonnes pleines : 3 dixièmes. 5 petites cases en plus : 5 centièmes. 0,35.'});
+  await quest(S, {q:'3 colonnes pleines, ce sont…', opts:['3 centièmes', '3 dixièmes', '3 unités'], bon:'3 dixièmes', fixe:true, oui:'Il faut 10 colonnes pour tout le carré : une colonne, c’est un dixième.',
+    non:r => r === '3 centièmes' ? 'Un centième, c’est 1 seule petite case. Une colonne pleine est plus grande : il en faut 10 pour tout le carré. C’est un dixième.' : '3 unités, ce seraient 3 carrés entiers. Ici, on a 3 colonnes d’un seul carré. Une colonne : un dixième.'});
+  await quest(S, {q:'En tout, les cases orange sont…', opts:['8 sur 100', '305 sur 100', '35 sur 100'], bon:'35 sur 100', fixe:true, oui:`10, 20, 30, plus 5 : 35 petites cases sur 100. ${fr(35, 100)} = 0,35.`,
+    non:r => r === '8 sur 100' ? 'Une colonne, c’est 10 petites cases. 3 colonnes : 10, 20, 30. Plus 5 : 35.' : '305, c’est plus que tout le carré : il a 100 cases. 3 colonnes : 10, 20, 30. Plus 5 : 35.'});
+  /* 2. lire le nombre, colorier le carré */
+  debut('Refais-le ici · 2 sur 2'); cadre(S, 0, 268); const K = c06_carre({x:70, y:44, c:200, n:0, cut:10}); S.svg.append(tx(170, 32, '0,08', 'etiq', 34), K.g); let libre = true;
+  const cp = S.compteur({min:0, max:100, val:0, mot:'petites cases', on:v => { K.n = v; K.sous = Array.from({length:Math.floor(v/10)}, (_, i) => 10*(i + 1)); K.draw(); }});
+  const ou = e => { const q = ptSvg(S.svg, e), col = Math.floor((q.x - 70)/20), row = Math.floor((q.y - 44)/20); return col < 0 || col > 9 || row < -1 || row > 10 ? -1 : 10*col + Math.max(0, Math.min(9, row)); };
+  let bas = false; const sv = S.svg; sv.classList.add('drag'); sv.onpointerdown = e => { if(!libre) return; const i = ou(e); if(i < 0) return; bas = true; try { sv.setPointerCapture(e.pointerId); } catch(_){} cp.set(i + 1 === K.n ? i : i + 1); };
+  sv.onpointermove = e => { if(!bas || !libre) return; const i = ou(e); if(i >= 0) cp.set(i + 1); }; sv.onpointerup = sv.onpointercancel = () => { bas = false; };
+  const B = c06_vierge({vide(){ cp.set(0); }, ok:() => K.n === 8, gagne(){ cp.set(8); }, rate(){ cp.set(80); }, hasard(){ cp.set(7); }, fige(){ libre = false; cp.bloque(true); sv.onpointerdown = sv.onpointermove = sv.onpointerup = sv.onpointercancel = null; sv.classList.remove('drag'); }}); S.at = B;
+  await essaie(S, B, {but:'Colorie 0,08 dans le carré. Glisse ton doigt, ou touche + et −.', nomme:() => K.n === 80 ? 'Là, 8 colonnes : c’est 0,80. Dans 0,08, le 8 n’est pas juste après la virgule.' : `Là, ${K.n > 1 ? K.n + ' petites cases' : K.n + ' petite case'} : ${EURO(K.n).replace(' €', '').replace(/\u00a0$/, '')}. Je veux 0,08.`,
+    indice:'0 dixième : aucune colonne pleine. Le 8 est à la 2e place : il compte les petites cases.', montre:'8 petites cases sur 100 : 0,08.'}); $('outils').textContent = '';
+  await quest(S, {q:'0,08 ou 0,8 : le plus grand, c’est…', opts:['0,08', '0,8', 'aucun : c’est pareil'], bon:'0,8', fixe:true, apres:async () => { sv.textContent = ''; cadre(S, 20, 236); await c06_deux(S, 8, 80, '0,08', '0,8', {anime:true}); }, oui:'0,08 : 8 petites cases. 0,8 : 8 colonnes, donc 80 petites cases.',
+    non:r => r === '0,08' ? 'Le zéro pousse le 8 chez les petites cases. 0,08 : 8 petites cases. 0,8 : 8 colonnes.' : 'Le 8 n’est pas à la même place : 8 petites cases d’un côté, 8 colonnes de l’autre.'}); }, {id:'pont', pont:[]});
 /* des pièces dans une phrase : [[centimes, étiquette], …] */
 function c06_minip(L){ const g = s('svg', {viewBox:`0 0 ${L.length*130} 84`, style:'display:block;margin:8px auto 2px;width:min(100%,250px);height:auto', 'aria-hidden':'true'});
   L.forEach(([c, t], q) => g.append(c06_piece(q*130 + 65, 30, c, c >= 10 ? 27 : 21), tx(q*130 + 65, 79, t, 'etiq', 18))); return g.outerHTML; }

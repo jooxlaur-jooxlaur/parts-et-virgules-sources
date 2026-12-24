@@ -7,7 +7,7 @@ const gardeProfils = () => { try { localStorage.setItem('parts-virgules-profils'
 const nomProfil = () => window.__invite ? 'Invité' : ((__prof.liste.find(x => x.id === __prof.actif) || {}).nom || 'Moi');
 const lisSave = id => { try { const v = JSON.parse(localStorage.getItem(cleDe(id)) || 'null'); return v && typeof v === 'object' ? convertis(v) : {}; } catch(e){ return {}; } };
 /* on vide et on remplit le même objet : tout le reste du code garde sa référence */
-function chargeSave(v){ Object.keys(save).forEach(k => delete save[k]); Object.assign(save, {v:2, fait:{}, voix:true, regl:{}, rev:{}}, v || {}); if(!save.rev || typeof save.rev !== 'object') save.rev = {}; if(!save.lie || typeof save.lie !== 'object') save.lie = {}; if(!save.lie.c || typeof save.lie.c !== 'object') save.lie.c = {}; if(!save.fait || typeof save.fait !== 'object') save.fait = {}; if(!save.regl || typeof save.regl !== 'object') save.regl = {}; }
+function chargeSave(v){ Object.keys(save).forEach(k => delete save[k]); Object.assign(save, {v:2, fait:{}, voix:true, regl:{}, rev:{}}, v || {}); if(!save.rev || typeof save.rev !== 'object') save.rev = {}; if(!save.lie || typeof save.lie !== 'object') save.lie = {}; if(!save.lie.c || typeof save.lie.c !== 'object') save.lie.c = {}; if(!save.fait || typeof save.fait !== 'object') save.fait = {}; if(!save.regl || typeof save.regl !== 'object') save.regl = {}; if(typeof assainis === 'function') assainis(); }
 function prendsProfil(id){ window.__invite = false; __prof.actif = id; window.__cleSave = cleDe(id); gardeProfils(); chargeSave(lisSave(id)); apresProfil(); }
 function prendsInvite(){ window.__invite = true; chargeSave({aideVue:1}); apresProfil(); }
 function apresProfil(){ document.documentElement.classList.toggle('lectFacile', !!save.lect); const lb = $('lectB'); if(lb) lb.setAttribute('aria-pressed', String(!!save.lect)); majQui(); accueil(); }
@@ -155,3 +155,16 @@ new MutationObserver(() => { const A = $('ans'); if(!A.classList.contains('court
 /* l'élève a touché « Vues » : s'il n'y a aucune vue ouverte par défaut dans ce chapitre, on ouvre la première qui sait dessiner ce nombre (pas une barre de boutons vide) */
 { const conf0 = lie.conf; let dedans = false; lie.conf = function(){ const c = conf0.call(lie); if(!c || dedans || !lie.voulu || c.ouv.length || c.perso || !c.dock.length) return c;
     dedans = true; try { const D = lie.lis().L; if(D.length){ const v = c.dock.find(id => { try { return lie.peut(id, D); } catch(e){ return false; } }); if(v) c.ouv = [v]; } } catch(e){} dedans = false; return c; }; }
+
+/* après « Pas encore » : dès que l'élève retouche le dessin ou un compteur, l'ancien message pâlit : il parlait de l'essai d'avant (C08-04) */
+document.addEventListener('pointerdown', e => { const N = $('note'); if(!N || N.classList.contains('vieux') || !N.classList.contains('ko')) return;
+  const v = N.querySelector('.verd'); if(!v || !/Pas encore/.test(v.textContent)) return;
+  if(e.target.closest && e.target.closest('#scene, .compteur')) N.classList.add('vieux'); }, true);
+
+/* Écran de fin : quand la liste continue sous les boutons, une pastille « La suite » le dit et fait descendre (C14-13). */
+(() => { const F = document.getElementById('fin'); if(!F) return;
+  const maj = () => { const B = F.querySelector('.btns'); if(!B) return; let c = B.querySelector('.finbas');
+    if(!c){ c = document.createElement('button'); c.type = 'button'; c.className = 'finbas'; c.setAttribute('aria-label', 'Voir la suite, plus bas'); c.textContent = 'La suite ⌄'; c.onclick = () => F.scrollBy({top:F.clientHeight*.6, behavior:'smooth'}); B.prepend(c); }
+    const v = F.scrollHeight - F.scrollTop - F.clientHeight < 40; if(c.hidden !== v) c.hidden = v; };
+  F.addEventListener('scroll', maj, {passive:true}); window.addEventListener('resize', maj);
+  new MutationObserver(maj).observe(F, {childList:true, subtree:true, attributes:true, attributeFilter:['hidden', 'class']}); })();

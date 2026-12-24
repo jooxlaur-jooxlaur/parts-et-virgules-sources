@@ -8,7 +8,7 @@ bloc("PLUS.push({id:'relatifs'", "VIE.push({ico:'🌡️', q:'Il fait 3 °C.", r
     'Ajouter, c’est avancer. −3 + 5 = 2' + c20_mini(-4, 4, [2], [-3, 2]),
     'Enlever, c’est reculer. Ajouter une dette aussi. 2 − 5 = 2 + (−5) = −3' + c20_mini(-4, 4, [-3], [2, -3]),
     'Enlever une dette, c’est gagner : on ajoute l’opposé. −1 − (−4) = −1 + 4 = 3' + c20_mini(-4, 4, [3], [-1, 3]),
-    'Multiplier : poser 3 dettes de 2, c’est −6. Enlever 3 dettes de 2, c’est gagner 6.'],
+    'Multiplier : poser 3 dettes de 2, c’est −6. Enlever 3 dettes de 2, c’est gagner 6. L’ordre ne change rien : (−2) × 3 = 3 × (−2).'],
   vie:'Dans ta vie : la météo en hiver, le parking sous un immeuble, un compte à découvert.',
   mission:'Ce soir, regarde la météo de plusieurs villes, même loin. Trouve un nombre avec un moins, et lis-le tout haut. Puis cherche l’écart entre la ville la plus froide et la plus chaude.'});
 """)

@@ -37,7 +37,7 @@ function c09_tag(cx, cy, prix, w){ w = w || 96; const r = s('rect', {x:cx - w/2,
 /* un petit carton : un titre gris, une valeur en gros */
 const c09_carton = (x, y, w, titre, val, cls) => s('g', null, s('rect', {x, y, width:w, height:74, rx:10, class:cls || 'c09tk'}), tx(x + w/2, y + 24, titre, 'etiq doux', 14.5), tx(x + w/2, y + 58, val, 'etiq', 27));
 /* LA ligne du chapitre : le morceau entre deux voisins (o.lo, o.hi), en gros, coupé en 10 petits pas.
-   o.fleche : une flèche à glisser (but : o.but) · o.chiffres : sous chaque trait, le chiffre qui compte les pas · o.labs : un nom sous chaque trait · o.zones : [texte avant le milieu, texte à partir du milieu]
+   o.fleche : une flèche à glisser (but : o.but) · o.chiffres : sous chaque trait, le chiffre qui compte les pas · o.labs : un nom sous chaque trait · o.zones : [texte avant le milieu, texte à partir du milieu], qui s'allument sous la flèche, sauf avec o.eteint
    Z.sauts(k) : le chemin se colorie pas à pas (orange : les pas faits depuis la gauche ; marron : ceux qui restent), chaque pas numéroté · Z.chemin(k) : le même, d'un coup
    Z.milieu(t) : le trait du milieu · Z.marque(pos, nom) : un nombre posé · Z.ecart(a, b, t, orange) : un bout de chemin et sa longueur en mots */
 function c09_zoom(S, o){ const n = o.n || 10, X0 = 30, W = 280, y = o.y || 150, px = i => X0 + W*i/n, zl = o.zl || 20;
@@ -52,7 +52,7 @@ function c09_zoom(S, o){ const n = o.n || 10, X0 = 30, W = 280, y = o.y || 150, 
   if(o.fleche){ fl = s('g', {class:'curseur'}, s('path', {d:`M0,${y - 13} l-8,-17 l16,0Z`}), s('circle', {cx:0, cy:y - 40, r:12})); nomF = tx(0, y - 60, '', 'etiq', 20); g.append(fl, nomF); }
   const dy = o.dy || 66, seg = (j, or) => s('line', {x1:px(j - 1) + 2, y1:y, x2:px(j) - 2, y2:y, class:or ? 'c09or' : 'c09br'}), num = (j, t, or) => o.chiffres ? s('g') : tx((px(j - 1) + px(j))/2, y - 12, t, 'etiq ' + (or ? 'c09o' : 'c09m'), 14);
   const compte = (k, a, b) => { if(o.zones) return; if(a && k) chem.append(tx(Math.max(74, (px(0) + px(k))/2), y + dy, c09_pas(k), 'etiq c09o', 15)); if(b && n - k) chem.append(tx(Math.min(266, (px(k) + px(n))/2), y + dy, c09_pas(n - k), 'etiq c09m', 15)); };
-  const maj = () => { if(fl){ fl.setAttribute('transform', `translate(${px(i)},0)`); nomF.setAttribute('x', Math.max(40, Math.min(300, px(i)))); } if(zr.length) Z.zone(i); if(o.lire) S.vif(o.lire(i)); };
+  const maj = () => { if(fl){ fl.setAttribute('transform', `translate(${px(i)},0)`); nomF.setAttribute('x', Math.max(40, Math.min(300, px(i)))); } if(zr.length && !o.eteint) Z.zone(i); if(o.lire) S.vif(o.lire(i)); };
   const Z = {g, px, y, n, i:() => i,
     milieu(t, haut){ mt = t; if(mq && /\d/.test(t)) mq.remove(); mil.textContent = ''; const x = px(n/2), h1 = haut || 82; mil.append(s('line', {x1:x, y1:y - h1 + 9, x2:x, y2:y + 17, class:'mi'}), tx(x, y - h1, t, 'etiq c09b', 15)); return Z; },
     zone(k){ zr.forEach(([r, m], q) => { const on = k !== null && (q ? 2*k >= n : 2*k < n); r.classList.toggle('on', on); m.setAttribute('class', on ? 'etiq' : 'etiq doux'); }); return Z; },
@@ -72,6 +72,9 @@ function c09_bouts(S, Z, but){ let sel = -1, libre = true; const P = []; S.svg.c
   const A = {sel:() => sel, ok:() => sel === but, gagne(){ pose(but); }, rate(){ pose(but > 0 ? but - 1 : but + 1); }, hasard(){ pose(Math.floor(Math.random()*Z.n)); }, fige(){ libre = false; }}; S.at = A; return A; }
 /* un nombre posé sous la grande ligne de 0 à 10 (compté en dixièmes) */
 const c09_repere = (S, x10) => { const X = 30 + 280*x10/100; S.svg.append(s('g', null, s('path', {d:`M${X},204 l-8,14 l16,0Z`, class:'marque'}), tx(X, 240, dec(x10), 'etiq fh', 19))); };
+/* sous la grande ligne : le morceau entre les deux voisins, en gros, avec ses petits pas. Il vient à la première erreur, quand on parle des petits pas. */
+function c09_loupe(S, U, D){ const sv = S.svg; if(sv.querySelector('.c09lp')) return; const X = u => 30 + 28*u, g = s('g', {class:'c09lp'}); cadre(S, 104, 352);
+  g.append(s('path', {d:`M${X(U)},202 L30,270 M${X(U + 1)},202 L310,270`, class:'c09fil'})); sv.append(g); const Z = c09_zoom(S, {lo:U, hi:U + 1, y:290, dy:56, labs:{[D]:dec(10*U + D)}}); Z.chemin(D); g.append(Z.g); }
 /* le tableau à deux cases : unités, dixièmes. set(u, d) · trop(oui) : la case des dixièmes déborde */
 function c09_cases(S, y){ const cx = 170, w = 64, hh = 52, ec = 30, xu = cx - ec/2 - w, xd = cx + ec/2;
   const rd = s('rect', {x:xd, y, width:w, height:hh, rx:10, class:'c09c di'}), tu = tx(xu + w/2, y + hh - 13, '', 'etiq', 36), td = tx(xd + w/2, y + hh - 13, '', 'etiq fh', 36);
@@ -119,10 +122,13 @@ const CA = [
     const som = tx(170, 170, '4 + 2 + 2 = ?', 'etiq', 40); bas.textContent = ''; bas.append(som);
     await c09_q(S, {q:'Maintenant, c’est facile à additionner. 4 + 2 + 2, ça fait…', opts:[{h:'8 €', v:'b'}, {h:'7 €', v:'x1'}, {h:'9 €', v:'x2'}], apres:() => { som.textContent = '4 + 2 + 2 = 8'; },
       oui:'4 + 2 = 6. Et encore 2 : 8. Les trois articles coûtent à peu près 8 €.'});
+    /* d'abord son pari, tout seul à l'écran ; le ticket vient après */
+    const gagne = P.v === (assez ? 'oui' : 'non'), rai = `8 €, c’est ${assez ? 'moins' : 'plus'} que ${a} €.`;
+    bas.textContent = ''; bas.append(c09_carton(20, 122, 140, 'les trois articles', '≈ 8 €'), c09_carton(180, 122, 140, 'ton argent', a + ' €', 'c09bil'));
+    S.ask(`On revient à ton pari : ${a} €, est-ce assez ?`);
+    S.note(gagne ? `Oui. Tu avais parié ${P.h}. ${rai}` + (assez ? ' Tu as assez.' : ' Tu n’as pas assez.') : `Regarde. Tu avais parié ${P.h}. C’était ${assez ? 'Oui' : 'Non'} : ${rai}`, !gagne); await S.suite(); c09_efface(S);
     bas.textContent = ''; bas.append(c09_carton(20, 112, 140, 'ton à-peu-près', '8 €', 'c09bil'), c09_carton(180, 112, 140, 'le ticket de caisse', '7,95 €'), tx(170, 222, 'écart : 5 centimes', 'etiq c09m', 19));
-    const gagne = P.v === (assez ? 'oui' : 'non');
-    S.ask('À la caisse, le ticket dit : 7,95 €. Ton à-peu-près : 8 €. Seulement 5 centimes d’écart.');
-    S.note((gagne ? 'Oui. ' : 'Regarde. ') + `Ton pari : ${P.h}. ` + (assez ? `À peu près 8 €, et tu as ${a} € : c’est assez.` : `À peu près 8 €, et tu as ${a} € : ce n’est pas assez.`) + ' Tu l’as su sans faire la grande addition.', !gagne); await S.suite(); c09_efface(S);
+    S.ask('À la caisse, le ticket dit : 7,95 €. Ton à-peu-près : 8 €.'); S.note('Seulement 5 centimes d’écart. Et tu n’as pas fait la grande addition.'); await S.suite(); c09_efface(S);
     S.ask('Remplacer un nombre par un nombre rond, tout près : ça s’appelle <b>arrondir</b>.');
     S.note('Un nombre rond : un nombre simple, sans centimes. 4 €, c’est rond. 3,95 €, non.'); await S.suite(); c09_efface(S);
     S.ask('Attention : le vrai prix reste 3,95 €.'); S.note('Arrondir sert à compter vite, de tête. À la caisse, tu paies le vrai prix.'); await S.suite(); },
@@ -135,7 +141,7 @@ const CA = [
     mil.textContent = '≈'; mil.setAttribute('class', 'etiq c09b'); mil.setAttribute('font-size', 56); mil.setAttribute('y', 126); bas.textContent = ''; bas.append(tx(170, 180, '= : exactement pareil', 'etiq doux', 17), tx(170, 208, '≈ : tout près, mais pas pareil', 'etiq c09b', 17));
     S.ask('Pour dire « tout près, mais pas pareil », on écrit un autre signe : deux petites vagues.'); S.note('Il se lit : « à peu près égal ». Ici : 3,95 € est à peu près égal à 4 €.'); await S.suite(); c09_efface(S);
     const SIG = [{h:'<span class="gsg">=</span>', v:'eg'}, {h:`<span class="gsg" data-dit="à peu près égal">≈</span>`, v:'ap'}];
-    for(const [x, z, bon, pq, ec] of [['1,90 €', '2 €', 'ap', 'Il manque 10 centimes pour faire 2 €. Tout près, mais pas pareil.', 'écart : 10 centimes'], ['2,50 €', '2,5 €', 'eg', 'Un zéro à la fin ne change rien : 2,5 €, c’est 2 euros et 50 centimes. Exactement le même prix.', 'écart : rien'], ['4,05 €', '4 €', 'ap', 'Il y a 5 centimes de plus que 4 €. Tout près, mais pas pareil.', 'écart : 5 centimes']]){
+    for(const [x, z, bon, pq, ec] of [['1,90 €', '2 €', 'ap', 'Il manque 10 centimes pour faire 2 €. Tout près, mais pas pareil.', 'écart : 10 centimes'], ['2,50 €', '2,5 €', 'eg', 'Après la virgule, un zéro à la fin ne change rien : 2,5 €, c’est 2 euros et 50 centimes. Exactement le même prix.', 'écart : rien'], ['4,05 €', '4 €', 'ap', 'Il y a 5 centimes de plus que 4 €. Tout près, mais pas pareil.', 'écart : 5 centimes']]){
       c09_vide(S); S.svg.classList.add('stable'); cadre(S, 40, 226); const m = tx(170, 128, '?', 'etiq doux', 46), b2 = s('g'); S.svg.append(tx(136, 124, x, 'etiq dr', 34), m, tx(204, 124, z, 'etiq g', 34), b2);
       await c09_q(S, {q:'Quel signe va entre les deux ?', opts:SIG, bon, fixe:true, apres:() => { m.textContent = bon === 'ap' ? '≈' : '='; m.setAttribute('class', 'etiq c09b'); m.setAttribute('font-size', 56); b2.append(tx(170, 186, ec, 'etiq c09m', 19)); },
         oui:pq + (bon === 'ap' ? ` On écrit ${c09_ap(x, z)}.` : ` On écrit ${x} = ${z}.`), non:() => (bon === 'ap' ? 'Tu as mis le signe « = ». ' : `Tu as mis le signe « à peu près égal ». `) + pq + (bon === 'ap' ? ` On écrit ${c09_ap(x, z)}.` : ` On écrit ${x} = ${z}.`)}); } }, undefined, 'signe'),
@@ -161,7 +167,7 @@ const CA = [
     Z.nomme('3,5'); await Z.sauts(5);
     await c09_q(S, {q:'Compte les pas des deux côtés. 3,5 est plus près de…', opts:[{h:'3', v:'x1'}, {h:'4', v:'x2'}, {h:'Aucun', v:'b'}], fixe:true,
       oui:'5 petits pas depuis 3. 5 petits pas jusqu’à 4. Pareil : 3,5 est pile au milieu.', non:r => `Tu as choisi ${r === 'x1' ? 3 : 4}. Mais compte : 5 petits pas depuis 3. 5 petits pas jusqu’à 4. Pareil : 3,5 est pile au milieu.`});
-    Z.nomme(''); Z.milieu('le milieu : 3,5'); $('vif').className = 'gros'; S.vif('3,5 ≈ 4');
+    Z.nomme(''); Z.milieu('le milieu : 3,5'); $('vif').className = 'gros'; S.vif('3,5 ≈ 4');
     S.ask('Au milieu, aucun n’est plus près. Alors il a fallu décider une règle.'); S.note('La règle : au milieu, on va au nombre d’au-dessus. 3,5 arrondi à l’unité : 4. C’est un choix : comme ça, tout le monde trouve pareil.'); await S.suite();
     c09_vide(S); S.svg.append(tx(170, 150, '7,5', 'etiq', 76));
     await c09_q(S, {q:'Et 7,5 ? Arrondi à l’unité, c’est…', opts:['7', '8'], bon:'8', fixe:true, apres:() => { S.svg.textContent = ''; c09_montre(S, 7, 8, 5, '', {mil:'7,5'}); },
@@ -172,8 +178,8 @@ const CA = [
     for(let t = 0; t < 2; t++){ if(t) S.vide(); c09_seul(); const [U, D] = L[t], x = 10*U + D, X = dec(x), bon = D >= 5 ? U + 1 : U, autre = 2*U + 1 - bon, dB = Math.min(D, 10 - D);
       const A = ligne(S, {max:10, n:1, but:bon}); S.svg.classList.add('stable'); cadre(S, 90, 252); A.pose(bon > 5 ? 0 : 10); c09_repere(S, x);
       await c09_e(S, A, {but:`Arrondis ${X} à l’unité : glisse la flèche sur le nombre entier le plus près.`,
-        nomme:() => A.i() === autre ? `Là, c’est ${autre}. C’est bien un voisin de ${X}. Mais ${autre} est à ${c09_pas(10 - dB)}, et ${bon} à ${c09_pas(dB)} seulement. Le plus près : ${bon}.` : `Là, c’est ${A.i()}. ${X} est entre ${U} et ${U + 1} : c’est l’un de ces deux-là.`,
-        indice:`${X} : pars de ${U}, avance de ${c09_pas(D)}. ` + (D < 5 ? `Tu es encore tout près de ${U}.` : `Tu es presque arrivé à ${U + 1}.`), montre:`${X} est tout près de ${bon}.`});
+        nomme:() => { c09_loupe(S, U, D); return A.i() === autre ? `Là, c’est ${autre}. Regarde le zoom : ${autre} est à ${c09_pas(10 - dB)}. ${bon} est à ${c09_pas(dB)} seulement.` : `Là, c’est ${A.i()}. Regarde le zoom : ${X} est entre ${U} et ${U + 1}.`; },
+        indice:() => { c09_loupe(S, U, D); return `Regarde le zoom, en bas. De ${U} à ${X} : ${c09_pas(D)}. De ${X} à ${U + 1} : ${c09_pas(10 - D)}.`; }, montre:`${X} est tout près de ${bon}.`});
       c09_vide(S); c09_montre(S, U, U + 1, D, X, {mil:U + ',5'}); $('vif').className = 'gros'; S.vif(`${X} ≈ ${bon}`);
       S.ask(`${X} arrondi à l’unité : ${bon}.`);
       S.note(`Oui. ${c09_pas(D)} depuis ${U}. ` + (D < 5 ? `Il en faudrait 5 pour arriver au milieu : ${X} est resté du côté de ${U}.` : `Le milieu est à 5 pas : ${X} l’a dépassé. Il est du côté de ${U + 1}.`)); await S.suite(); } },
@@ -182,25 +188,28 @@ const CA = [
   /* LE pont entre « le plus près » et « le chiffre qui décide » : le chiffre après la virgule compte les petits pas ; 5 pas, c'est le milieu.
      Deux zones sous la ligne. Il pose des nombres dedans, il arrondit. La règle n'est dite qu'après. Puis sans la ligne. */
   sc([], async S => { c09_seul(); S.svg.classList.add('stable'); cadre(S, 52, 238); $('vif').className = 'gros';
-    const Z = c09_zoom(S, {lo:4, hi:5, chiffres:true, zones:['on reste à 4', 'on va à 5'], fleche:true, but:3, lire:i => i % 10 ? dec(40 + i) : String(4 + i/10)}); Z.milieu('le milieu : 4,5');
+    const Z = c09_zoom(S, {lo:4, hi:5, chiffres:true, zones:['on reste à 4', 'on va à 5'], eteint:true, fleche:true, but:3, lire:i => i % 10 ? dec(40 + i) : String(4 + i/10)}); Z.milieu('le milieu : 4,5');
     S.ask('Un raccourci, pour aller plus vite. Voici la ligne entre 4 et 5. Sous chaque trait : le chiffre après la virgule.'); S.note('4,1 · 4,2 · 4,3… Ce chiffre compte les petits pas depuis 4. Le milieu, 4,5 : c’est 5 petits pas.', false, true); await S.suite(); c09_efface(S);
-    for(const D of [3, 8]){ const X = dec(40 + D), bon = D >= 5 ? 5 : 4; Z.vise(D);
-      await c09_e(S, Z, {but:`Glisse la flèche jusqu’à ${X}. Regarde la zone qui s’allume.`, nomme:() => Z.i() % 10 ? `Là, c’est ${dec(40 + Z.i())}. Je veux ${X}.` : `Là, c’est ${4 + Z.i()/10}. Je veux ${X}.`, indice:`Le chiffre après la virgule est ${D} : ${c09_pas(D)} depuis 4.`, montre:`${X} : ${c09_pas(D)} depuis 4.`});
-      await c09_q(S, {q:`${X} arrondi à l’unité, c’est…`, opts:['4', '5'], bon:String(bon), fixe:true,
+    for(const D of [3, 8]){ const X = dec(40 + D), bon = D >= 5 ? 5 : 4; Z.vise(D).zone(null);
+      await c09_e(S, Z, {but:`Glisse la flèche jusqu’à ${X}.`, nomme:() => Z.i() % 10 ? `Là, c’est ${dec(40 + Z.i())}. Je veux ${X}.` : `Là, c’est ${4 + Z.i()/10}. Je veux ${X}.`, indice:`Le chiffre après la virgule est ${D} : ${c09_pas(D)} depuis 4.`, montre:`${X} : ${c09_pas(D)} depuis 4.`});
+      await c09_q(S, {q:`${X} arrondi à l’unité, c’est…`, opts:['4', '5'], bon:String(bon), fixe:true, apres:() => Z.zone(D),
         oui:`Le chiffre après la virgule est ${D} : ${c09_pas(D)} depuis 4. ` + (D < 5 ? 'Pas encore au milieu. Le plus près : 4.' : 'Le milieu est dépassé. Le plus près : 5.'),
-        non:() => `Regarde la flèche : ${c09_pas(D)} depuis 4. ` + (D < 5 ? 'Elle n’a pas atteint le milieu. Le plus près : 4.' : 'Elle a dépassé le milieu. Le plus près : 5.')}); }
+        non:() => `Tu as choisi ${9 - bon}. Regarde la flèche : ${c09_pas(D)} depuis 4. ` + (D < 5 ? 'Elle n’a pas atteint le milieu. Le plus près : 4.' : 'Elle a dépassé le milieu. Le plus près : 5.')}); }
     Z.pose(4).zone(null);
     await c09_q(S, {q:'Et 4,4, le dernier trait avant le milieu ? Arrondi à l’unité…', opts:['4', '5'], bon:'4', fixe:true, apres:() => Z.zone(4), oui:'4 petits pas : encore avant le milieu. On reste à 4.', non:() => 'Tu as choisi 5. Mais 4,4 n’a pas atteint le milieu. Il est encore du côté de 4 : on reste à 4.'});
     Z.pose(5).zone(null);
     await c09_q(S, {q:'Et 4,5, pile sur le milieu ? Arrondi à l’unité…', opts:['4', '5'], bon:'5', fixe:true, apres:() => Z.zone(5), oui:'Pile au milieu : la règle dit d’aller au nombre d’au-dessus. Ici, 5.', non:() => 'Tu as choisi 4. Mais 4,5 est pile au milieu. La règle dit : au milieu, on va au nombre d’au-dessus. Ici, 5.'});
-    Z.cache(); Z.zone(null); S.vif('');
+    }, undefined, 'chiffre'),
+
+  /* Le raccourci dit en mots, sous la même ligne. Puis sans la ligne. */
+  sc([], async S => { c09_seul(); S.svg.classList.add('stable'); cadre(S, 52, 238); c09_zoom(S, {lo:4, hi:5, chiffres:true, zones:['on reste à 4', 'on va à 5'], eteint:true}).milieu('le milieu : 4,5');
     S.ask('Voilà le raccourci : le chiffre juste après la virgule décide.'); S.note('0, 1, 2, 3, 4 : avant le milieu. On reste au nombre entier d’en dessous. 5, 6, 7, 8, 9 : au milieu ou après. On va au nombre entier d’au-dessus.'); await S.suite();
     for(const [x, pq, piege] of [[83, 'Le chiffre après la virgule est 3 : avant le milieu. On reste à 8.', 'Arrondir, ce n’est pas toujours aller au-dessus. '], [16, 'Le chiffre après la virgule est 6 : le milieu est dépassé. On va à 2.', 'Tu as coupé. Mais couper, ce n’est pas arrondir. ']]){
       const U = Math.floor(x/10), D = x % 10, bon = D >= 5 ? U + 1 : U; c09_vide(S); S.svg.append(tx(170, 150, dec(x), 'etiq', 76));
       await c09_q(S, {q:`Sans la ligne. ${dec(x)} arrondi à l’unité, c’est…`, opts:[String(U), String(U + 1)], bon:String(bon), fixe:true,
-        apres:() => { S.svg.textContent = ''; c09_montre(S, U, U + 1, D, dec(x), {chiffres:true, zones:[`on reste à ${U}`, `on va à ${U + 1}`], mil:U + ',5'}).zone(D); }, oui:pq, non:() => piege + pq}); } }, undefined, 'chiffre'),
+        apres:() => { S.svg.textContent = ''; c09_montre(S, U, U + 1, D, dec(x), {chiffres:true, zones:[`on reste à ${U}`, `on va à ${U + 1}`], mil:U + ',5'}).zone(D); }, oui:pq, non:() => piege + pq}); } }, undefined, 'raccourci'),
 
-  /* Deux chiffres après la virgule, à l'unité : un seul décide. Le piège 9,49 → 9,5 → 10 est attaqué de face : pari, loupe sur la ligne, puis la raison. */
+  /* Deux chiffres après la virgule, à l'unité : un seul décide. Pari sur 9,49, loupe sur la ligne, puis la raison. (Le piège « arrondir deux fois » attend qu'il sache arrondir au dixième : page 'deuxfois'.) */
   sc([], async S => { c09_seul(); S.svg.append(tx(170, 150, '9,49', 'etiq', 76));
     const P = await c09_pari(S, 'Un nombre avec deux chiffres après la virgule. 9,49 arrondi à l’unité : ton pari ?', [{h:'9', v:'b'}, {h:'10', v:'x'}]);
     c09_vide(S); const sv = S.svg; sv.classList.add('stable'); cadre(S, 22, 124); const Z = c09_zoom(S, {lo:9, hi:10, y:70, chiffres:true}); Z.milieu('le milieu : 9,5', 30);
@@ -210,13 +219,11 @@ const CA = [
         sv.querySelector('.c09gr').lastChild.remove(); const Z2 = c09_zoom(S, {lo:'9,4', hi:'9,5', y:190, dy:60}); Z2.marque(9, '9,49'); Z2.ecart(9, 10, 'il manque 1 centième'); Z2.g.append(s('line', {x1:Z2.px(10), y1:160, x2:Z2.px(10), y2:206, class:'mi'})); },
       oui:'49 centièmes, c’est moins que 50. 9,49 est juste avant le milieu. Regarde le zoom, en bas.',
       non:() => '49 centièmes, c’est moins que 50. 9,49 est juste avant le milieu. Regarde le zoom, en bas.'});
-    $('vif').className = 'gros'; S.vif('9,49 ≈ 9'); S.ask('9,49 est avant le milieu : il est plus près de 9.');
-    S.note(P.v === 'b' ? 'Oui. Ton pari était bon : 9,49 arrondi à l’unité, c’est 9.' : 'Regarde. Ton pari était 10. Peut-être : 9,49, puis 9,5, puis 10 ? Mais 9,49 n’a pas atteint le milieu. Arrondi à l’unité : 9.', P.v !== 'b'); await S.suite();
+    $('vif').className = 'gros'; S.vif('9,49 ≈ 9'); S.ask('9,49 est avant le milieu : il est plus près de 9.');
+    S.note(P.v === 'b' ? 'Oui. Ton pari était bon : 9,49 arrondi à l’unité, c’est 9.' : 'Regarde. Tu avais parié 10. Mais 9,49 n’a pas atteint le milieu. Arrondi à l’unité : 9.', P.v !== 'b'); await S.suite();
     c09_vide(S); S.svg.classList.add('stable'); cadre(S, 56, 224); S.svg.append(c09_chiffres(170, 150, '9,49', 84, {rond:2, gris:3}), tx(170, 204, 'le chiffre juste après la virgule', 'etiq c09b', 16));
     S.ask('Pour arrondir à l’unité, un seul chiffre décide : celui juste après la virgule.'); S.note('Dans 9,49, c’est le 4 : avant le milieu. On reste à 9. Le dernier 9 ne compte pas : il est trop petit pour faire passer le milieu.'); await S.suite();
-    c09_vide(S); S.svg.classList.add('stable'); cadre(S, 50, 230); S.svg.append(tx(170, 96, '9,49 → 9,5 → 10', 'etiq c09g', 30), tx(170, 124, 'deux arrondis à la suite : faux', 'etiq c09k', 16), tx(170, 180, '9,49 → 9', 'etiq', 36), tx(170, 210, 'un seul arrondi : juste', 'etiq c09v', 16));
-    S.ask('Le piège : arrondir deux fois de suite.'); S.note('9,49, puis 9,5, puis 10 : à chaque fois, on pousse un peu. À la fin, on a sauté par-dessus le milieu. On arrondit une seule fois, depuis le vrai nombre.'); await S.suite();
-    for(const [n, U, bon, pq, piege] of [['7,51', 7, 8, 'Le chiffre juste après la virgule est 5 : le milieu est atteint. On va à 8.', 'Tu as choisi 7 : tu as coupé. '], ['3,46', 3, 3, 'Le chiffre juste après la virgule est 4 : avant le milieu. On reste à 3.', 'Peut-être : 3,46, puis 3,5, puis 4 ? On arrondit une seule fois. '], ['6,08', 6, 6, 'Le chiffre juste après la virgule est 0 : on reste à 6.', 'Tu as regardé le 8. Ce n’est pas lui qui décide. ']]){
+    for(const [n, U, bon, pq, piege] of [['7,51', 7, 8, 'Le chiffre juste après la virgule est 5 : le milieu est atteint. On va à 8.', 'Tu as choisi 7 : tu as coupé. '], ['3,46', 3, 3, 'Le chiffre juste après la virgule est 4 : avant le milieu. On reste à 3.', 'Tu as choisi 4. Le 6 ne compte pas : il est trop petit. '], ['6,08', 6, 6, 'Le chiffre juste après la virgule est 0 : on reste à 6.', 'Tu as regardé le 8. Ce n’est pas lui qui décide. ']]){
       c09_vide(S); S.svg.classList.add('stable'); cadre(S, 24, 232); const ch = s('g'); S.svg.append(ch); ch.append(c09_chiffres(170, 158, n, 84));
       await c09_q(S, {q:`${n} arrondi à l’unité, c’est…`, opts:[String(U), String(U + 1)], bon:String(bon), fixe:true,
         apres:() => { ch.textContent = ''; ch.append(c09_chiffres(170, 76, n, 56, {rond:2, gris:3})); const Z3 = c09_zoom(S, {lo:U, hi:U + 1, y:186, chiffres:true}); Z3.milieu('le milieu', 52); Z3.marque(+n.replace(',', '.')*10 - 10*U, ''); },
@@ -239,7 +246,7 @@ const CA = [
     await c09_e(S, Z2, {but:'Entre 2,3 et 2,4 : dix petits pas de 1 centième. Glisse la flèche jusqu’à 2,37.', nomme:() => `Là, c’est ${dec(230 + Z2.i(), 100)}. Je veux 2,37.`, indice:'2,3, c’est 2,30. Pars de 2,30. Avance de 7 petits pas : 2,31 · 2,32 · … · 2,37.', montre:'7 petits pas depuis 2,30 : 2,37.'});
     Z2.nomme('2,37'); await Z2.sauts(7);
     await c09_q(S, {q:'2,37 est plus près de…', opts:['2,3', '2,4'], bon:'2,4', fixe:true, oui:'7 petits pas depuis 2,3. 3 petits pas jusqu’à 2,4. Le plus près : 2,4.', non:() => 'Tu as coupé le 7. Mais 2,3 est à 7 petits pas, et 2,4 à 3 seulement. Le plus près : 2,4.'});
-    c09_vide(S); S.svg.classList.add('stable'); cadre(S, 50, 236); S.svg.append(tx(170, 80, 'à l’unité', 'etiq doux', 17), tx(170, 122, '2,37 ≈ 2', 'etiq', 38), tx(170, 172, 'au dixième', 'etiq doux', 17), tx(170, 214, '2,37 ≈ 2,4', 'etiq', 38));
+    c09_vide(S); S.svg.classList.add('stable'); cadre(S, 50, 236); S.svg.append(tx(170, 80, 'à l’unité', 'etiq doux', 17), tx(170, 122, '2,37 ≈ 2', 'etiq', 38), tx(170, 172, 'au dixième', 'etiq doux', 17), tx(170, 214, '2,37 ≈ 2,4', 'etiq', 38));
     S.ask('Le même nombre, arrondi de deux façons.'); S.note('À l’unité : entre deux nombres entiers. Au dixième : entre deux nombres à 1 chiffre après la virgule. On dit toujours à quoi on arrondit.'); await S.suite(); }, undefined, 'voisins'),
 
   /* 3. Au dixième, avec le raccourci. Pour chaque nombre : il trouve d'abord les deux voisins, puis le plus près. Un qui reste, un qui va au-dessus, et un milieu aux centièmes (0,45). */
@@ -250,12 +257,24 @@ const CA = [
         apres:() => { ch.remove(); Z = c09_zoom(S, {lo, hi, titre:`Zoom entre ${lo} et ${hi}`}); Z.marque(C, X); },
         oui:`${X} a dépassé ${lo}. Il n’est pas arrivé à ${hi}. Ses deux voisins, au dixième : ${lo} et ${hi}.`,
         non:r => r === 'x1' ? `${U} et ${U + 1} : ses voisins à l’unité. Au dixième, on garde 1 chiffre : ${lo} et ${hi}.` : `Eux ont 2 chiffres après la virgule. Au dixième, on en garde 1 : ${lo} et ${hi}.`});
-      await c09_q(S, {q:`Lequel est le plus près de ${X} ?`, opts:[lo, hi], bon, fixe:true, apres:() => { Z.chemin(C); Z.milieu('le milieu : ' + dec(10*T + 5, 100)); },
-        oui:`Le chiffre d’après est ${C} : ${c09_pas(C)} depuis ${lo}. ` + (C < 5 ? `Avant le milieu : on reste à ${lo}.` : C === 5 ? `Pile au milieu : la règle dit d’aller au-dessus, à ${hi}.` : `Le milieu est dépassé : on va à ${hi}.`),
+      await c09_q(S, {q:`${X} arrondi au dixième, c’est…`, opts:[lo, hi], bon, fixe:true, apres:() => { Z.chemin(C); Z.milieu('le milieu : ' + dec(10*T + 5, 100)); },
+        oui:C === 5 ? `5 petits pas de chaque côté : pile au milieu. La règle : on va au-dessus, à ${hi}.` : `Le chiffre d’après est ${C} : ${c09_pas(C)} depuis ${lo}. ` + (C < 5 ? `Avant le milieu : on reste à ${lo}.` : `Le milieu est dépassé : on va à ${hi}.`),
         non:r => r === lo ? `Tu as choisi ${lo} : tu as coupé le ${C}. Mais ${c09_pas(C)}, ` + (C === 5 ? `c’est pile le milieu : la règle dit d’aller au-dessus, à ${hi}.` : `c’est après le milieu. Le plus près : ${hi}.`) : `Tu as choisi ${hi}. Mais le chiffre d’après est ${C} : ${c09_pas(C)} seulement depuis ${lo}. Avant le milieu : on reste à ${lo}.`});
       $('vif').className = 'gros'; S.vif(`${X} ≈ ${bon}`);
       if(t === 2){ S.ask('Au dixième, c’est le même raccourci qu’à l’unité.'); S.note('On garde 1 chiffre après la virgule. Le chiffre d’après décide. 0 à 4 : on reste. 5 à 9 : on va au dixième d’au-dessus.'); await S.suite(); } } },
     v => { if(v.x % 10 === 0) v.x += 1; if(Math.floor(v.x/10) % 10 === 9) v.x -= 10; }),
+
+  /* Le piège : arrondir deux fois de suite. Il fait lui-même les deux arrondis (il sait maintenant arrondir au dixième), puis l'arrondi direct : pas le même résultat. */
+  sc([], async S => { c09_seul(); const sv = S.svg; sv.classList.add('stable'); cadre(S, 50, 230); const T = tx(170, 152, '3,46', 'etiq', 44); sv.append(T);
+    await c09_q(S, {q:'Léo veut arrondir 3,46 à l’unité. Il commence au dixième. 3,46 arrondi au dixième, c’est…', opts:['3,4', '3,5'], bon:'3,5', fixe:true, apres:() => { T.textContent = '3,46 → 3,5'; },
+      oui:'Le chiffre d’après est 6 : le milieu est dépassé. Au dixième : 3,5.', non:() => 'Tu as choisi 3,4 : tu as coupé le 6. Mais 6 petits pas, c’est après le milieu. Au dixième : 3,5.'});
+    await c09_q(S, {q:'Puis Léo arrondit 3,5 à l’unité. Il trouve…', opts:['3', '4'], bon:'4', fixe:true, apres:() => { T.textContent = '3,46 → 3,5 → 4'; T.setAttribute('font-size', 36); },
+      oui:'3,5 est pile au milieu : on va au-dessus. Léo trouve 4.', non:() => 'Tu as choisi 3. Mais 3,5 est pile au milieu : on va au-dessus. Léo trouve 4.'});
+    T.textContent = '3,46'; T.setAttribute('font-size', 76);
+    await c09_q(S, {q:'Léo trouve 4. Et toi, en une seule fois ? 3,46 arrondi à l’unité, c’est…', opts:['3', '4'], bon:'3', fixe:true, apres:() => { sv.textContent = ''; c09_montre(S, 3, 4, 4.6, '3,46', {mil:'3,5'}); },
+      oui:'3,46 est avant le milieu. Le plus près : 3. Léo s’est trompé.', non:() => 'Tu as choisi 4, comme Léo. Mais 3,46 est avant le milieu. Le plus près : 3.'});
+    c09_vide(S); S.svg.classList.add('stable'); cadre(S, 50, 230); S.svg.append(tx(170, 92, '3,46 → 3,5 → 4', 'etiq c09g', 30), tx(170, 120, 'deux arrondis à la suite : faux', 'etiq c09k', 16), tx(170, 180, '3,46 → 3', 'etiq', 36), tx(170, 210, 'un seul arrondi : juste', 'etiq c09v', 16));
+    S.ask('Le piège de Léo : arrondir deux fois de suite.'); S.note('À chaque fois, il pousse un peu. À la fin, il a sauté par-dessus le milieu. On arrondit une seule fois, depuis le vrai nombre.'); await S.suite(); }, undefined, 'deuxfois'),
 
   /* 4. Quand le 9 déborde. D'abord : qu'y a-t-il après 2,9 ? Le tableau le montre cran par cran (9 dixièmes, 10 dixièmes, 1 unité de plus). Puis il pose 2,96 entre 2,9 et 3,0. Puis 3,0 = 3. Puis 4,97 et 9,5. */
   sc([], async S => { c09_seul(); const sv = S.svg; sv.classList.add('stable'); cadre(S, 30, 262);
@@ -269,7 +288,7 @@ const CA = [
     await c09_e(S, Z2, {but:'Arrondis 2,96 au dixième. Ses deux voisins : 2,9 et 3,0. Glisse la flèche jusqu’à 2,96.', nomme:() => `Là, c’est ${dec(290 + Z2.i(), 100)}. Je veux 2,96.`, indice:'2,9, c’est 2,90. Pars de 2,90. Chaque petit pas : 1 centième. Avance de 6 petits pas.', montre:'6 petits pas depuis 2,90 : 2,96.'});
     Z2.nomme('2,96'); await Z2.sauts(6);
     await c09_q(S, {q:'2,96 est plus près de…', opts:['2,9', '3,0'], bon:'3,0', fixe:true, oui:'6 petits pas depuis 2,9. 4 petits pas jusqu’à 3,0. 2,96 arrondi au dixième : 3,0.', non:() => 'Tu as choisi 2,9 : tu as coupé le 6. Mais 2,9 est à 6 petits pas, et 3,0 à 4 seulement. 2,96 arrondi au dixième : 3,0.'});
-    $('vif').className = 'gros'; S.vif('3,0 = 3'); S.ask('3,0 et 3 : c’est le même nombre.'); S.note('Un zéro à la fin ne change rien. Ici, on écrit 3,0 pour montrer qu’on a arrondi au dixième : 1 chiffre après la virgule.'); await S.suite();
+    $('vif').className = 'gros'; S.vif('3,0 = 3'); S.ask('3,0 et 3 : c’est le même nombre.'); S.note('Après la virgule, un zéro à la fin ne change rien. Ici, on écrit 3,0 pour montrer qu’on a arrondi au dixième : 1 chiffre après la virgule.'); await S.suite();
     c09_vide(S); S.svg.append(tx(170, 150, '4,97', 'etiq', 76));
     await c09_q(S, {q:'4,97 arrondi au dixième, c’est…', opts:[{h:'5,0', v:'b'}, {h:'4,9', v:'x1'}, {h:'4,10', v:'x2'}], apres:() => { S.svg.textContent = ''; c09_montre(S, '4,9', '5,0', 7, '4,97', {mil:'4,95'}); },
       oui:'Le chiffre d’après est 7 : le milieu est dépassé. On va au dixième d’au-dessus. Après 4,9 vient 5,0.',
@@ -283,41 +302,47 @@ const CA = [
   sc([], async S => { c09_seul(); S.svg.classList.add('stable'); cadre(S, 32, 228); const ch = s('g'); S.svg.append(ch); ch.append(c09_chiffres(170, 156, '0,668', 78)); let Z = null;
     await c09_q(S, {q:'Arrondir <b>au centième</b> : on garde 2 chiffres après la virgule. Les deux voisins de 0,668 ?', opts:[{h:'0,66 et 0,67', v:'b'}, {h:'0,6 et 0,7', v:'x1'}, {h:'0 et 1', v:'x2'}],
       apres:() => { ch.remove(); Z = c09_zoom(S, {lo:'0,66', hi:'0,67', titre:'Zoom entre 0,66 et 0,67'}); Z.marque(8, '0,668'); },
-      oui:'0,668 a dépassé 0,66. Il n’est pas arrivé à 0,67. Entre les deux : dix petits pas de 1 millième.',
+      oui:'0,668 a dépassé 0,66. Il n’est pas arrivé à 0,67. Il est entre les deux.',
       non:r => r === 'x1' ? '0,6 et 0,7 : ses voisins au dixième. Au centième, on garde 2 chiffres : 0,66 et 0,67.' : '0 et 1 : ses voisins à l’unité. Au centième, on garde 2 chiffres : 0,66 et 0,67.'});
-    await c09_q(S, {q:'Lequel est le plus près de 0,668 ?', opts:['0,66', '0,67'], bon:'0,67', fixe:true, apres:() => { Z.chemin(8); Z.milieu('le milieu : 0,665'); },
+    c09_vide(S); S.svg.classList.add('stable'); cadre(S, 32, 228); Z = c09_zoom(S, {lo:'0,66', hi:'0,67', titre:'Zoom entre 0,66 et 0,67', fleche:true, but:8});
+    await c09_e(S, Z, {but:'Ici, chaque petit pas : 1 millième. Glisse la flèche jusqu’à 0,668.', nomme:() => `Là, c’est ${Z.i() === 10 ? '0,67' : Z.i() ? '0,66' + Z.i() : '0,66'}. Je veux 0,668.`, indice:'0,66, c’est 0,660. Pars de 0,660. Avance de 8 petits pas : 0,661 · 0,662 · … · 0,668.', montre:'8 petits pas depuis 0,660 : 0,668.'});
+    Z.nomme('0,668');
+    await c09_q(S, {q:'0,668 est plus près de…', opts:['0,66', '0,67'], bon:'0,67', fixe:true, apres:() => { Z.chemin(8); Z.milieu('le milieu : 0,665'); },
       oui:'Le chiffre d’après est 8 : 8 petits pas depuis 0,66. Le milieu est dépassé. 0,668 arrondi au centième : 0,67.', non:() => 'Tu as choisi 0,66 : tu as coupé le 8. Mais 0,66 est à 8 petits pas, et 0,67 à 2 seulement. 0,668 arrondi au centième : 0,67.'});
+    c09_vide(S); S.svg.append(tx(170, 150, '4,823', 'etiq', 70));
+    await c09_q(S, {q:'4,823 arrondi au centième, c’est…', opts:[{h:'4,82', v:'b'}, {h:'4,83', v:'x1'}, {h:'4,8', v:'x2'}], apres:() => { S.svg.textContent = ''; c09_montre(S, '4,82', '4,83', 3, '4,823', {mil:'4,825'}); },
+      oui:'Le chiffre d’après est 3 : avant le milieu. On reste à 4,82.',
+      non:r => r === 'x1' ? 'Tu as choisi 4,83. Mais le chiffre d’après est 3 : avant le milieu. On reste à 4,82.' : '4,8, c’est arrondi au dixième. Au centième, on garde 2 chiffres. Le chiffre d’après est 3 : on reste à 4,82.'});
     c09_vide(S); S.svg.classList.add('stable'); cadre(S, 30, 250); const ec = s('g'), res = s('g');
     S.svg.append(s('rect', {x:36, y:40, width:268, height:156, rx:18, class:'c09calc'}), s('rect', {x:52, y:56, width:236, height:84, rx:10, class:'c09ecran'}), tx(66, 78, '2 ÷ 3 =', 'etiq doux g', 16), ec, res);
     for(let k = 0; k < 5; k++) S.svg.append(s('rect', {x:58 + 46*k, y:154, width:38, height:28, rx:7, class:'c09key'})); ec.append(c09_chiffres(170, 126, '0,666666…', 34));
     S.ask('Tu partages 2 € entre 3 amis. Tu tapes 2 ÷ 3. La calculatrice affiche 0,666666…'); S.note('Les trois petits points veulent dire : les 6 continuent, sans jamais s’arrêter. Impossible de tout écrire. Alors on arrondit.'); await S.suite(); c09_efface(S);
     await c09_q(S, {q:'Arrondis 0,666666… au centième : on garde 2 chiffres après la virgule.', opts:[{h:'0,67', v:'b'}, {h:'0,66', v:'x1'}, {h:'0,7', v:'x2'}],
-      apres:() => { ec.textContent = ''; ec.append(c09_chiffres(170, 126, '0,666666…', 34, {garde:4, rond:4, gris:5})); res.append(tx(170, 232, '0,666666… ≈ 0,67', 'etiq', 25)); },
+      apres:() => { ec.textContent = ''; ec.append(c09_chiffres(170, 126, '0,666666…', 34, {garde:4, rond:4, gris:5})); res.append(tx(170, 232, '0,666666… ≈ 0,67', 'etiq', 25)); },
       oui:'On garde 0,66. Le chiffre d’après est un 6 : le milieu est dépassé. On va au centième d’au-dessus : 0,67. Les 6 plus loin ne comptent pas.',
       non:r => r === 'x1' ? 'Tu as coupé. Mais le chiffre d’après est un 6 : le milieu est dépassé. On va au centième d’au-dessus : 0,67.' : '0,7, c’est arrondi au dixième : 1 seul chiffre après la virgule. Au centième, on en garde 2. Le chiffre d’après est un 6 : 0,67.'});
-    S.ask('Chacun reçoit à peu près 0,67 € : 67 centimes.'); S.note(`Le résultat n’est pas exactement 0,67 : on écrit le signe ${c09_sig}, pas le signe « = ».`); await S.suite(); }),
+    S.ask('Chacun reçoit à peu près 0,67 € : 67 centimes.'); S.note(`Ce n’est pas exactement 0,67 : on écrit le signe ${c09_sig}. En pièces : 67, 67 et 66 centimes.`); await S.suite(); }),
 
   /* 6. Dans sa vie. L'essence, au centime : une fois on va au-dessus, une fois on reste. Les tee-shirts : il arrondit, il compte de 20 en 20 en les touchant, puis il dit si le vrai total est un peu plus ou un peu moins. */
   sc([], async S => { c09_seul();
     const pompe = (n, apr) => { S.svg.classList.add('stable'); cadre(S, 32, 228); const ec = s('g'), res = s('g'); S.svg.append(s('rect', {x:60, y:36, width:220, height:128, rx:14, class:'c09ecran'}), tx(170, 62, 'essence · 1 litre', 'etiq doux', 15), ec, tx(170, 152, 'euros', 'etiq doux', 15), res); ec.append(c09_chiffres(170, 124, n, 56));
       return () => { ec.textContent = ''; ec.append(c09_chiffres(170, 124, n, 56, {garde:4, rond:4})); res.append(tx(170, 212, `${n} € ≈ ${apr} €`, 'etiq', 26)); }; };
     let fin = pompe('1,859', '1,86');
-    await c09_q(S, {q:'L’essence : 1,859 € le litre. Tu prends 1 litre. À la caisse, tu paies…', opts:[{h:'1,86 €', v:'b'}, {h:'1,85 €', v:'x1'}, {h:'1,859 €', v:'x2'}], apres:() => fin(),
-      oui:'La plus petite pièce, c’est 1 centime : impossible de payer des millièmes. On arrondit au centime : 2 chiffres après la virgule, comme au centième. Le chiffre d’après est 9 : 1,86 €.',
-      non:r => r === 'x1' ? 'Tu as coupé le 9. Mais 9 millièmes, c’est après le milieu : on va au centime d’au-dessus. 1,86 €.' : '1,859 € a 3 chiffres après la virgule. La plus petite pièce, c’est 1 centime : 2 chiffres seulement. Le chiffre d’après est 9 : 1,86 €.'});
+    await c09_q(S, {q:'L’essence : 1,859 € le litre. Tu prends 1 litre. La plus petite pièce, c’est 1 centime. Tu paies…', opts:[{h:'1,86 €', v:'b'}, {h:'1,85 €', v:'x1'}, {h:'1,859 €', v:'x2'}], apres:() => fin(),
+      oui:'Ici, pas le choix : 1,859 € n’existe pas en pièces. La caisse arrondit au centime. Le chiffre d’après est 9 : 1,86 €.',
+      non:r => r === 'x1' ? 'La caisse arrondit au centime. Toi, tu as coupé le 9. Mais 9, c’est après le milieu : 1,86 €.' : 'D’habitude, tu paies le vrai prix. Mais 1,859 € n’existe pas en pièces. Ici, la caisse arrondit au centime. Le chiffre d’après est 9 : 1,86 €.'});
     c09_vide(S); fin = pompe('1,744', '1,74');
     await c09_q(S, {q:'Une autre station : 1,744 € le litre. Pour 1 litre, tu paies…', opts:[{h:'1,74 €', v:'b'}, {h:'1,75 €', v:'x1'}, {h:'1,744 €', v:'x2'}], apres:() => fin(),
       oui:'On garde 1,74. Le chiffre d’après est 4 : avant le milieu. On reste à 1,74 €.',
-      non:r => r === 'x1' ? 'Tu es allé au-dessus. Mais le chiffre d’après est 4 : avant le milieu. On reste à 1,74 €. Arrondir, ce n’est pas toujours aller au-dessus.' : 'Impossible de payer des millièmes d’euro. On garde 2 chiffres après la virgule. Le chiffre d’après est 4 : on reste à 1,74 €.'});
+      non:r => r === 'x1' ? 'Tu es allé au-dessus. Mais le chiffre d’après est 4 : avant le milieu. On reste à 1,74 €. Arrondir, ce n’est pas toujours aller au-dessus.' : '1,744 € n’existe pas en pièces. La caisse arrondit au centime. Le chiffre d’après est 4 : on reste à 1,74 €.'});
     c09_vide(S); S.svg.classList.add('stable'); cadre(S, 16, 226); const A = c09_tee(S, '19,90 €', 20), bas = s('g'); S.svg.append(bas);
-    await c09_q(S, {q:'5 tee-shirts à 19,90 € chacun. Pour compter vite : 19,90 €, c’est tout près de…', opts:[{h:'20 €', v:'b'}, {h:'19 €', v:'x1'}, {h:'10 €', v:'x2'}], apres:() => A.tag('≈ 20 €'),
+    await c09_q(S, {q:'5 tee-shirts à 19,90 € chacun. Pour compter vite : 19,90 €, c’est tout près de…', opts:[{h:'20 €', v:'b'}, {h:'19 €', v:'x1'}, {h:'10 €', v:'x2'}], apres:() => A.tag('≈ 20 €'),
       oui:'Il manque 10 centimes pour faire 20 €. C’est tout près.', non:r => r === 'x1' ? '19 € est à 90 centimes. 20 € est à 10 centimes seulement. Le plus près : 20 €.' : '10 €, c’est bien trop loin : presque la moitié du prix. Il manque seulement 10 centimes pour faire 20 €.'});
     A.touche();
     await c09_e(S, A, {but:'Cinq fois 20 €. Touche les tee-shirts, un par un : on compte de 20 en 20.', nomme:() => A.k() ? `Tu as compté ${plu(A.k(), 'tee-shirt')} : ${20*A.k()} €. Il en reste ${5 - A.k()}.` : 'Touche le premier tee-shirt : 20 €.', indice:'Chaque tee-shirt ajoute 20 : 20, 40, 60, 80, 100.', montre:'20, 40, 60, 80, 100.'});
     bas.append(tx(170, 168, 'à peu près 100 €', 'etiq', 28));
-    await c09_q(S, {q:'À peu près 100 €. Mais chaque prix a été arrondi au-dessus. Le vrai total : moins que 100 €, ou plus ?', opts:[{h:'Moins', v:'b'}, {h:'Plus', v:'x1'}, {h:'Pile 100 €', v:'x2'}], apres:() => bas.append(tx(170, 206, 'vrai total : 99,50 €', 'etiq c09m', 20)),
-      oui:'Chaque tee-shirt coûte 10 centimes de moins que 20 €. Le vrai total est un peu en dessous : 99,50 €. Avec 100 €, tu as assez.',
-      non:r => r === 'x1' ? '20 €, c’est un peu plus que le vrai prix. Donc le vrai total est un peu moins que 100 € : 99,50 €.' : '100 €, c’est un à-peu-près. Chaque tee-shirt coûte 10 centimes de moins que 20 €. Le vrai total : 99,50 €.'}); }),
+    await c09_q(S, {q:'Chaque prix a été arrondi au-dessus. Le vrai total : moins que 100 €, ou plus ?', opts:[{h:'Moins', v:'b'}, {h:'Plus', v:'x1'}, {h:'Pile 100 €', v:'x2'}], apres:() => { bas.append(tx(170, 195, '5 fois 10 centimes = 50 centimes', 'etiq c09m', 16), tx(170, 218, '100 € moins 50 centimes = 99,50 €', 'etiq c09m', 16)); },
+      oui:'Chaque prix : 10 centimes de moins que 20 €. Les cinq : 50 centimes de moins.'}); }),
 
   /* Quand l'à-peu-près tombe pile sur son argent : de quel côté a-t-il arrondi ? Deux paniers, le même total rond (10 €), deux réponses opposées. */
   sc([], async S => { c09_seul();
@@ -338,32 +363,35 @@ const CA = [
    Un tirage par partie (c09_tir) : parmi les questions « unité sur la ligne » et « au dixième », l'une reste en dessous et l'autre va au-dessus. Toujours monter, ou toujours couper, ne suffit pas. */
 let c09_T = null;
 const c09_tir = S => { if(!c09_T || typeof S.q !== 'number' || S.q <= c09_T.q) c09_T = {haut:Math.random() < .5}; c09_T.q = typeof S.q === 'number' ? S.q : 99; return c09_T; };
+/* un nombre du défi ne revient pas au passage suivant : on tire parmi ceux qu'il n'a pas encore vus */
+const c09_vus = {};
+const c09_neuf = (cle, L) => { const V = c09_vus[cle] = c09_vus[cle] || []; let R = L.filter(x => !V.includes(String(x))); if(!R.length){ const d = V[V.length - 1]; V.length = 0; R = L.filter(x => String(x) !== d); } const x = pick(R); V.push(String(x)); return x; };
 const DA = [
-  QD('Le signe « à peu près égal »', 'signe', S => { const [x, z, bon, pq] = pick([['5,90 €', '6 €', 'ap', 'Il manque 10 centimes pour faire 6 € : tout près, mais pas pareil.'], ['3,5', '3,50', 'eg', 'Un zéro à la fin ne change rien : c’est exactement le même nombre.'], ['7,05 €', '7 €', 'ap', 'Il y a 5 centimes de plus que 7 € : tout près, mais pas pareil.'], ['0,80 €', '0,8 €', 'eg', 'Un zéro à la fin ne change rien : c’est exactement le même prix.'], ['9,95 €', '10 €', 'ap', 'Il manque 5 centimes pour faire 10 € : tout près, mais pas pareil.']]); let m;
+  QD('Égal, ou à peu près', 'signe', S => { const [x, z, bon, pq] = c09_neuf('signe', [['5,90 €', '6 €', 'ap', 'Il manque 10 centimes pour faire 6 € : tout près, mais pas pareil.'], ['3,5', '3,50', 'eg', 'Après la virgule, un zéro à la fin ne change rien : c’est exactement le même nombre.'], ['7,05 €', '7 €', 'ap', 'Il y a 5 centimes de plus que 7 € : tout près, mais pas pareil.'], ['0,80 €', '0,8 €', 'eg', 'Après la virgule, un zéro à la fin ne change rien : c’est exactement le même prix.'], ['9,95 €', '10 €', 'ap', 'Il manque 5 centimes pour faire 10 € : tout près, mais pas pareil.']]); let m;
     return qcm(S, {q:'Quel signe va entre les deux ?', opts:[{h:'<span class="gsg">=</span>', v:'eg'}, {h:'<span class="gsg" data-dit="à peu près égal">≈</span>', v:'ap'}], bon, fixe:true, garde:true,
       avant:() => { c09_seul(); S.svg.classList.add('stable'); cadre(S, 50, 200); m = tx(170, 128, '?', 'etiq doux', 46); S.svg.append(tx(136, 124, x, 'etiq dr', 34), m, tx(204, 124, z, 'etiq g', 34)); },
       apres:() => { m.textContent = bon === 'ap' ? '≈' : '='; m.setAttribute('class', 'etiq c09b'); m.setAttribute('font-size', 56); }, pq:pq + (bon === 'ap' ? ' On met le signe « à peu près égal ».' : ' On met le signe « = ».')}); }),
-  QD('Arrondir à l’unité, sur la ligne', 2, S => { c09_seul(); const haut = c09_tir(S).haut, x = pick(haut ? [57, 76, 19, 88, 36] : [71, 34, 52, 81, 14]), U = Math.floor(x/10), D = x % 10, bon = Math.round(x/10), A = ligne(S, {max:10, n:1, but:bon}); S.svg.classList.add('stable'); cadre(S, 90, 252); A.pose(bon > 5 ? 0 : 10); c09_repere(S, x);
-    return uneFois(S, A, `Arrondis ${dec(x)} à l’unité : place la flèche sur le nombre entier le plus près.`, `${dec(x)} : ${c09_pas(D)} depuis ${U}, et ${c09_pas(10 - D)} jusqu’à ${U + 1}. Le plus près : ${bon}. La flèche y est maintenant.`); }),
-  QD('Le chiffre juste après la virgule décide', 'chiffre', S => { c09_seul(); const x = pick([86, 67, 58, 77, 39]), U = Math.floor(x/10), D = x % 10;
-    return qcm(S, {q:`${dec(x)} arrondi à l’unité, c’est…`, opts:[{h:String(U + 1), v:'b'}, {h:String(U), v:'x1'}, {h:U + ',5', v:'x2'}], avant:() => S.svg.append(tx(170, 150, dec(x), 'etiq', 76)),
-      apres:() => { S.svg.textContent = ''; c09_montre(S, U, U + 1, D, dec(x), {chiffres:true, zones:[`on reste à ${U}`, `on va à ${U + 1}`], mil:U + ',5'}).zone(D); }, pq:`Le chiffre juste après la virgule est ${D} : ${c09_pas(D)} depuis ${U}. Le milieu est dépassé : on va à ${U + 1}.`}); }),
-  QD('Deux chiffres après la virgule : un seul décide', 'deux', S => { c09_seul(); const [n, U] = pick([['5,48', 5], ['8,47', 8], ['1,49', 1], ['2,45', 2], ['6,48', 6]]);
+  QD('Arrondir à l’unité, sur la ligne', 2, S => { c09_seul(); const haut = c09_tir(S).haut, x = c09_neuf('ligne' + haut, haut ? [57, 76, 19, 88, 36] : [71, 34, 52, 81, 14]), U = Math.floor(x/10), D = x % 10, bon = Math.round(x/10), A = ligne(S, {max:10, n:1, but:bon}); S.svg.classList.add('stable'); cadre(S, 90, 252); A.pose(bon > 5 ? 0 : 10); c09_repere(S, x);
+    return uneFois(S, A, `Arrondis ${dec(x)} à l’unité : place la flèche sur le nombre entier le plus près.`, () => { c09_loupe(S, U, D); return `Ta flèche était sur ${A.i()}. Regarde le zoom : ${bon} est à ${c09_pas(Math.min(D, 10 - D))} seulement.`; }); }),
+  QD('Pile au milieu', 'milieu', S => { c09_seul(); const x = c09_neuf('milieu', [65, 25, 15, 55, 125]), U = Math.floor(x/10);
+    return qcm(S, {q:`${dec(x)} arrondi à l’unité, c’est…`, opts:[{h:String(U + 1), v:'b'}, {h:String(U), v:'x1'}, {h:dec(x + 1), v:'x2'}], avant:() => S.svg.append(tx(170, 150, dec(x), 'etiq', 76)),
+      apres:() => { S.svg.textContent = ''; c09_montre(S, U, U + 1, 5, '', {mil:dec(x)}); }, pq:`${dec(x)} est pile au milieu, entre ${U} et ${U + 1} : 5 petits pas de chaque côté. La règle : au milieu, on va au-dessus. Ici, ${U + 1}.`}); }),
+  QD('Un chiffre décide', 'deux', S => { c09_seul(); const [n, U] = c09_neuf('deux', [['5,48', 5], ['8,47', 8], ['1,49', 1], ['2,45', 2], ['6,48', 6]]);
     return qcm(S, {q:`${n} arrondi à l’unité, c’est…`, opts:[{h:String(U), v:'b'}, {h:String(U + 1), v:'x1'}, {h:U + ',5', v:'x2'}], avant:() => S.svg.append(tx(170, 150, n, 'etiq', 76)),
       apres:() => { S.svg.textContent = ''; S.svg.classList.add('stable'); cadre(S, 24, 232); S.svg.append(c09_chiffres(170, 76, n, 56, {rond:2, gris:3})); const Z = c09_zoom(S, {lo:U, hi:U + 1, y:186, chiffres:true}); Z.milieu('le milieu', 52); Z.marque(+n.replace(',', '.')*10 - 10*U, ''); },
       pq:`Un seul chiffre décide : le 4, juste après la virgule. Avant le milieu : on reste à ${U}. On arrondit une seule fois.`}); }),
-  QD('Arrondir au dixième', 3, S => { c09_seul(); const haut = !c09_tir(S).haut, x = pick(haut ? [587, 126, 738, 69] : [582, 123, 731, 64]), T = Math.floor(x/10), C = x % 10, X = dec(x, 100), lo = dec(T), hi = dec(T + 1), ent = String(Math.round(x/100));
+  QD('Arrondir au dixième', 3, S => { c09_seul(); const haut = !c09_tir(S).haut, x = c09_neuf('dix' + haut, haut ? [587, 126, 738, 69] : [582, 123, 731, 64]), T = Math.floor(x/10), C = x % 10, X = dec(x, 100), lo = dec(T), hi = dec(T + 1), ent = String(Math.round(x/100));
     return qcm(S, {q:`${X} arrondi au dixième, c’est…`, opts:[{h:haut ? hi : lo, v:'b'}, {h:haut ? lo : hi, v:'x1'}, {h:ent, v:'x2'}], avant:() => S.svg.append(tx(170, 150, X, 'etiq', 76)), apres:() => c09_montre(S, lo, hi, C, X, {mil:dec(10*T + 5, 100)}),
       pq:`Au dixième : 1 chiffre après la virgule. Les voisins : ${lo} et ${hi}. Le chiffre d’après est ${C} : ` + (haut ? `le milieu est dépassé. On va à ${hi}.` : `avant le milieu. On reste à ${lo}.`)}); }),
-  QD('Quand le 9 déborde', 4, S => { c09_seul(); const [n, lo, hi, C, piege] = pick([['6,98', '6,9', '7,0', 8, '6,10'], ['1,97', '1,9', '2,0', 7, '1,10'], ['7,96', '7,9', '8,0', 6, '7,10'], ['0,98', '0,9', '1,0', 8, '0,10'], ['5,99', '5,9', '6,0', 9, '5,10']]);
+  QD('Quand le 9 déborde', 4, S => { c09_seul(); const [n, lo, hi, C, piege] = c09_neuf('neuf', [['6,98', '6,9', '7,0', 8, '6,10'], ['1,97', '1,9', '2,0', 7, '1,10'], ['7,96', '7,9', '8,0', 6, '7,10'], ['0,98', '0,9', '1,0', 8, '0,10'], ['5,99', '5,9', '6,0', 9, '5,10']]);
     return qcm(S, {q:`${n} arrondi au dixième, c’est…`, opts:[{h:hi, v:'b'}, {h:lo, v:'x1'}, {h:piege, v:'x2'}], avant:() => S.svg.append(tx(170, 150, n, 'etiq', 76)), apres:() => c09_montre(S, lo, hi, C, n),
       pq:`Le chiffre d’après est ${C} : le milieu est dépassé. On va au dixième d’au-dessus. Après ${lo} vient ${hi} : 10 dixièmes font 1 unité de plus.`}); }),
-  QD('Arrondir au centième, au centime', 5, S => { c09_seul(); const [q, n, lo, hi, C, autre, pq] = pick([['0,333… arrondi au centième, c’est…', '0,333…', '0,33', '0,34', 3, '0,3', 'On garde 0,33. Le chiffre d’après est 3 : avant le milieu. On reste à 0,33.'],
+  QD('Arrondir au centième, au centime', 5, S => { c09_seul(); const [q, n, lo, hi, C, autre, pq] = c09_neuf('cent', [['0,333… arrondi au centième, c’est…', '0,333…', '0,33', '0,34', 3, '0,3', 'On garde 0,33. Le chiffre d’après est 3 : avant le milieu. On reste à 0,33.'],
       ['L’essence : 1,932 € le litre. Pour 1 litre, tu paies…', '1,932', '1,93', '1,94', 2, '1,932', 'Au centime : 2 chiffres après la virgule. Le chiffre d’après est 2 : avant le milieu. On reste à 1,93 €.'],
       ['0,164 arrondi au centième, c’est…', '0,164', '0,16', '0,17', 4, '0,2', 'On garde 0,16. Le chiffre d’après est 4 : avant le milieu. On reste à 0,16.'],
       ['L’essence : 1,681 € le litre. Pour 1 litre, tu paies…', '1,681', '1,68', '1,69', 1, '1,681', 'Au centime : 2 chiffres après la virgule. Le chiffre d’après est 1 : avant le milieu. On reste à 1,68 €.']]), eu = q.includes('€') ? ' €' : '';
     return qcm(S, {q, opts:[{h:lo + eu, v:'b'}, {h:hi + eu, v:'x1'}, {h:autre + eu, v:'x2'}], avant:() => S.svg.append(tx(170, 150, n, 'etiq', 70)), apres:() => c09_montre(S, lo, hi, n.includes('…') ? 3.3 : C, n), pq}); }),
-  QD('Estimer un total : un peu plus, ou un peu moins ?', 'trop', async S => { c09_seul(); const [PR, r, faux, haut] = pick([[[390, 595], [4, 6], 9, true], [[410, 305], [4, 3], 8, false], [[285, 590], [3, 6], 8, true], [[520, 310], [5, 3], 9, false], [[185, 490], [2, 5], 6, true], [[620, 305], [6, 3], 10, false]]), N = r[0] + r[1], calc = `${r[0]} + ${r[1]} = ${N}`;
+  QD('Estimer un total : un peu plus, ou un peu moins ?', 'trop', async S => { c09_seul(); const [PR, r, faux, haut] = c09_neuf('total', [[[390, 595], [4, 6], 9, true], [[410, 305], [4, 3], 8, false], [[285, 590], [3, 6], 8, true], [[520, 310], [5, 3], 9, false], [[185, 490], [2, 5], 6, true], [[620, 305], [6, 3], 10, false]]), N = r[0] + r[1], calc = `${r[0]} + ${r[1]} = ${N}`;
     S.svg.classList.add('stable'); cadre(S, 30, 200); const bas = s('g'); S.svg.append(c09_tag(96, 70, EURO(PR[0]), 110).g, tx(170, 78, '+', 'etiq', 30), c09_tag(244, 70, EURO(PR[1]), 110).g, bas);
     const ok1 = await qcm(S, {q:`${EURO(PR[0])} + ${EURO(PR[1])}, c’est à peu près…`, opts:[{h:N + ' €', v:'b'}, {h:faux + ' €', v:'x1'}, {h:`${r[0]}${r[1]} €`, v:'x2'}], garde:true, avant:() => {}, apres:() => bas.append(tx(170, 150, calc, 'etiq', 34))});
     if(!ok1){ S.pourquoi = `${EURO(PR[0])}, c’est tout près de ${r[0]} €. ${EURO(PR[1])}, tout près de ${r[1]} €. ${calc} : à peu près ${N} €.`; return false; }
@@ -380,7 +408,7 @@ const C09_PONT = [
     fin:[{h:'9', v:'b'}, {h:'8', v:'x1'}, {h:'8,5', v:'x2'}], nf:{x1:'Tu as coupé le 7. Mais 8,7 est après le milieu. Le plus près : 9.', x2:'8,5, c’est le milieu. On veut le voisin le plus près : 9.'}},
   {X:'3,94', a:'au dixième', lo:'3,9', hi:'4,0', k:4, mil:'3,95', u:d => dec(390 + d, 100), dep:'3,90', vois:[{h:'3,9 et 4,0', v:'b'}, {h:'3 et 4', v:'x1'}, {h:'3,93 et 3,95', v:'x2'}],
     nv:{x1:'3 et 4 : ses voisins à l’unité. Au dixième, on garde 1 chiffre après la virgule : 3,9 et 4,0.', x2:'Eux ont 2 chiffres après la virgule. Au dixième, on en garde 1 : 3,9 et 4,0.'},
-    fin:[{h:'3,9', v:'b'}, {h:'4,0', v:'x1'}, {h:'4', v:'x2'}], nf:{x1:'4,0 est à 6 petits pas. 3,9 est à 4 petits pas seulement. On reste à 3,9.', x2:'4, c’est arrondi à l’unité. Au dixième, on garde 1 chiffre après la virgule. Le plus près : 3,9.'}}];
+    fin:[{h:'3,9', v:'b'}, {h:'4,0', v:'x1'}, {h:'3,8', v:'x2'}], nf:{x1:'4,0 est à 6 petits pas. 3,9 est à 4 petits pas seulement. On reste à 3,9.', x2:'3,8, c’est trop loin : 3,94 est entre 3,9 et 4,0. Le plus près : 3,9.'}}];
 function c09_pont(){ const f = async S => { for(let t = 0; t < C09_PONT.length; t++){ const T = C09_PONT[t], D = T.k, tag = 'Refais-le ici · nombre ' + (t + 1) + ' sur ' + C09_PONT.length; c09_vide(S); S.vif(tag); S.svg.classList.add('stable'); cadre(S, 32, 228);
       const g0 = s('g', null, tx(170, 128, T.X, 'etiq', 76), tx(170, 186, T.a, 'etiq c09b', 24)); S.svg.append(g0);
       await c09_q(S, {q:`À toi, sans aide. Arrondis ${T.X} ${T.a}. D’abord : ses deux voisins ?`, opts:T.vois, oui:`${T.X} a dépassé ${T.lo}. Il n’est pas arrivé à ${T.hi}. Il est entre les deux.`, non:r => T.nv[r]});
@@ -390,7 +418,7 @@ function c09_pont(){ const f = async S => { for(let t = 0; t < C09_PONT.length; 
       await c09_q(S, {q:`Le milieu, c’est ${T.mil}. ${T.X} est…`, opts:[{h:'avant le milieu', v:D < 5 ? 'b' : 'x1'}, {h:'pile au milieu', v:'x2'}, {h:'après le milieu', v:D < 5 ? 'x1' : 'b'}], fixe:true, apres:() => Z.chemin(D),
         oui:`${c09_pas(D)} depuis ${T.lo}. ${c09_pas(10 - D)} jusqu’à ${T.hi}. ` + (D < 5 ? `Le milieu n’est pas atteint.` : `Le milieu est dépassé.`), non:() => `${c09_pas(D)} depuis ${T.lo}. Le milieu, c’est 5 petits pas. ` + (D < 5 ? `${T.X} est avant.` : `${T.X} est après.`)});
       await c09_q(S, {q:`Alors ${T.X} arrondi ${T.a}, c’est…`, opts:T.fin, oui:(D < 5 ? `Avant le milieu : on reste à ${T.lo}.` : `Après le milieu : on va à ${T.hi}.`) + ' On prend le voisin le plus près.', non:r => T.nf[r]});
-      if(t === C09_PONT.length - 1){ $('vif').className = 'gros'; S.vif(`${T.X} ≈ ${T.lo}`); S.ask('Voilà tout le chemin, pour n’importe quel nombre.'); S.note('Je trouve les deux voisins. Je regarde le milieu. Je prends le plus près.'); await S.suite(); } } };
+      if(t === C09_PONT.length - 1){ $('vif').className = 'gros'; S.vif(`${T.X} ≈ ${T.lo}`); S.ask('Voilà tout le chemin, pour n’importe quel nombre.'); S.note('Je trouve les deux voisins. Je regarde le milieu. Je prends le plus près. Pile au milieu : je vais au-dessus.'); await S.suite(); } } };
   f.id = 'pont'; f.pont = C09_PONT; return f; }
 
 /* ───────── le Coup d'œil : des nombres neufs, à l'unité ET au dixième, autant qui restent que d'autres qui vont au-dessus. Chaque erreur reçoit sa raison (c09_PQ). */

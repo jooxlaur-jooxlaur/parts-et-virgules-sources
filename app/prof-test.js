@@ -9,7 +9,7 @@ let nok = 0, nko = 0; const vrai = (c, m) => { if(c) nok++; else { nko++; consol
   const joue = async (stop, faute) => { for(let t = 0; t < 900; t++){ const e = await etat(); if(stop(e)) return e; if(e.ecran !== 'play') return e;
       if(e.next){ await p.locator('#next').click(); continue; }
       if(e.bon !== null && e.ans.some(x => x.v !== undefined)){ const f = faute && faute(e), c = e.ans.find(x => x.v !== undefined && (f ? x.v !== e.bon : x.v === e.bon)); await p.locator(`#ans button[data-v="${c.v}"]`).first().click(); await p.waitForTimeout(30); continue; }
-      if(e.at && e.ans.some(x => x.t === 'Valider')){ await p.evaluate(() => __P.S().at.gagne()); await p.locator('#ans button.agir').click(); await p.waitForTimeout(30); continue; }
+      if(e.at && e.ans.some(x => x.t === 'Valider')){ /* un geste : on le rate aussi quand il faut se tromper (le rappel peut tomber sur un geste) */ const f = !!(faute && faute(e)); await p.evaluate(f => { const A = __P.S().at; f && A.rate ? A.rate() : A.gagne(); }, f); await p.locator('#ans button.agir').click(); await p.waitForTimeout(30); continue; }
       if(e.ans.length === 1 && e.ans[0].agir){ await p.locator('#ans button.agir').click(); continue; }
       await p.waitForTimeout(30); } return etat(); };
   await p.goto('file://' + F + '?test'); await p.waitForTimeout(300);
@@ -38,7 +38,14 @@ let nok = 0, nko = 0; const vrai = (c, m) => { if(c) nok++; else { nko++; consol
   // 7. Lina rate deux questions du défi du chapitre 4 → idées fragiles → carte « À consolider »
   await p.evaluate(() => void __P.jouer(3, __P.CH[3].scenes.length - 1)); let nq = 0; await joue(e => e.ecran !== 'play', e => e.etape === 'defi' && typeof e.q === 'number' && e.q < 2); await sh('defi-fin');
   const fr = await p.evaluate(() => __P.fragiles().map(x => x.idee)); console.log('idées fragiles :', JSON.stringify(fr)); vrai(fr.length >= 1, 'au moins une idée fragile après 2 fautes au défi');
-  await p.evaluate(() => void __P.accueil()); await p.waitForTimeout(200); vrai(await p.locator('#cons').count() === 1, 'carte « À consolider » sur l’accueil'); await sh('accueil-cons');
+  /* nouvelle règle (accueil refait) : la carte « À retravailler » ne vient que pour un chapitre FINI (défi réussi ET toutes les pages faites). Ici Lina a sauté au défi : la carte ne doit pas venir. */
+  await p.evaluate(() => void __P.accueil()); await p.waitForTimeout(200); vrai(await p.locator('#cons').count() === 0, 'pas de carte « À retravailler » tant que la leçon du chapitre n’est pas finie'); await sh('accueil-sans-cons');
+  /* puis la leçon est faite (comme une sauvegarde où le chapitre est fini) : la carte vient */
+  await p.evaluate(() => { const id = __P.CH[3].id; if(__P.save.pages) delete __P.save.pages[id]; __P.save.fait[id] = true; __P.garde(); __P.accueil(); }); await p.waitForTimeout(200);
+  /* une seule carte à la fois : tant qu'une révision est due, c'est elle qui passe d'abord */
+  const nd = await p.evaluate(() => __P.dus().length); if(nd){ vrai(await p.locator('#cons').count() === 0, 'révision due : la carte « À retravailler » attend son tour'); await sh('accueil-revision-dabord');
+    await p.evaluate(() => { __P.CH.forEach(C => { if(__P.save.fait[C.id]) __P.save.rev[C.id] = {b:1, t:Date.now() + 30*864e5}; }); __P.garde(); __P.accueil(); }); await p.waitForTimeout(200); }
+  vrai(await p.locator('#cons').count() === 1, 'carte « À retravailler » sur l’accueil : chapitre fini, aucune révision due'); await sh('accueil-cons');
   await p.locator('#cons').click(); await p.waitForTimeout(200); await sh('cons-depart'); await joue(e => e.ecran !== 'play'); await sh('cons-fin');
   vrai(await p.evaluate(() => __P.fragiles().length === 0), 'plus d’idée fragile après la séance réussie'); await p.evaluate(() => void __P.accueil()); await p.waitForTimeout(150); vrai(await p.locator('#cons').count() === 0, 'la carte a disparu');
   // 8. le défi réussi pose la mission ; 4 heures plus tard l'accueil la redemande

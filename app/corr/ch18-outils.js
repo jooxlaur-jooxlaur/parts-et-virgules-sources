@@ -7,7 +7,7 @@ const C18_CSS = `#scene.c18 .c18carte{fill:var(--carte);stroke:var(--trait2);str
 #scene.c18 .c18fl{fill:none;stroke:var(--haut);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round} #scene.c18 .c18vue{fill:#FFEBD8;stroke:var(--haut);stroke-width:2.5} #scene.c18 .c18lien{stroke:var(--trait2);stroke-width:1.5;stroke-dasharray:3 4} #scene.c18 .c18tire{stroke:var(--haut);stroke-width:4;stroke-linecap:round} #scene.c18 .c18bouton{fill:var(--haut);stroke:#fff;stroke-width:3}
 #scene.c18 .c18el{fill:#D9CFBC;stroke:#B9A78C;stroke-width:1} #scene.c18 .c18el.pris{fill:var(--pris);stroke:var(--haut)} #scene.c18 .c18paq{fill:none;stroke:var(--encre);stroke-width:2.2}
 #scene.c18 .c18mur{fill:none;stroke:var(--encre);stroke-width:4;stroke-linejoin:round} #scene.c18 .c18sol{fill:#FBF5E8} #scene.c18 .c18meuble{fill:#E4DAC5;stroke:var(--trait2);stroke-width:1.5} #scene.c18 .c18orange{stroke:var(--pris);stroke-width:8;stroke-linecap:butt} #scene.c18 .c18regle{fill:#FFF2C9;stroke:#B98A4B;stroke-width:1.5} #scene.c18 .c18tr{stroke:var(--encre);stroke-width:1.8}
-#scene.c18 .c18sirop{fill:var(--pris)} #scene.c18 .c18eau{fill:#B9DDF3} #scene.c18 .c18verre{fill:none;stroke:var(--encre);stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round} #scene.c18 .c18sep{stroke:var(--carte);stroke-width:2} #scene.c18 .c18blanc{fill:#fff;stroke:var(--encre);stroke-width:1.8} #scene.c18 .c18bleu{fill:#3F7FD0;stroke:var(--encre);stroke-width:1.8}
+#scene.c18 .c18sirop{fill:var(--pris)} #scene.c18 .c18eau{fill:#B9DDF3} #scene.c18 .c18jaune{fill:#FFE066;stroke:var(--encre);stroke-width:1.8} #scene.c18 .c18cafe{fill:#C9A27A;stroke:var(--encre);stroke-width:1.8} #scene.c18 .c18verre{fill:none;stroke:var(--encre);stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round} #scene.c18 .c18sep{stroke:var(--carte);stroke-width:2} #scene.c18 .c18blanc{fill:#fff;stroke:var(--encre);stroke-width:1.8} #scene.c18 .c18bleu{fill:#3F7FD0;stroke:var(--encre);stroke-width:1.8}
 #scene.c18 .c18corps{stroke:var(--encre);stroke-width:4;stroke-linecap:round;fill:none} #scene.c18 .c18corps.geant{stroke:var(--doux)} #scene.c18 .c18tete{fill:#FFE2B8;stroke:var(--encre);stroke-width:2.5} #scene.c18 .c18x{stroke:var(--encre);stroke-width:5;stroke-linecap:round} #scene.c18 .c18sac{fill:#FFF3DC;stroke:#B98A4B;stroke-width:2} #scene.c18 .c18fleau{stroke:var(--encre);stroke-width:4;stroke-linecap:round}
 #scene.c18 .c18kg{fill:var(--carte);stroke:var(--trait2);stroke-width:1.5} #scene.c18 .c18kg.on{fill:#FFEBD8;stroke:var(--haut)} #scene.c18 .c18case{fill:var(--carte);stroke:var(--trait2);stroke-width:1} #scene.c18 .c18case.pris{fill:var(--pris)}`;
 const c18_seul = S => { if(!$('c18css')) document.head.append(h('style', {id:'c18css'}, C18_CSS)); S.svg.classList.add('c18', 'stable'); lie.moi = true; lie.sale(); };
@@ -16,11 +16,13 @@ const c18_net = S => { $('note').textContent = ''; $('note').className = ''; $('
 const c18_m = x => x >= 1000 ? Math.floor(x/1000) + '\u00a0' + String(x % 1000).padStart(3, '0') : String(x);
 const c18_l = (pas, n) => Array.from({length:n}, (_, i) => c18_m(pas*(i + 1))).join(', ');
 const c18_plus = (x, n) => Array(n).fill(x).join(' + ');
+/* un calcul court reste entier sur sa ligne : « 200 ÷ 4 = 50 » (C18-03) */
+const c18_col = t => typeof t !== 'string' ? t : t.replace(/\d[\d,]*(?: [÷×+−] \d[\d,]*){1,2}(?: = \d[\d,]*)?(?: (?:€|g|kg|km|m|L)(?![\p{L}]))?/gu, m => m.length > 26 ? m : m.replace(/ /g, '\u00a0'));
 const c18_v = x => String(x).replace('.', ',');
 /* une phrase, puis on attend « Continuer » */
-async function c18_dis(S, ask, note, info){ S.ask(ask, !!note); if(note) S.note(note, info); await S.suite(); c18_net(S); }
+async function c18_dis(S, ask, note, info){ S.ask(c18_col(ask), !!note); if(note) S.note(c18_col(note), info); await S.suite(); c18_net(S); }
 /* une question au milieu d'une page. o.anime(ok, réponse) : le dessin bouge pendant que la raison s'affiche */
-async function c18_q(S, o){ let P = null; const r = await quest(S, Object.assign({}, o, {apres:(ok, x) => { if(o.anime) P = Promise.resolve(o.anime(ok, x)).catch(() => {}); }})); if(P) await P; c18_net(S); return r; }
+async function c18_q(S, o){ let P = null; const r = await quest(S, Object.assign({}, o, {q:c18_col(o.q), oui:c18_col(o.oui), non:o.non && (x => c18_col(o.non(x))), apres:(ok, x) => { if(o.anime) P = Promise.resolve(o.anime(ok, x)).catch(() => {}); }})); if(P) await P; c18_net(S); return r; }
 /* un pari : rien n'est jugé, le geste répondra. La 1re réponse de la liste est la bonne. */
 async function c18_pari(S, q, list){ S.ask(q); $('ans').textContent = ''; $('ans').className = ''; S.bon = 'b';
   const r = await new Promise(res => { shuffle(list.map((t, i) => ({h:t, v:i ? 'x' + i : 'b'}))).forEach(x => { const b = h('button', {html:nb(x.h)}); b.dataset.v = x.v; b.onclick = () => res(x); $('ans').append(b); }); lie.serre && lie.serre(); });
@@ -35,11 +37,11 @@ function c18_cpt(S, o){ let val = o.val || 0, bloc = false; const min = o.min ||
 /* un geste « avance le compteur jusqu'à tant » */
 function c18_jusqua(S, o, T){ const c = c18_cpt(S, o); return c18_geste(S, {ok:() => c.val === T.bon, gagne(){ c.set(T.bon); }, rate(){ c.set(T.faux === undefined ? T.bon - (o.pas || 1) : T.faux); }, hasard(){ c.set((o.min || 0) + (o.pas || 1)*Math.floor(Math.random()*((o.max - (o.min || 0))/(o.pas || 1) + 1))); }, fige(){ c.bloque(true); }},
   {but:T.but, nomme:() => T.nomme(c.val), indice:T.indice, montre:T.montre}); }
-/* « pour 1 » sans diviser de tête : il essaie un nombre, le total s'écrit. o = {n parts, N le total, pas, u, mot, but, on(x)} */
+/* « pour 1 » sans diviser de tête : il essaie un nombre, le total s'écrit. o = {n parts, N le total, pas, u, mot, but, on(x, total écrit)}. Le total s'écrit DANS le dessin : il reste là pendant la correction (C18-02) */
 function c18_vaut(S, o){ const r = o.N/o.n, tot = x => `${c18_plus(x, o.n)} = ${o.n*x}${o.u}`;
-  return c18_jusqua(S, {pas:o.pas, max:r + 3*o.pas, val:0, u:o.u, mot:o.mot, on:x => { o.on(x); S.vif(x ? tot(x) : `En tout, il faut ${o.N}${o.u}`); }},
+  return c18_jusqua(S, {pas:o.pas, max:r + 3*o.pas, val:0, u:o.u, mot:o.mot, on:x => o.on(x, x ? tot(x) : `en tout, il faut ${o.N}${o.u}`)},
     {bon:r, faux:r + o.pas, but:o.but, nomme:x => x ? `${o.n} fois ${x}${o.u} : ${o.n*x}${o.u}. Il faut ${o.N}${o.u}. ${o.n*x < o.N ? 'Mets plus.' : 'Mets moins.'}` : `C’est encore à 0. Touche +. En tout, il faut ${o.N}${o.u}.`,
-      indice:`Lis le total sous le dessin. Change le nombre jusqu’à ${o.N}${o.u}.`, montre:`${tot(r)}. C’est le bon total.`}); }
+      indice:`Lis le total, en bas du dessin. Change le nombre jusqu’à ${o.N}${o.u}.`, montre:`${tot(r)}. C’est le bon total.`}); }
 
 /* LE tableau à deux lignes. T.cols = [[haut, bas], …] ; null = « ? ».
    T.fl = [[de, vers, texte du haut, texte du bas], …] : les flèches (un texte vide = pas encore de flèche de ce côté).
@@ -70,7 +72,7 @@ function c18_dd(S, o){ const X0 = 34, W = 272, U = o.U, y1 = 74, y2 = 128, px = 
   return D.draw(); }
 
 /* les recettes : chaque carte nourrit 2 personnes avec 3 œufs. trou : le 3e œuf de la dernière carte manque */
-function c18_cartes(S){ const g = s('g'), R = {k:0}; S.svg.append(g); R.set = (k, trou) => { R.k = k; g.textContent = ''; for(let j = 0; j < 3; j++){ if(j >= k) continue; const x = 14 + j*106; g.append(s('rect', {x, y:16, width:100, height:118, rx:12, class:'c18carte'})); [0, 1].forEach(i => g.append(ami(x + 28 + 44*i, 48, COL[(2*j + i) % 4], .95).hum('content').g)); [0, 1, 2].forEach(i => g.append(s('ellipse', {cx:x + 22 + 28*i, cy:104, rx:11, ry:14.5, class:'c18oeuf' + (trou && j === k - 1 && i === 2 ? ' trou' : '')}))); g.append(tx(x + 50, 158, `${3*(j + 1)} œufs`, 'etiq', 17)); } return R; }; return R; }
+function c18_cartes(S){ const g = s('g'), R = {k:0}; S.svg.append(g); R.set = (k, trou) => { R.k = k; g.textContent = ''; for(let j = 0; j < 3; j++){ if(j >= k) continue; const x = 14 + j*106; g.append(s('rect', {x, y:16, width:100, height:118, rx:12, class:'c18carte'})); [0, 1].forEach(i => g.append(ami(x + 28 + 44*i, 48, COL[(2*j + i) % 4], .95).hum('content').g)); [0, 1, 2].forEach(i => g.append(s('ellipse', {cx:x + 22 + 28*i, cy:104, rx:11, ry:14.5, class:'c18oeuf' + (trou && j === k - 1 && i === 2 ? ' trou' : '')}))); g.append(tx(x + 50, 158, `${3*(j + 1) - (trou && j === k - 1 ? 1 : 0)} œufs`, 'etiq', 17)); } return R; }; return R; }
 
 /* les assiettes : une par personne, avec sa farine. R.val[j] : la farine de l'assiette j ; R.cumul : jusqu'où on a compté */
 function c18_plats(S, o){ const g = s('g'), R = {n:o.n, val:Array(o.max).fill(0), cumul:0, qui:0}; S.svg.append(g); const pas = 320/o.max, X = j => 10 + pas*(j + .5);
@@ -84,6 +86,11 @@ function c18_classe(S, o){ const g = s('g'), gp = s('g'), pas = Math.min(31, 316
   return {paq(k){ gp.textContent = ''; for(let c = 0; c < k; c++) gp.append(s('rect', {x:x0 + pas*c + 2, y:y0 - 5, width:pas - 4, height:29*o.lig + 5, rx:11, class:'c18paq'}), tx(x0 + pas*(c + .5), y0 + 29*o.lig + 20, c + 1, 'etiq', 15)); }}; }
 /* le carré de 100 : N cases prises, colonne par colonne */
 function c18_cent(S, N, x, y, c){ const u = c/10; for(let i = 0; i < 100; i++) S.svg.append(s('rect', {x:x + Math.floor(i/10)*u, y:y + (i % 10)*u, width:u, height:u, class:'c18case' + (i < N ? ' pris' : '')})); S.svg.append(s('rect', {x, y, width:c, height:c, class:'c18paq'})); }
+
+/* le même carré, en 4 blocs de 25 : un bloc orange, un quart (C18-06) */
+function c18_quart(S){ const u = 14, x = 14, y = 12, c = 10*u; for(let i = 0; i < 100; i++){ const co = i % 10, li = Math.floor(i/10); S.svg.append(s('rect', {x:x + co*u, y:y + li*u, width:u, height:u, class:'c18case' + (co < 5 && li < 5 ? ' pris' : '')})); }
+  [0, 1, 2, 3].forEach(k => { const X = x + (k % 2)*c/2, Y = y + Math.floor(k/2)*c/2; S.svg.append(s('rect', {x:X, y:Y, width:c/2, height:c/2, class:'c18paq'}), tx(X + c/4, Y + c/4 + 8, '25', 'etiq', 22)); });
+  S.svg.append(tx(172, 48, '100 cases, 4 blocs', 'etiq g', 16), tx(172, 74, '1 bloc : 25 cases', 'etiq g', 16), tx(172, 122, '25 %', 'etiq g fh', 36)); }
 
 /* le plan d'une chambre. 1 cm du plan = 44 dans le dessin. R.set(k) : k cm mesurés sur le mur ; sous le plan, le vrai mur, un bloc par cm. */
 function c18_plan(S, o){ const cm = 44, L = o.L, x = 170 - L*cm/2, y = 24, H = o.H || 66, g = s('g'), gb = s('g'), R = {k:0, cumul:0}; S.svg.append(g);
@@ -110,7 +117,7 @@ function c18_lea(S, fin){ const m = 60, y = 206; S.svg.append(s('line', {x1:30, 
 
 /* la balance : k petits paquets à gauche, un gros à droite. Elle penche tant que les poids sont différents. */
 function c18_balance(S, o){ const g = s('g'), R = {k:1}; S.svg.append(g); const sac = (cx, yb, w, H, t1) => g.append(s('path', {d:`M${cx - w/2},${yb} L${cx - w/2 + 3},${yb - H} H${cx + w/2 - 3} L${cx + w/2},${yb}Z`, class:'c18sac'}), ...(w < 50 ? t1.split(' ').map((t, i) => tx(cx, yb - H/2 + 17*i, t, 'etiq', 12.5)) : [tx(cx, yb - H/2 + 6, t1, 'etiq', Math.min(16, w*.27))]));
-  R.set = k => { R.k = k; g.textContent = ''; const d = o.g*k - o.G, t = d === 0 ? 0 : d < 0 ? -1 : 1, dy = 13*t, yl = 128 + dy, yr = 128 - dy; g.append(s('line', {x1:84, y1:yl + 8, x2:256, y2:yr + 8, class:'c18fleau'}), s('path', {d:'M170,136 L154,168 H186Z', class:'c18meuble'}));
+  R.set = k => { R.k = k; g.textContent = ''; const d = o.g*k - o.G, t = d === 0 ? 0 : d < 0 ? -1 : 1, dy = t*(4 + 14*Math.min(1, Math.abs(d)/o.G)), yl = 128 + dy, yr = 128 - dy; g.append(s('line', {x1:84, y1:yl + 8, x2:256, y2:yr + 8, class:'c18fleau'}), s('path', {d:'M170,136 L154,168 H186Z', class:'c18meuble'}));
     [[84, yl], [256, yr]].forEach(([x, y]) => g.append(s('line', {x1:x - 74, y1:y, x2:x + 74, y2:y, class:'c18fleau'}))); const w = Math.min(62, 142/k); for(let i = 0; i < k; i++) sac(84 + (i - (k - 1)/2)*w, yl - 2, w - 4, 48, o.g + ' g'); sac(256, yr - 2, 88, 76, o.G >= 1000 ? o.G/1000 + ' kg' : o.G + ' g');
     g.append(tx(84, 188, `${c18_m(o.g*k)} g : ${o.p*k} €`, 'etiq fh', 18), tx(256, 188, `${c18_m(o.G)} g : ${c18_v(o.P)} €`, 'etiq', 18)); if(!t) g.append(tx(170, 210, 'le même poids', 'etiq doux', 14)); return R; };
   R.set(1); return R; }
@@ -122,7 +129,8 @@ function c18_caisse(S, o){ const {a, b, p} = o, g = s('g'), R = {}, w = 50, hh =
     if(k) g.append(tx(x0 + a*w/2, y0 - 10, mode === 'col' ? `${a} colonnes de ${b} kg` : `une rangée : ${a} kg`, 'etiq doux', 15)); return R; }; R.o = o; return R; }
 
 /* deux étiquettes côte à côte, et « pour 1 » dessous quand on l'a trouvé */
-function c18_etiq2(S, A, B, un){ const g = s('g'), R = {a:'?', b:'?'}; S.svg.append(g); R.met = x => { Object.assign(R, x); g.textContent = ''; [[A, 88, R.a], [B, 252, R.b]].forEach(([L, x, v]) => { g.append(s('rect', {x:x - 74, y:16, width:148, height:92, rx:14, class:'c18carte'}), tx(x, 54, L[0], 'etiq', 27), tx(x, 92, L[1], 'etiq', 27), s('path', {d:`M${x},114 V136 M${x - 7},129 L${x},137 L${x + 7},129`, class:'c18fl'}), tx(x, 164, `${un} : ${v}`, 'etiq' + (v === '?' ? ' doux' : ' fh'), 21)); }); return R; }; return R.met({}); }
+function c18_etiq2(S, A, B, un){ const g = s('g'), R = {a:'?', b:'?', B, fois:null}; S.svg.append(g); R.met = x => { Object.assign(R, x); g.textContent = ''; [[A, 88, R.a], [R.B, 252, R.b]].forEach(([L, x, v]) => { g.append(s('rect', {x:x - 74, y:16, width:148, height:92, rx:14, class:'c18carte'}), tx(x, 54, L[0], 'etiq', 27), tx(x, 92, L[1], 'etiq', 27), ...(un ? [s('path', {d:`M${x},114 V136 M${x - 7},129 L${x},137 L${x + 7},129`, class:'c18fl'}), tx(x, 164, `${un} : ${v}`, 'etiq' + (v === '?' ? ' doux' : ' fh'), 21)] : [])); });
+  if(R.fois) g.append(s('path', {d:'M88,113 Q170,150 246,118', class:'c18fl'}), s('path', {d:'M235,117 L247,117 L240,127', class:'c18fl'}), tx(170, 158, R.fois[0], 'etiq fh', 18), ...(R.fois[1] ? [tx(170, 184, R.fois[1], 'etiq', 17)] : [])); return R; }; return R.met({}); }
 
 /* ───────── le pont : la droite double. D'abord « pour 1 », puis la réponse. ───────── */
 async function c18_pontTour(S, T, t){ c18_vide(S, -4, 198); const {a, b, r, U} = T, N = a*r, u = T.u; S.vif(t ? 'Refais-le ici · un deuxième, avec d’autres nombres' : 'Refais-le ici'); let val = 0, montre = 0;
@@ -135,16 +143,20 @@ const c18_pont = L => Object.assign(async S => { for(let t = 0; t < L.length; t+
 
 /* ───────── le Coup d'œil : deux étiquettes, la même proportion ou pas. La raison passe toujours par « pour 1 ». ───────── */
 { const avant = oeilPourquoi; oeilPourquoi = p => p.d && p.d.c18 ? (p.pareil ? 'C’était pareil. ' : 'Ce n’était pas pareil. ') + p.d.c18 : avant(p); }
-const c18_oeil = () => { const E = L => ({type:'ecrit', lignes:L, a:0, b:1}), M = (g, d, pareil, pq) => ({g:E(g), d:Object.assign(E(d), {c18:pq}), pareil, nom:g.join(' : ') + ' · ' + d.join(' : ')});
-  return oeil({q:'La même proportion ?', intro:'Deux étiquettes. Cherche « pour 1 » de chaque côté. Le même nombre ? Alors c’est pareil. Prends ton temps.', paires:[
-    M(['2 kg', '10 €'], ['3 kg', '15 €'], true, '1 kg : 5 € des deux côtés.'), M(['2 kg', '10 €'], ['3 kg', '11 €'], false, '1 kg : 5 €. Donc 3 kg : 15 €, pas 11 €.'),
-    M(['1 L', '3 €'], ['4 L', '12 €'], true, '1 L : 3 €. 4 L : 3, 6, 9, 12 €.'), M(['1 L', '3 €'], ['4 L', '6 €'], false, '1 L : 3 €. Donc 4 L : 12 €, pas 6 €.'),
-    M(['4 parts', '80 g'], ['2 parts', '40 g'], true, 'La moitié des parts, la moitié des grammes. 1 part : 20 g des deux côtés.'), M(['4 parts', '80 g'], ['2 parts', '78 g'], false, 'La moitié des parts : la moitié de 80 g, donc 40 g. On n’enlève pas 2.'),
-    M(['1 h', '5 km'], ['3 h', '15 km'], true, '1 h : 5 km. 3 h : 5, 10, 15 km.'), M(['1 h', '5 km'], ['3 h', '7 km'], false, '1 h : 5 km. Donc 3 h : 15 km. On n’ajoute pas 2.'),
-    M(['5 stylos', '10 €'], ['3 stylos', '6 €'], true, '1 stylo : 2 € des deux côtés.'), M(['5 stylos', '10 €'], ['3 stylos', '8 €'], false, '1 stylo : 2 €. Donc 3 stylos : 6 €, pas 8 €.'),
-    M(['100 g', '2 €'], ['400 g', '8 €'], true, '4 fois plus de grammes : 4 fois plus cher. 2, 4, 6, 8 €.'), M(['100 g', '2 €'], ['400 g', '5 €'], false, '4 fois plus de grammes : 2, 4, 6, 8. Il faudrait 8 €, pas 5 €.'),
-    M(['3 œufs', '30 g'], ['5 œufs', '50 g'], true, 'Pour 1 œuf : 10 g des deux côtés.'), M(['3 œufs', '30 g'], ['5 œufs', '32 g'], false, 'Pour 1 œuf : 10 g. Donc 5 œufs : 50 g, pas 32 g.'),
-    M(['2 billets', '8 €'], ['1 billet', '4 €'], true, '2 billets : 8 €. 1 billet : la moitié, 4 €.'), M(['2 billets', '8 €'], ['1 billet', '7 €'], false, '1 billet : la moitié de 8 €, donc 4 €. On n’enlève pas 1.')]}); };
+const c18_bilan = o => { const f0 = oeil(o), N = new Map(o.paires.map(p => ['Regarde. ' + oeilPourquoi(p), p])), f = async S => { c18_seul(S); const n0 = S.note; let rate = [];
+    S.note = (t, ...r) => { if(N.has(t)) rate.push(N.get(t)); if(String(t).startsWith('Pour réussir')){ const L = [...S.svg.querySelectorAll('text')].filter(e => /^(pas )?pareil$/i.test(e.textContent.trim())); L.forEach((e, i) => { const p = rate[i]; if(p) e.replaceWith(tx(170, +e.getAttribute('y'), (p.pareil ? 'Pareil. ' : 'Pas pareil. ') + p.d.c18c, 'etiq', 18)); }); rate = []; } return n0.call(S, t, ...r); };
+    try { return await f0(S); } finally { S.note = n0; } }; return Object.assign(f, {id:'oeil', oeil:o}); };
+const c18_oeil = () => { const E = L => ({type:'ecrit', lignes:L, a:0, b:1}), M = (g, d, pareil, pq, c) => ({g:E(g), d:Object.assign(E(d), {c18:pq, c18c:c}), pareil, nom:g.join(' : ') + ' · ' + d.join(' : ')});
+  /* au bilan, chaque paire ratée redit pourquoi, en court (C18-11) */
+  return c18_bilan({q:'La même proportion ?', intro:'Deux étiquettes. Cherche « pour 1 » de chaque côté. Le même nombre ? Alors c’est pareil. Prends ton temps.', paires:[
+    M(['2 kg', '10 €'], ['3 kg', '15 €'], true, '1 kg : 5 € des deux côtés.', '1 kg : 5 € des deux côtés.'), M(['2 kg', '10 €'], ['3 kg', '11 €'], false, '1 kg : 5 €. Donc 3 kg : 15 €, pas 11 €.', '3 kg : il faudrait 15 €.'),
+    M(['1 L', '3 €'], ['4 L', '12 €'], true, '1 L : 3 €. 4 L : 3, 6, 9, 12 €.', '1 L : 3 € des deux côtés.'), M(['1 L', '3 €'], ['4 L', '6 €'], false, '1 L : 3 €. Donc 4 L : 12 €, pas 6 €.', '4 L : il faudrait 12 €.'),
+    M(['4 parts', '80 g'], ['2 parts', '40 g'], true, 'La moitié des parts, la moitié des grammes. 1 part : 20 g des deux côtés.', '1 part : 20 g des deux côtés.'), M(['4 parts', '80 g'], ['2 parts', '78 g'], false, 'La moitié des parts : la moitié de 80 g, donc 40 g. On n’enlève pas 2.', '2 parts : il faudrait 40 g.'),
+    M(['1 h', '5 km'], ['3 h', '15 km'], true, '1 h : 5 km. 3 h : 5, 10, 15 km.', '1 h : 5 km des deux côtés.'), M(['1 h', '5 km'], ['3 h', '7 km'], false, '1 h : 5 km. Donc 3 h : 15 km. On n’ajoute pas 2.', '3 h : il faudrait 15 km.'),
+    M(['5 stylos', '10 €'], ['3 stylos', '6 €'], true, '1 stylo : 2 € des deux côtés.', '1 stylo : 2 € des deux côtés.'), M(['5 stylos', '10 €'], ['3 stylos', '8 €'], false, '1 stylo : 2 €. Donc 3 stylos : 6 €, pas 8 €.', '3 stylos : il faudrait 6 €.'),
+    M(['100 g', '2 €'], ['400 g', '8 €'], true, '4 fois plus de grammes : 4 fois plus cher. 2, 4, 6, 8 €.', '100 g : 2 € des deux côtés.'), M(['100 g', '2 €'], ['400 g', '5 €'], false, '4 fois plus de grammes : 2, 4, 6, 8. Il faudrait 8 €, pas 5 €.', '400 g : il faudrait 8 €.'),
+    M(['3 œufs', '30 g'], ['5 œufs', '50 g'], true, 'Pour 1 œuf : 10 g des deux côtés.', '1 œuf : 10 g des deux côtés.'), M(['3 œufs', '30 g'], ['5 œufs', '32 g'], false, 'Pour 1 œuf : 10 g. Donc 5 œufs : 50 g, pas 32 g.', '5 œufs : il faudrait 50 g.'),
+    M(['2 billets', '8 €'], ['1 billet', '4 €'], true, '2 billets : 8 €. 1 billet : la moitié, 4 €.', '1 billet : 4 € des deux côtés.'), M(['2 billets', '8 €'], ['1 billet', '7 €'], false, '1 billet : la moitié de 8 €, donc 4 €. On n’enlève pas 1.', '1 billet : il faudrait 4 €.')]}); };
 lexAjoute('echelle', 'échelles?', 'L’échelle d’un plan', 'La règle du plan. Elle dit combien vaut 1 cm en vrai. Exemple : 1 cm pour 2 m.', ['ligne', 0, 3, [1]]);
 lexAjoute('dose', 'doses?', 'Une dose', 'Une quantité qu’on verse toujours pareille : un bouchon, une cuillère, un petit verre.');
 lexAjoute('prodcroix', 'produit en croix', 'Le produit en croix', 'Un raccourci. On multiplie les deux nombres en face, en croix. Puis on divise par le nombre qui reste.');

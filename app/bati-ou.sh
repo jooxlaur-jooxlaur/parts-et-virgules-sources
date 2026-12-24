@@ -4,7 +4,7 @@ cd /tmp/claude-0/s/735456945946/scratchpad/app || exit 1
 N=$1; [ -z "$N" ] && { echo "usage : ./bati-ou.sh 90|91"; exit 1; }
 mkdir -p w
 V=$(tr '\n' ',' < corr/valides.txt 2>/dev/null)
-PV_M16=1 PV_CORR="04,$V$N" PV_DST=$PWD/w/ch$N.html python3 build4.py | tail -1 || exit 1
+PV_CORR="04,$V$N" PV_DST=$PWD/w/ch$N.html python3 build4.py | tail -1 || exit 1
 python3 - "$N" <<'PY'
 import re, sys
 n = sys.argv[1]; d = '/tmp/claude-0/s/735456945946/scratchpad/app/w/'

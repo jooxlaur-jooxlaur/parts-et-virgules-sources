@@ -1,0 +1,32 @@
+// Les outils « Droite et zoom » et « Carré de 100 » suivent 7,4 — et restent réglables.
+// La page ne donne plus 7,4 toute seule : on fait la page « 2,5 est… », puis on pose 7,4 comme quand on explore avec les vues.
+// node r2-outils5.js [page.html]
+const { chromium } = require('playwright'); const path = require('path'), PAGE = 'file://' + path.resolve(process.argv[2] || '/home/user/jeu-fractions/parts-et-virgules.html') + '?test', DIR = 'w/r2-outils5';
+let ok = 0, ko = 0; const dit = (c, m) => { if(c) ok++; else ko++; console.log((c ? 'ok   ' : 'RATÉ ') + m); };
+const errs = [];
+(async () => { const b = await chromium.launch();
+  for(const [W, H, tac] of [[414, 896, true], [1280, 800, false]]){ const c = await b.newContext({viewport:{width:W, height:H}, hasTouch:tac, isMobile:tac, deviceScaleFactor:tac ? 2 : 1}), p = await c.newPage(); p.setDefaultTimeout(20000); p.on('pageerror', e => errs.push(String(e)));
+    await p.goto(PAGE); await p.waitForFunction(() => window.__P && __P.lie); await p.waitForTimeout(400); await p.evaluate(() => { __P.scene(4, 14); }); await p.waitForTimeout(600);
+    const bt = p.locator('#ans button', {hasText:'Entre 2 et 3'}); if(tac) await bt.tap(); else await bt.click(); await p.waitForSelector('#next', {state:'visible'}); await p.waitForTimeout(700);
+    // d'abord sans rien toucher : l'outil suit le nombre de la page
+    await p.evaluate(() => { __P.fenOutil('droite', 'ici'); __P.range(); }); await p.waitForTimeout(400); { const s = await p.evaluate(() => [(F => [...F.childNodes].map(function L(x){ return x.nodeType === 3 ? x.data : x.classList && x.classList.contains('fr') ? [...x.children].map(y => y.textContent.trim()).filter(Boolean).slice(-2).join('/') : [...x.childNodes].map(L).join(''); }).join('').replace(/\s+/g, ' ').trim())(document.querySelector('.fen[data-id=droite] .fsuit')), __P.etats.droite.a/__P.etats.droite.d]); dit(/Suit la leçon : 2,5/.test(s[0]) && s[1] === 2.5, `${W} droite : ${s[0]}`); }
+    await p.evaluate(() => { __P.lie.libre = {a:74, b:10}; __P.lie.maj(); }); await p.waitForTimeout(300);
+    const st = id => p.evaluate(id => { const f = document.querySelector(`.fen[data-id="${id}"]`); return {suit:(F => [...F.childNodes].map(function L(x){ return x.nodeType === 3 ? x.data : x.classList && x.classList.contains('fr') ? [...x.children].map(y => y.textContent.trim()).filter(Boolean).slice(-2).join('/') : [...x.childNodes].map(L).join(''); }).join('').replace(/\s+/g, ' ').trim())(f.querySelector('.fsuit')), cache:f.querySelector('.fsuit').hidden, e:JSON.stringify(__P.etats[id]), txt:f.querySelector('.ob').textContent.replace(/\s+/g, ' ').slice(0, 160)}; }, id);
+    for(const id of ['droite', 'carre']){ await p.evaluate(id => { __P.fenOutil(id, 'ici'); __P.FE.etat = 'haut'; __P.range(); }, id); await p.waitForTimeout(400); let s = await st(id); console.log(W, id, JSON.stringify(s));
+      await p.evaluate(() => { __P.FE.etat = 'mi'; __P.range(); }); await p.waitForTimeout(300); s = await st(id); dit(/Suit (la leçon|ton essai)/.test(s.suit) && /7,4|74\/10/.test(s.suit), `${W} ${id} : ${s.suit}`); await p.screenshot({path:`${DIR}-${W}-${id}.png`});
+      if(tac){ await p.evaluate(() => { __P.FE.etat = 'haut'; __P.range(); }); await p.waitForTimeout(300); await p.screenshot({path:`${DIR}-${W}-${id}-haut.png`}); } }
+    // droite : + fait avancer la fenêtre ; tirer règle dans la fenêtre
+    if(tac){ await p.evaluate(() => { __P.FE.actif = 'droite'; __P.FE.etat = 'haut'; __P.range(); }); await p.waitForTimeout(300); }
+    const D = '.fen[data-id="droite"]', clic = async l => { if(tac) await l.tap(); else await l.click(); };
+    for(let i = 0; i < 8; i++) await clic(p.locator(D + ' button[aria-label="Plus : Haut"]')); await p.waitForTimeout(150); let s = await st('droite'); let e = JSON.parse(s.e); dit(e.a === 82 && e.de === 5, `droite : 8 fois « + » → 82/10, la fenêtre avance (de ${e.de} à ${e.de + 4})`);
+    const box = await p.locator(D + ' .ob svg[role="img"]').boundingBox(); const x = box.x + box.width*(24 + 292*.5)/340, y = box.y + box.height*120/236;
+    if(tac) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); await p.waitForTimeout(150); s = await st('droite'); e = JSON.parse(s.e); dit(e.a === 70 && e.de === 5, `droite : toucher le milieu de la fenêtre → 7 (${e.a}/10, fenêtre de ${e.de})`); await p.screenshot({path:`${DIR}-${W}-droite-regle.png`});
+    for(let i = 0; i < 6; i++) await clic(p.locator(D + ' button[aria-label="Moins : Bas"]')); await p.waitForTimeout(150); s = await st('droite'); e = JSON.parse(s.e); dit(e.d === 4 && e.a === 70, `droite : bas à 4 → ${e.a}/${e.d}, fenêtre de ${e.de}`);
+    await p.evaluate(() => { const e = __P.etats.droite; e.a = 3; }); for(let i = 0; i < 1; i++) await clic(p.locator(D + ' button[aria-label="Plus : Haut"]')); await p.waitForTimeout(100); s = await st('droite'); e = JSON.parse(s.e); dit(e.de === 0, `droite : petit nombre → la fenêtre revient à 0 (${e.a}/${e.d})`);
+    // carré : carrés entiers
+    if(tac){ await p.evaluate(() => { __P.FE.actif = 'carre'; __P.range(); }); await p.waitForTimeout(300); }
+    const K = '.fen[data-id="carre"]'; s = await st('carre'); e = JSON.parse(s.e); dit(e.u === 7 && e.n === 40, `carré : 7 carrés entiers + 40 carreaux (${s.e})`); dit(/740/.test(s.txt) && /7,4/.test(s.txt), 'carré : écrit 740/100 = 7,4 = 740 %');
+    await clic(p.locator(K + ' button[aria-label="Moins : Carrés entiers"]')); await p.waitForTimeout(100); s = await st('carre'); e = JSON.parse(s.e); dit(e.u === 6, 'carré : « − » carrés entiers → 6'); dit(s.cache || /Tu as changé/.test(s.suit), W + ' carré : la ligne d’état dit « Tu as changé l’outil » (ou elle est cachée : outil en plein écran) : ' + (s.cache ? 'cachée' : s.suit));
+    { const R = p.locator(K + ' .fsuit button'); await clic(R); await p.waitForTimeout(300); s = await st('carre'); e = JSON.parse(s.e); dit(e.u === 7 && e.n === 40 && /Suit/.test(s.suit), `${W} carré : « Reprendre » → de nouveau 7,4 (${e.u} carrés + ${e.n}) → ${s.suit}`); }
+    await c.close(); }
+  console.log(`\n${ok} ok, ${ko} ratés · erreurs : ${errs.length}`, errs.slice(0, 4).join(' | ')); await b.close(); process.exit(ko || errs.length ? 1 : 0); })().catch(e => { console.log('ÉCHEC', e.message.slice(0, 500), (e.stack || '').split('\n').filter(x => /r2-outils5/.test(x)).join(' ')); console.log(`\n${ok} ok, ${ko + 1} ratés · erreurs : ${errs.length}, robot arrêté`); process.exit(1); });
