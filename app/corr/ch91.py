@@ -299,3 +299,19 @@ rep("|| ([p.g, p.d].every(sp => sp.type === 'ecrit') && (() => { const t = [p.g,
 # Carte écrite sur deux lignes : si la dernière ligne porte une fraction, tout remonte un peu (le bas de la fraction sortait de la carte)
 rep("if(sp.lignes){ const m = sp.lignes.length, zl = Math.min(z, B.h/(m*1.45)); sp.lignes.forEach((l, i) => g.append(pExpr(l, cx, cy + (i - (m - 1)/2)*zl*1.4, zl, B.w - 8))); }",
     "if(sp.lignes){ const m = sp.lignes.length, fb = Array.isArray(sp.lignes[m - 1]) && sp.lignes[m - 1].some(Array.isArray), zl = Math.min(z, B.h/(m*1.45 + (fb ? .35 : 0))); sp.lignes.forEach((l, i) => g.append(pExpr(l, cx, cy - (fb ? zl*.2 : 0) + (i - (m - 1)/2)*zl*1.4, zl, B.w - 8))); }")
+
+# Bilan du Coup d'œil : mots sur deux lignes, nom de gauche court (le texte minuscule « 5/6 = cinq sixièmes » est parti)
+rep("GG = [p.g, p.d].map((sp, k) => pDessin(sp, empile ? {x:128 + rentre(sp)", "GG = [p.g, p.d].map(bilMots).map((sp, k) => pDessin(sp, empile ? {x:128 + rentre(sp)")
+rep("sv.append(nomSvg(64, y + (vrai ? 14 : 30), nom, Math.min(vrai ? 15 : 19, 112/(nom.length*.56)))", "sv.append(nomSvg(64, y + (vrai ? 14 : 30), bilNom(p, nom), Math.min(vrai ? 15 : 19, 112/(bilNom(p, nom).length*.56)))")
+
+# La voix : une explication qui arrive sans geste de l'élève (après une petite animation) ne coupe plus la question en cours. Elle attend son tour.
+# Avant : elle n'attendait que si elle arrivait en moins d'une demi-seconde ; « 2,37 est entre 2,3 et 2,4… » était coupée après 0,7 s (ch9).
+# Et la même question redite sans geste (ch23 : « On vérifie : on refait le chemin, à l'aller. » écrite deux fois à 0,9 s d'écart) n'est pas recommencée.
+rep("if(!(suite && m - direT < 500 && gesteT <= direT)) speechSynthesis.cancel();", "if(!suite && t === window.__direX && gesteT <= direT && m - direT < 4000) return; window.__direX = suite ? '' : t; if(!(suite && gesteT <= direT)) speechSynthesis.cancel();")
+
+# Le calcul qui range la page tolérait 6 px de trop : en « Lecture facile », ~190 pages gardaient 3 à 7 px à faire défiler (le bas du cadre de l'explication sous le pli).
+# Dernier coup de rabot : s'il reste 1 à 8 px de trop, le dessin les cède (il ne perd jamais plus de 8 px ici).
+rep("const serre = () => { if(!$('note').textContent && (sv.classList.contains('petit') || sv.style.maxHeight)){",
+    "const rabote = () => { try { const M = $('milieu'), d = M.scrollHeight - M.clientHeight; if(d > 0 && d <= 8 && !M.classList.contains('epingle')){ const hs = sv.getBoundingClientRect().height; if(hs > 96) sv.style.maxHeight = Math.floor(hs - d - 1) + 'px'; } } catch(e){} };\n  const serre = () => { if(!$('note').textContent && (sv.classList.contains('petit') || sv.style.maxHeight)){")
+rep("regonfle(); clearTimeout(regonfle.t); regonfle.t = setTimeout(() => { if(ici.ecran === 'play'){ regonfle(); suiteBas(); } }, 90);",
+    "rabote(); regonfle(); clearTimeout(regonfle.t); regonfle.t = setTimeout(() => { if(ici.ecran === 'play'){ regonfle(); rabote(); suiteBas(); } }, 90);")

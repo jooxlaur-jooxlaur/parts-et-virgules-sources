@@ -897,19 +897,37 @@ html.sansMemoire #home h1{padding-right:96px}
   #outils.deux .compteur output,#outils.duo .compteur output{font-size:26px}
   #outils.deux .compteur small,#outils.duo .compteur small{font-size:12.5px}
 }
-/* « Lecture facile » sur un très petit téléphone (320 px) : l'espacement reste, la taille monte moins (sinon la question passe sous les réponses) */
+/* « Lecture facile » sur un très petit téléphone (320 px) : l'espacement reste, la taille monte un peu seulement (sinon la question passe sous les réponses) */
 @container fen (max-width: 359.9px){
-  html.lectFacile #ask{font-size:22px}
-  html.lectFacile #note,html.lectFacile #aideTxt,html.lectFacile #finListe{font-size:19.5px;line-height:1.42}
-  html.lectFacile #ans button{font-size:20px}
+  html.lectFacile body #ask{font-size:23px}
+  html.lectFacile body #note,html.lectFacile body #aideTxt,html.lectFacile body #finListe{font-size:20px;line-height:1.42}
+  html.lectFacile body #ans button{font-size:21px}
 }
 /* « Lecture facile » sur ordinateur : les mots espacés prennent plus de place, donc la colonne du texte s'élargit (le bouton « Continuer » reste à l'écran) */
 @container fen (min-width:1000px) and (min-height:600px){
-  html.lectFacile #play,html.lectFacile #play:has(#lie.ouvert){grid-template-columns:minmax(0,1fr) minmax(440px,1fr)}
-  html.lectFacile #ask{font-size:30px}
-  html.lectFacile #note{font-size:22px}
-  html.lectFacile #ans button{font-size:24px}
+  html.lectFacile body #play,html.lectFacile body #play:has(#lie.ouvert){grid-template-columns:minmax(0,1fr) minmax(440px,1fr)}
+  html.lectFacile body #ask{font-size:32px}
+  html.lectFacile body #note{font-size:23.5px}
+  html.lectFacile body #ans button{font-size:25.5px}
 }
+/* « Lecture facile » sur téléphone : les lettres espacées prennent de la hauteur. On la reprend sur les marges (pas sur les lettres), pour que la page tienne sans défiler. */
+@container fen (max-width: 999.9px){
+  html.lectFacile body #note{padding-top:8px;padding-bottom:8px;line-height:1.43}
+  html.lectFacile body #milieu{gap:7px}
+}
+/* grand écran : la colonne du texte dépasse en bas → elle rapetisse cran par cran (posé par le filet « tient ») ; au dernier cran, la page défile */
+#play.serre1 #ask,#play.serre1 #note,#play.serre1 #ans{zoom:.93}
+#play.serre2 #ask,#play.serre2 #note,#play.serre2 #ans{zoom:.86}
+#play.serre3 #ask,#play.serre3 #note,#play.serre3 #ans{zoom:.8}
+#play.serre4 #ask,#play.serre4 #note,#play.serre4 #ans{zoom:.74}
+#play.serre5{overflow-y:auto}
+/* l'ascenseur (ch20) sur petit téléphone : le compteur « 1 sous la rue » prenait toute la largeur, les deux boutons étaient écrasés (« 1 / étage / plus / bas »). Les boutons gardent leur largeur ; le compteur passe sur deux lignes. */
+#outils .c20fl button{flex:1 0 78px}
+#outils .c20fl output{flex:0 1 auto;min-width:0;white-space:normal;line-height:1.1}
+#outils .c20fl output .nc{white-space:normal}
+@container fen (max-width: 359.9px){ #outils .c20fl output{font-size:22px} }
+#outils .c20fl button .nc{display:block;white-space:nowrap}
+@container fen (max-width: 359.9px){ #outils .c20fl button{font-size:14px;padding:4px 3px} }
 /* section 17 : les mots */
 .lexm{text-decoration:underline dotted;text-decoration-thickness:2px;text-underline-offset:.22em;text-decoration-color:var(--accent);cursor:pointer;border-radius:4px}
 .lexm:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -1272,7 +1290,7 @@ let direT = -1e9, gesteT = 0; ['pointerdown', 'keydown'].forEach(n => addEventLi
 function dire(html, suite){ if(!voixOK() || !window.speechSynthesis || TEST && !location.search.includes('voix') || reglOuvert) return;
   const d = document.createElement('div'); d.innerHTML = html; d.querySelectorAll('[data-dit]').forEach(f => f.replaceWith(' ' + f.dataset.dit + ' '));
   const t = voixMots(d.textContent); if(!t) return;
-  try { const m = performance.now(); if(!(suite && m - direT < 500 && gesteT <= direT)) speechSynthesis.cancel(); direT = m; const u = new SpeechSynthesisUtterance(t); suisVoix(u, $(suite ? 'note' : 'ask')); u.lang = 'fr-FR'; u.rate = .95; speechSynthesis.speak(u); } catch(e){} }
+  try { const m = performance.now(); if(!suite && t === window.__direX && gesteT <= direT && m - direT < 4000) return; window.__direX = suite ? '' : t; if(!(suite && gesteT <= direT)) speechSynthesis.cancel(); direT = m; const u = new SpeechSynthesisUtterance(t); suisVoix(u, $(suite ? 'note' : 'ask')); u.lang = 'fr-FR'; u.rate = .95; speechSynthesis.speak(u); } catch(e){} }
 function boutonVoix(){ $('voix').textContent = ''; $('voix').append(ico(voixOK() ? 'son' : 'muet')); $('voix').setAttribute('aria-label', voixOK() ? 'Couper la voix' : 'Mettre la voix'); }
 
 /* ───────── les dessins ───────── */
@@ -1456,12 +1474,13 @@ function contexte(my){
     /* encore trop haut une fois l'explication affichée : les réponses déjà données s'effacent (sauf s'il y a une erreur à voir), puis le dessin rétrécit juste ce qu'il faut */
     serreFin(M); };
   /* une phrase par ligne tant que tout tient ; si ça déborde, les phrases se suivent avant que le dessin ne cède quoi que ce soit */
+  const rabote = () => { try { const M = $('milieu'), d = M.scrollHeight - M.clientHeight; if(d > 0 && d <= 8 && !M.classList.contains('epingle')){ const hs = sv.getBoundingClientRect().height; if(hs > 96) sv.style.maxHeight = Math.floor(hs - d - 1) + 'px'; } } catch(e){} };
   const serre = () => { if(!$('note').textContent && (sv.classList.contains('petit') || sv.style.maxHeight)){ sv.classList.remove('petit'); sv.style.maxHeight = ''; $('ans').classList.remove('court'); }
     const P = $('play'), p0 = sv.classList.contains('petit'); P.classList.remove('fil'); P.classList.remove('sansvif'); $('milieu').classList.remove('tasse', 'epingle'); trop = false; cede = false; serre0();
     if(trop && $('vif').classList.contains('gros') && $('vif').textContent && $('note').classList.contains('ko')){ P.classList.add('sansvif'); if(!p0) sv.classList.remove('petit'); trop = false; cede = false; serre0(); }
     /* si se suivre ne gagne aucune ligne, on garde une phrase par ligne */
     if(trop){ const h1 = hTexte(); if(!p0) sv.classList.remove('petit'); P.classList.add('fil'); serre0(); if(hTexte() >= h1){ if(!p0) sv.classList.remove('petit'); P.classList.remove('fil'); cede = true; serre0(); } }
-    regonfle(); clearTimeout(regonfle.t); regonfle.t = setTimeout(() => { if(ici.ecran === 'play'){ regonfle(); suiteBas(); } }, 90);
+    rabote(); regonfle(); clearTimeout(regonfle.t); regonfle.t = setTimeout(() => { if(ici.ecran === 'play'){ regonfle(); rabote(); suiteBas(); } }, 90);
     suiteBas(); };
   function regonfle(){ try { const M = $('milieu'), P = $('play'); if(M.clientHeight && (sv.classList.contains('petit') || sv.style.maxHeight) && M.scrollHeight <= M.clientHeight + 2){ const k = [...M.children].filter(x => x.id !== 'plusBas' && x.getClientRects().length);
         const vide = k.length ? M.getBoundingClientRect().bottom - k[k.length - 1].getBoundingClientRect().bottom : 0, hs = sv.getBoundingClientRect().height;
@@ -2020,7 +2039,7 @@ const c02_mini = (a, b) => { const U = Math.max(1, Math.ceil(a/b)), W = U > 1 ? 
 /* ── le pont : deux tablettes bien séparées, avec leur nom, posées pile au-dessus de la droite de 0 à 2 ── */
 { const avant = pDessin; pDessin = (sp, B) => { if(sp.c02 === 'seule'){ const F = barre({x:36, y:B.y + 22, w:268, h:58, n:sp.b}); F.parts.forEach((q, i) => prendre(q, i < sp.a)); const g = s('g', {class:'pdes'}, F.g); return {g, sp, num(){ F.parts.forEach((q, i) => g.append(tx(q.cx, q.cy + 6, i + 1, 'etiq pnum' + (i < sp.a ? ' on' : ''), 17))); }}; }
     if(!sp.c02 || sp.type !== 'barre' || sp.a <= sp.b) return avant(sp, B); const g = s('g', {class:'pdes'}), pont = sp.c02 === 'pont', x0 = pont ? 42 : B.x, W = pont ? 128 : (B.w - 14)/2, hh = Math.min(48, B.h - 34), y = B.y + (B.h - hh)/2 + 8, P = [];
-    for(let u = 0; u < 2; u++){ const x = x0 + u*(pont ? W : W + 14), F = barre({x:x + 5, y, w:W - 10, h:hh, n:sp.b}); F.parts.forEach((q, i) => { if(u*sp.b + i < sp.a){ prendre(q); P.push(q); } }); g.append(s('rect', {x:x + 1, y:y - 22, width:W - 2, height:hh + 28, rx:9, class:'plateau'}), tx(x + 7, y - 7, 'Tablette ' + (u + 1), 'unom', 13), F.g); }
+    for(let u = 0; u < 2; u++){ const x = x0 + u*(pont ? W : W + 14), F = barre({x:x + 5, y, w:W - 10, h:hh, n:sp.b}); F.parts.forEach((q, i) => { if(u*sp.b + i < sp.a){ prendre(q); P.push(q); } }); g.append(s('rect', {x:x + 1, y:y - 22, width:W - 2, height:hh + 28, rx:9, class:'plateau'}), ...(W >= 90 ? [tx(x + 7, y - 7, 'Tablette ' + (u + 1), 'unom', 13)] : []), F.g); }
     return {g, sp, num(){ P.forEach((q, i) => g.append(tx(q.cx, q.cy + 6, i + 1, 'etiq pnum on', 17))); }}; }; }
 /* la cible du pont : quand on recoupe le chemin, le point revient à 0 (il ne se promène plus tout seul) */
 let c02_C = null;
@@ -3747,7 +3766,7 @@ function c06_cases(S, o){ o = o || {}; const tas0 = (o.tas || []).slice(), y = o
 /* un tas de vraies pièces : il écrit le prix, puis les pièces s'échangent sous ses yeux contre des pièces de 10 c et de 1 c */
 async function c06_lis(S, tas, o){ S.vide(); c06_seul(); S.svg.classList.add('stable'); cadre(S, 0, 284); const A = c06_cases(S, {tas, ecris:true, faux:o.faux});
   await essaie(S, A, {but:o.but, nomme:() => (o.piege && o.piege(A)) || `Tu as écrit ${A.lu()}. ${A.juge()}`, indice:o.indice, montre:o.montre});
-  S.ask('Regarde : chaque pièce s’échange.', true); await A.range(); S.ask(`${A.lu()}.`, true); S.note('Oui. ' + o.note); await S.suite(); }
+  S.ask('Regarde : chaque pièce s’échange.', true); await A.range(); /* la phrase reste : on ajoute le prix dessous (aucun texte ne part tout seul) */ S.ask(`Regarde : chaque pièce s’échange. ${A.lu()}.`, true); S.note('Oui. ' + o.note); await S.suite(); }
 /* les pièces : un plateau en bas, on touche pour poser. Une pièce posée qu'on touche repart. Le total ne s'écrit pas : c'est à lui de le savoir.
    o.cases : les pièces vont dans les 3 boîtes (9 au plus par boîte). o.compte : le compte qui monte est écrit sous chaque pièce (10, 20, 30…). */
 function c06_bourse(S, o){ const tray = o.pieces, max = o.max || 20, zone = s('g'); S.svg.append(zone); let tas = [], libre = true; const total = () => tas.reduce((x, y) => x + y, 0), nbDe = c => tas.filter(x => x === c).length;
@@ -11846,7 +11865,7 @@ const O4 = [
       for(let i = 0; i < k; i++) g.append(s('path', {d:`M${px(i)},${yL - 9} Q${px(i + .5)},${yL - 62} ${px(i + 1)},${yL - 9}`, class:'saut'}), tx(px(i + .5), yL - 46, i + 1, 'etiq doux', 13));
       if(!k) g.append(tx(170, 50, `chaque saut fait ${n}`, 'etiq doux', 15)); else g.append(tx(X0 - 6, 34, 'les sauts, comptés :', 'etiq doux g', 13));
       svg.append(g); S.disabled = k >= 10; R.disabled = Z.disabled = !k;
-      ecris(txt, `<div class="og"><span>${k ? o90_sauts(n, k).split(', ').map((x, i) => i === k - 1 ? `<b class="lh">${x}</b>` : x).join(', ') : `On part de 0.`}</span></div><p>${k ? `<b class="lb">${plu(k, 'saut')}</b> de ${n} : <b class="lh">${n*k}</b>.` : 'Quel nombre vient après ?</p><p>Dis-le. Puis touche « Un saut ».'}</p>${k ? `<p class="doux">Ça s’écrit ${k} × ${n} = ${n*k}.</p>` : ''}${k >= 10 ? '<p class="doux">La ligne s’arrête à 10 sauts.</p>' : ''}`); };
+      ecris(txt, `<div class="og"><span>${k ? o90_sauts(n, k).split(', ').map((x, i) => i === k - 1 ? `<b class="lh">${x}</b>` : x).join(', ') : `On part de 0.`}</span></div><p>${k ? `<b class="lb">${plu(k, 'saut')}</b> de ${n} : <b class="lh">${n*k}</b>.` : 'Quel nombre vient après ?</p><p>Dis-le, puis touche « Un saut ».'}</p>${k ? `<p class="doux">Ça s’écrit ${k} × ${n} = ${n*k}.</p>` : ''}${k >= 10 ? '<p class="doux">La ligne s’arrête à 10 sauts.</p>' : ''}`); };
     const S = o90_bouton(ctl, 'Un saut', () => va((svg.__t ? vise : e.k) + 1), 'agir'), R = o90_bouton(ctl, 'Un saut en arrière', () => va((svg.__t ? vise : e.k) - 1)), Z = o90_bouton(ctl, 'Repartir de 0', () => { clearTimeout(svg.__t); svg.__t = 0; e.k = 0; maj(); });
     const C = [pas(ctl, e, 'n', 'Table de', 'b', 0, 0, () => { clearTimeout(svg.__t); svg.__t = 0; e.k = 0; maj(); }, {liste:[2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 25, 50], maxT:'La plus grande table ici : 50.', minT:'La plus petite table ici : 2.'})]; maj(); },
     pari(){ const n = pick([2, 3, 4, 5, 6]), k = o90_entre(2, 5), v = n*k; return o90_qcm(`Tu comptes de ${n} en ${n}. Après ${v}, c’est…`, {n, k}, String(v + n), [[String(v + 1), `Tu as avancé de 1. Ici, chaque saut fait ${n}.`], [String(v + n + 1), `C’est un de trop. ${v} + ${n} = ${v + n}.`]], `${o90_sauts(n, k + 1)}. Encore un saut de ${n}.`, {vu:true, apres:{k:k + 1}}); }},
@@ -13081,10 +13100,10 @@ function oeil(o){ const f = async S => { const C = CH[ici.ci], neuf = () => { S.
         sv.append(nomSvg(170, y + 51, vrai, Math.min(17, 316/(vrai.length*.56)))); return; }
       const empile = large(p.g) && large(p.d);
       const mixte = empile && p.g.type !== p.d.type, rentre = sp => mixte && sp.type === 'barre' ? 12 : 0;
-      const dd = empile && p.g.type === 'droite' && p.d.type === 'droite', GG = [p.g, p.d].map((sp, k) => pDessin(sp, empile ? {x:128 + rentre(sp), y:y - (dd ? 8 : 2) + k*(dd ? 38 : 42), w:196 - 2*rentre(sp), h:36} : {x:128 + k*100, y:y + 2, w:94, h:72}).g); GG.forEach(g => sv.append(g));
+      const dd = empile && p.g.type === 'droite' && p.d.type === 'droite', GG = [p.g, p.d].map(bilMots).map((sp, k) => pDessin(sp, empile ? {x:128 + rentre(sp), y:y - (dd ? 8 : 2) + k*(dd ? 38 : 42), w:196 - 2*rentre(sp), h:36} : {x:128 + k*100, y:y + 2, w:94, h:72}).g); GG.forEach(g => sv.append(g));
       /* deux droites l'une sous l'autre, avec les mêmes repères : on garde ceux du bas, ceux du haut se cognaient à la deuxième droite */
       if(empile && p.g.type === 'droite' && p.d.type === 'droite'){ const T = GG.map(g => [...g.querySelectorAll('text')]); if(T[0].length && T[0].map(x => x.textContent).join('|') === T[1].map(x => x.textContent).join('|')) T[0].forEach(x => x.remove()); }
-      sv.append(nomSvg(64, y + (vrai ? 14 : 30), nom, Math.min(vrai ? 15 : 19, 112/(nom.length*.56))), tx(64, y + (vrai ? 45 : 60), dit, 'etiq doux', vrai || dit.length > 14 ? 12.5 : 15)); if(vrai) sv.append(nomSvg(64, y + 66, vrai, Math.min(13, 120/(vrai.length*.56)))); }); }; pose();
+      sv.append(nomSvg(64, y + (vrai ? 14 : 30), bilNom(p, nom), Math.min(vrai ? 15 : 19, 112/(bilNom(p, nom).length*.56))), tx(64, y + (vrai ? 45 : 60), dit, 'etiq doux', vrai || dit.length > 14 ? 12.5 : 15)); if(vrai) sv.append(nomSvg(64, y + 66, vrai, Math.min(13, 120/(vrai.length*.56)))); }); }; pose();
     if(!M.length) sv.append(tx(170, 130, 'Aucune paire ratée.', 'etiq doux', 19));
     if(!save.oeil || typeof save.oeil !== 'object') save.oeil = {}; const avant = save.oeil[C.id] || 0; if(pts > avant){ save.oeil[C.id] = pts; garde(); }
     S.ask(pts >= 8 ? 'Coup d’œil réussi.' : rate.length > 3 ? 'Regarde 3 des paires ratées.' : rate.length > 1 ? 'Regarde les paires ratées.' : 'Regarde la paire ratée.');
@@ -13972,6 +13991,25 @@ assainis();
   const demande = () => { if(!dem) dem = requestAnimationFrame(tient); };
   Z.forEach(z => new MutationObserver(demande).observe(z, {childList:true, characterData:true, subtree:true})); addEventListener('resize', demande);
   new MutationObserver(demande).observe(document.documentElement, {attributes:true, attributeFilter:['class']}); }
+/* Bilan du Coup d'œil : une carte de mots (« cinq sixièmes ») s'écrit sur deux lignes, en plus gros ; et le nom de gauche reste court (la fraction du dessin). */
+function bilMots(sp){ return sp && sp.type === 'ecrit' && typeof sp.txt === 'string' && sp.txt.length > 9 && sp.txt.split(' ').length === 2 ? Object.assign({}, sp, {txt:undefined, lignes:sp.txt.split(' ')}) : sp; }
+function bilNom(p, nom){ const E = [p.g, p.d].filter(sp => sp.type === 'ecrit'); return !p.nom && nom.length > 12 && E.length === 1 ? pNom(E[0] === p.g ? p.d : p.g) : nom; }
+/* Le même filet pour les réponses : un mot plus large que son bouton (« La grande » en « Lecture facile ») rapetisse juste assez pour tenir. */
+{ const A = $('ans'); let dem = 0;
+  const tient = () => { dem = 0; A.querySelectorAll('button').forEach(b => { if(b.dataset.serre){ b.style.fontSize = ''; delete b.dataset.serre; }
+    for(let k = 0; k < 3 && b.clientWidth && b.scrollWidth > b.clientWidth + 1; k++){ b.style.fontSize = Math.max(14, parseFloat(getComputedStyle(b).fontSize)*b.clientWidth/b.scrollWidth*.97).toFixed(1) + 'px'; b.dataset.serre = 1; } }); };
+  const demande = () => { if(!dem) dem = requestAnimationFrame(tient); };
+  new MutationObserver(demande).observe(A, {childList:true, subtree:true, characterData:true}); addEventListener('resize', demande);
+  new MutationObserver(demande).observe(document.documentElement, {attributes:true, attributeFilter:['class']}); }
+/* Sur un grand écran, la colonne du texte ne défile pas. Si elle dépasse en bas (« Lecture facile », longue explication), le texte rapetisse d'un cran, jusqu'à ce que « Continuer » tienne à l'écran. */
+{ const P = $('play'), CR = ['serre1', 'serre2', 'serre3', 'serre4', 'serre5']; let dem = 0;
+  const tient = () => { dem = 0; if(!P || !P.clientHeight) return; if(P.classList.contains('serre1')) P.classList.remove(...CR); if(P.clientWidth < 1000) return;
+    for(let k = 0; k < CR.length && P.scrollHeight > P.clientHeight + 1; k++) P.classList.add(CR[k]); };
+  const demande = () => { if(!dem) dem = requestAnimationFrame(tient); };
+  if(P){ new MutationObserver(demande).observe(P, {childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:['hidden']}); addEventListener('resize', demande);
+    new MutationObserver(demande).observe(document.documentElement, {attributes:true, attributeFilter:['class']}); } }
+/* « stop » est le signal interne « cette page a été quittée » : ce n'est pas une erreur, il ne doit pas s'afficher comme telle dans la console. */
+addEventListener('unhandledrejection', e => { if(e.reason === 'stop') e.preventDefault(); });
 
 if(TEST) Object.assign(window.__P, {OUTILS, fenOutil, fermeOutil, ouverts, range, etats, FE, suis, modeF, POUR, vue:t => { vueTable = !!t; range(); }});
 try { window.claude?.hot?.snapshot?.(() => ({ecran:ici.ecran, ci:ici.ci, i:ici.i, cid:CH[ici.ci] && CH[ici.ci].id, pid:CH[ici.ci] && CH[ici.ci].scenes[ici.i] ? CH[ici.ci].scenes[ici.i].id : 'defi', table:vueTable, outils:ouverts.map(o => ({id:o.id, lieu:o.lieu})), etats, feuille:{etat:FE.etat, h:FE.h, actif:FE.actif}})); } catch(e){}

@@ -90,16 +90,34 @@
   #outils.deux .compteur output,#outils.duo .compteur output{font-size:26px}
   #outils.deux .compteur small,#outils.duo .compteur small{font-size:12.5px}
 }
-/* « Lecture facile » sur un très petit téléphone (320 px) : l'espacement reste, la taille monte moins (sinon la question passe sous les réponses) */
+/* « Lecture facile » sur un très petit téléphone (320 px) : l'espacement reste, la taille monte un peu seulement (sinon la question passe sous les réponses) */
 @container fen (max-width: 359.9px){
-  html.lectFacile #ask{font-size:22px}
-  html.lectFacile #note,html.lectFacile #aideTxt,html.lectFacile #finListe{font-size:19.5px;line-height:1.42}
-  html.lectFacile #ans button{font-size:20px}
+  html.lectFacile body #ask{font-size:23px}
+  html.lectFacile body #note,html.lectFacile body #aideTxt,html.lectFacile body #finListe{font-size:20px;line-height:1.42}
+  html.lectFacile body #ans button{font-size:21px}
 }
 /* « Lecture facile » sur ordinateur : les mots espacés prennent plus de place, donc la colonne du texte s'élargit (le bouton « Continuer » reste à l'écran) */
 @container fen (min-width:1000px) and (min-height:600px){
-  html.lectFacile #play,html.lectFacile #play:has(#lie.ouvert){grid-template-columns:minmax(0,1fr) minmax(440px,1fr)}
-  html.lectFacile #ask{font-size:30px}
-  html.lectFacile #note{font-size:22px}
-  html.lectFacile #ans button{font-size:24px}
+  html.lectFacile body #play,html.lectFacile body #play:has(#lie.ouvert){grid-template-columns:minmax(0,1fr) minmax(440px,1fr)}
+  html.lectFacile body #ask{font-size:32px}
+  html.lectFacile body #note{font-size:23.5px}
+  html.lectFacile body #ans button{font-size:25.5px}
 }
+/* « Lecture facile » sur téléphone : les lettres espacées prennent de la hauteur. On la reprend sur les marges (pas sur les lettres), pour que la page tienne sans défiler. */
+@container fen (max-width: 999.9px){
+  html.lectFacile body #note{padding-top:8px;padding-bottom:8px;line-height:1.43}
+  html.lectFacile body #milieu{gap:7px}
+}
+/* grand écran : la colonne du texte dépasse en bas → elle rapetisse cran par cran (posé par le filet « tient ») ; au dernier cran, la page défile */
+#play.serre1 #ask,#play.serre1 #note,#play.serre1 #ans{zoom:.93}
+#play.serre2 #ask,#play.serre2 #note,#play.serre2 #ans{zoom:.86}
+#play.serre3 #ask,#play.serre3 #note,#play.serre3 #ans{zoom:.8}
+#play.serre4 #ask,#play.serre4 #note,#play.serre4 #ans{zoom:.74}
+#play.serre5{overflow-y:auto}
+/* l'ascenseur (ch20) sur petit téléphone : le compteur « 1 sous la rue » prenait toute la largeur, les deux boutons étaient écrasés (« 1 / étage / plus / bas »). Les boutons gardent leur largeur ; le compteur passe sur deux lignes. */
+#outils .c20fl button{flex:1 0 78px}
+#outils .c20fl output{flex:0 1 auto;min-width:0;white-space:normal;line-height:1.1}
+#outils .c20fl output .nc{white-space:normal}
+@container fen (max-width: 359.9px){ #outils .c20fl output{font-size:22px} }
+#outils .c20fl button .nc{display:block;white-space:nowrap}
+@container fen (max-width: 359.9px){ #outils .c20fl button{font-size:14px;padding:4px 3px} }

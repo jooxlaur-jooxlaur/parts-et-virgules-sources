@@ -60,7 +60,7 @@ const c02_mini = (a, b) => { const U = Math.max(1, Math.ceil(a/b)), W = U > 1 ? 
 /* ── le pont : deux tablettes bien séparées, avec leur nom, posées pile au-dessus de la droite de 0 à 2 ── */
 { const avant = pDessin; pDessin = (sp, B) => { if(sp.c02 === 'seule'){ const F = barre({x:36, y:B.y + 22, w:268, h:58, n:sp.b}); F.parts.forEach((q, i) => prendre(q, i < sp.a)); const g = s('g', {class:'pdes'}, F.g); return {g, sp, num(){ F.parts.forEach((q, i) => g.append(tx(q.cx, q.cy + 6, i + 1, 'etiq pnum' + (i < sp.a ? ' on' : ''), 17))); }}; }
     if(!sp.c02 || sp.type !== 'barre' || sp.a <= sp.b) return avant(sp, B); const g = s('g', {class:'pdes'}), pont = sp.c02 === 'pont', x0 = pont ? 42 : B.x, W = pont ? 128 : (B.w - 14)/2, hh = Math.min(48, B.h - 34), y = B.y + (B.h - hh)/2 + 8, P = [];
-    for(let u = 0; u < 2; u++){ const x = x0 + u*(pont ? W : W + 14), F = barre({x:x + 5, y, w:W - 10, h:hh, n:sp.b}); F.parts.forEach((q, i) => { if(u*sp.b + i < sp.a){ prendre(q); P.push(q); } }); g.append(s('rect', {x:x + 1, y:y - 22, width:W - 2, height:hh + 28, rx:9, class:'plateau'}), tx(x + 7, y - 7, 'Tablette ' + (u + 1), 'unom', 13), F.g); }
+    for(let u = 0; u < 2; u++){ const x = x0 + u*(pont ? W : W + 14), F = barre({x:x + 5, y, w:W - 10, h:hh, n:sp.b}); F.parts.forEach((q, i) => { if(u*sp.b + i < sp.a){ prendre(q); P.push(q); } }); g.append(s('rect', {x:x + 1, y:y - 22, width:W - 2, height:hh + 28, rx:9, class:'plateau'}), ...(W >= 90 ? [tx(x + 7, y - 7, 'Tablette ' + (u + 1), 'unom', 13)] : []), F.g); }
     return {g, sp, num(){ P.forEach((q, i) => g.append(tx(q.cx, q.cy + 6, i + 1, 'etiq pnum on', 17))); }}; }; }
 /* la cible du pont : quand on recoupe le chemin, le point revient à 0 (il ne se promène plus tout seul) */
 let c02_C = null;

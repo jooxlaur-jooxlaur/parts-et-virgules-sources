@@ -138,3 +138,22 @@ assainis();
   const demande = () => { if(!dem) dem = requestAnimationFrame(tient); };
   Z.forEach(z => new MutationObserver(demande).observe(z, {childList:true, characterData:true, subtree:true})); addEventListener('resize', demande);
   new MutationObserver(demande).observe(document.documentElement, {attributes:true, attributeFilter:['class']}); }
+/* Bilan du Coup d'œil : une carte de mots (« cinq sixièmes ») s'écrit sur deux lignes, en plus gros ; et le nom de gauche reste court (la fraction du dessin). */
+function bilMots(sp){ return sp && sp.type === 'ecrit' && typeof sp.txt === 'string' && sp.txt.length > 9 && sp.txt.split(' ').length === 2 ? Object.assign({}, sp, {txt:undefined, lignes:sp.txt.split(' ')}) : sp; }
+function bilNom(p, nom){ const E = [p.g, p.d].filter(sp => sp.type === 'ecrit'); return !p.nom && nom.length > 12 && E.length === 1 ? pNom(E[0] === p.g ? p.d : p.g) : nom; }
+/* Le même filet pour les réponses : un mot plus large que son bouton (« La grande » en « Lecture facile ») rapetisse juste assez pour tenir. */
+{ const A = $('ans'); let dem = 0;
+  const tient = () => { dem = 0; A.querySelectorAll('button').forEach(b => { if(b.dataset.serre){ b.style.fontSize = ''; delete b.dataset.serre; }
+    for(let k = 0; k < 3 && b.clientWidth && b.scrollWidth > b.clientWidth + 1; k++){ b.style.fontSize = Math.max(14, parseFloat(getComputedStyle(b).fontSize)*b.clientWidth/b.scrollWidth*.97).toFixed(1) + 'px'; b.dataset.serre = 1; } }); };
+  const demande = () => { if(!dem) dem = requestAnimationFrame(tient); };
+  new MutationObserver(demande).observe(A, {childList:true, subtree:true, characterData:true}); addEventListener('resize', demande);
+  new MutationObserver(demande).observe(document.documentElement, {attributes:true, attributeFilter:['class']}); }
+/* Sur un grand écran, la colonne du texte ne défile pas. Si elle dépasse en bas (« Lecture facile », longue explication), le texte rapetisse d'un cran, jusqu'à ce que « Continuer » tienne à l'écran. */
+{ const P = $('play'), CR = ['serre1', 'serre2', 'serre3', 'serre4', 'serre5']; let dem = 0;
+  const tient = () => { dem = 0; if(!P || !P.clientHeight) return; if(P.classList.contains('serre1')) P.classList.remove(...CR); if(P.clientWidth < 1000) return;
+    for(let k = 0; k < CR.length && P.scrollHeight > P.clientHeight + 1; k++) P.classList.add(CR[k]); };
+  const demande = () => { if(!dem) dem = requestAnimationFrame(tient); };
+  if(P){ new MutationObserver(demande).observe(P, {childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:['hidden']}); addEventListener('resize', demande);
+    new MutationObserver(demande).observe(document.documentElement, {attributes:true, attributeFilter:['class']}); } }
+/* « stop » est le signal interne « cette page a été quittée » : ce n'est pas une erreur, il ne doit pas s'afficher comme telle dans la console. */
+addEventListener('unhandledrejection', e => { if(e.reason === 'stop') e.preventDefault(); });

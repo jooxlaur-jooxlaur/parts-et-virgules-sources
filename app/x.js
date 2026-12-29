@@ -84,7 +84,7 @@ let direT = -1e9, gesteT = 0; ['pointerdown', 'keydown'].forEach(n => addEventLi
 function dire(html, suite){ if(!voixOK() || !window.speechSynthesis || TEST && !location.search.includes('voix') || reglOuvert) return;
   const d = document.createElement('div'); d.innerHTML = html; d.querySelectorAll('[data-dit]').forEach(f => f.replaceWith(' ' + f.dataset.dit + ' '));
   const t = voixMots(d.textContent); if(!t) return;
-  try { const m = performance.now(); if(!(suite && m - direT < 500 && gesteT <= direT)) speechSynthesis.cancel(); direT = m; const u = new SpeechSynthesisUtterance(t); suisVoix(u, $(suite ? 'note' : 'ask')); u.lang = 'fr-FR'; u.rate = .95; speechSynthesis.speak(u); } catch(e){} }
+  try { const m = performance.now(); if(!suite && t === window.__direX && gesteT <= direT && m - direT < 4000) return; window.__direX = suite ? '' : t; if(!(suite && gesteT <= direT)) speechSynthesis.cancel(); direT = m; const u = new SpeechSynthesisUtterance(t); suisVoix(u, $(suite ? 'note' : 'ask')); u.lang = 'fr-FR'; u.rate = .95; speechSynthesis.speak(u); } catch(e){} }
 function boutonVoix(){ $('voix').textContent = ''; $('voix').append(ico(voixOK() ? 'son' : 'muet')); $('voix').setAttribute('aria-label', voixOK() ? 'Couper la voix' : 'Mettre la voix'); }
 
 /* ───────── les dessins ───────── */
@@ -268,12 +268,13 @@ function contexte(my){
     /* encore trop haut une fois l'explication affichée : les réponses déjà données s'effacent (sauf s'il y a une erreur à voir), puis le dessin rétrécit juste ce qu'il faut */
     serreFin(M); };
   /* une phrase par ligne tant que tout tient ; si ça déborde, les phrases se suivent avant que le dessin ne cède quoi que ce soit */
+  const rabote = () => { try { const M = $('milieu'), d = M.scrollHeight - M.clientHeight; if(d > 0 && d <= 8 && !M.classList.contains('epingle')){ const hs = sv.getBoundingClientRect().height; if(hs > 96) sv.style.maxHeight = Math.floor(hs - d - 1) + 'px'; } } catch(e){} };
   const serre = () => { if(!$('note').textContent && (sv.classList.contains('petit') || sv.style.maxHeight)){ sv.classList.remove('petit'); sv.style.maxHeight = ''; $('ans').classList.remove('court'); }
     const P = $('play'), p0 = sv.classList.contains('petit'); P.classList.remove('fil'); P.classList.remove('sansvif'); $('milieu').classList.remove('tasse', 'epingle'); trop = false; cede = false; serre0();
     if(trop && $('vif').classList.contains('gros') && $('vif').textContent && $('note').classList.contains('ko')){ P.classList.add('sansvif'); if(!p0) sv.classList.remove('petit'); trop = false; cede = false; serre0(); }
     /* si se suivre ne gagne aucune ligne, on garde une phrase par ligne */
     if(trop){ const h1 = hTexte(); if(!p0) sv.classList.remove('petit'); P.classList.add('fil'); serre0(); if(hTexte() >= h1){ if(!p0) sv.classList.remove('petit'); P.classList.remove('fil'); cede = true; serre0(); } }
-    regonfle(); clearTimeout(regonfle.t); regonfle.t = setTimeout(() => { if(ici.ecran === 'play'){ regonfle(); suiteBas(); } }, 90);
+    rabote(); regonfle(); clearTimeout(regonfle.t); regonfle.t = setTimeout(() => { if(ici.ecran === 'play'){ regonfle(); rabote(); suiteBas(); } }, 90);
     suiteBas(); };
   function regonfle(){ try { const M = $('milieu'), P = $('play'); if(M.clientHeight && (sv.classList.contains('petit') || sv.style.maxHeight) && M.scrollHeight <= M.clientHeight + 2){ const k = [...M.children].filter(x => x.id !== 'plusBas' && x.getClientRects().length);
         const vide = k.length ? M.getBoundingClientRect().bottom - k[k.length - 1].getBoundingClientRect().bottom : 0, hs = sv.getBoundingClientRect().height;
@@ -393,7 +394,7 @@ async function defi(S, QQ, seuil){
       const ok = await Q[i](S); noteIdee(CH[ici.ci], Q[i], ok); if(ok) pts++; else if(Q[i].idee && !rates.some(x => x.idee === Q[i].idee)) rates.push(Q[i]);
       if(!$('note').textContent) S.note(ok ? 'Juste.' : 'Regarde. ' + (S.pourquoi || 'La bonne réponse est montrée.'), !ok);
       await S.suite(); }
-    S.vide(); S.q = 'fin'; S.pts = pts; if(pts < seuil) noteRate(CH[ici.ci], rates); S.svg.append(tx(170, 150, pts + ' sur ' + Q.length, 'etiq', 54));
+    S.vide(); S.q = 'fin'; S.pts = pts; if(pts < seuil) noteRate(CH[ici.ci], rates); S.svg.append(tx(170, 150, pts + ' sur ' + Q.length, 'etiq', 54)); if(pts < seuil) S.svg.append(tx(170, 192, 'Il en faut ' + seuil + '.', 'etiq doux', 27));
     if(pts >= seuil){ const R = pagesQuiRestent(CH[ici.ci]).length; S.ask(R ? 'Défi réussi.' : 'Chapitre réussi.'); await S.suite(R ? 'Voir la suite' : 'Voir ce que tu sais'); return true; }
     S.ask(pts >= seuil - 1 ? `Tu y es presque. Il en faut ${seuil}.` : `Pas encore. Il en faut ${seuil} sur ${Q.length}.`);
     S.revoirPage = rates.length && rates.length <= 4 ? rates[0].page : undefined;
@@ -832,7 +833,7 @@ const c02_mini = (a, b) => { const U = Math.max(1, Math.ceil(a/b)), W = U > 1 ? 
 /* ── le pont : deux tablettes bien séparées, avec leur nom, posées pile au-dessus de la droite de 0 à 2 ── */
 { const avant = pDessin; pDessin = (sp, B) => { if(sp.c02 === 'seule'){ const F = barre({x:36, y:B.y + 22, w:268, h:58, n:sp.b}); F.parts.forEach((q, i) => prendre(q, i < sp.a)); const g = s('g', {class:'pdes'}, F.g); return {g, sp, num(){ F.parts.forEach((q, i) => g.append(tx(q.cx, q.cy + 6, i + 1, 'etiq pnum' + (i < sp.a ? ' on' : ''), 17))); }}; }
     if(!sp.c02 || sp.type !== 'barre' || sp.a <= sp.b) return avant(sp, B); const g = s('g', {class:'pdes'}), pont = sp.c02 === 'pont', x0 = pont ? 42 : B.x, W = pont ? 128 : (B.w - 14)/2, hh = Math.min(48, B.h - 34), y = B.y + (B.h - hh)/2 + 8, P = [];
-    for(let u = 0; u < 2; u++){ const x = x0 + u*(pont ? W : W + 14), F = barre({x:x + 5, y, w:W - 10, h:hh, n:sp.b}); F.parts.forEach((q, i) => { if(u*sp.b + i < sp.a){ prendre(q); P.push(q); } }); g.append(s('rect', {x:x + 1, y:y - 22, width:W - 2, height:hh + 28, rx:9, class:'plateau'}), tx(x + 7, y - 7, 'Tablette ' + (u + 1), 'unom', 13), F.g); }
+    for(let u = 0; u < 2; u++){ const x = x0 + u*(pont ? W : W + 14), F = barre({x:x + 5, y, w:W - 10, h:hh, n:sp.b}); F.parts.forEach((q, i) => { if(u*sp.b + i < sp.a){ prendre(q); P.push(q); } }); g.append(s('rect', {x:x + 1, y:y - 22, width:W - 2, height:hh + 28, rx:9, class:'plateau'}), ...(W >= 90 ? [tx(x + 7, y - 7, 'Tablette ' + (u + 1), 'unom', 13)] : []), F.g); }
     return {g, sp, num(){ P.forEach((q, i) => g.append(tx(q.cx, q.cy + 6, i + 1, 'etiq pnum on', 17))); }}; }; }
 /* la cible du pont : quand on recoupe le chemin, le point revient à 0 (il ne se promène plus tout seul) */
 let c02_C = null;
@@ -912,7 +913,7 @@ const C2 = [
     const NUM = 'Le <b>num</b>érateur : le nombre de parts prises. Il est en haut', DEN = 'Le dé<b>nom</b>inateur donne le nom des parts. Il est en bas', f0 = (x, y) => () => { cadre(S, 10, 246); S.svg.append(fsvg(170, 112, x, y, 62)); }, ap = (x, y) => () => { S.svg.textContent = ''; B1(S, x, y, 150); S.svg.append(fsvg(170, 52, x, y, 40)); };
     const Q = [{x:a2, y:b2, q:`Le dénominateur de ${frp(a2, b2, ',')} c’est…`, o:[String(b2), String(a2), String(a2 + b2)], t:`${DEN} : ${b2}, des ${PL(b2)}.`},
       {x:5, y:6, q:`Le numérateur de ${frp(5, 6, ',')} c’est…`, o:['5', '6', '11'], t:`${NUM} : 5.`},
-      {x:4, y:9, q:`Dans ${frp(4, 9, ',')} le 9 s’appelle…`, o:['Le dénominateur', 'Le numérateur'], t:`${DEN} : 9, des neuvièmes.`}];
+      {x:4, y:9, q:`Dans ${frp(4, 9, ',')} le 9 s’appelle…`, o:['Le\u00a0dénominateur', 'Le\u00a0numérateur'], t:`${DEN} : 9, des neuvièmes.`}];
     for(const k of Q){ c02_neuf(S); f0(k.x, k.y)(); await quest(S, {q:k.q, opts:k.o, bon:k.o[0], apres:ap(k.x, k.y), fixe:true, oui:k.t}); }
     c02_neuf(S); cadre(S, 80, 210); S.svg.append(tx(170, 156, 'numérateur : 8', 'etiq', 30)); await quest(S, {q:'Dans quelle fraction le numérateur est 8 ?', opts:[{h:fr(8, 9), v:'b'}, {h:fr(3, 8), v:'x'}], oui:`${NUM}.`, non:() => `Là, 8 est en bas : c’est le dénominateur. ${NUM}.`});
   }, null, 'mots'),
@@ -2559,7 +2560,7 @@ function c06_cases(S, o){ o = o || {}; const tas0 = (o.tas || []).slice(), y = o
 /* un tas de vraies pièces : il écrit le prix, puis les pièces s'échangent sous ses yeux contre des pièces de 10 c et de 1 c */
 async function c06_lis(S, tas, o){ S.vide(); c06_seul(); S.svg.classList.add('stable'); cadre(S, 0, 284); const A = c06_cases(S, {tas, ecris:true, faux:o.faux});
   await essaie(S, A, {but:o.but, nomme:() => (o.piege && o.piege(A)) || `Tu as écrit ${A.lu()}. ${A.juge()}`, indice:o.indice, montre:o.montre});
-  S.ask('Regarde : chaque pièce s’échange.', true); await A.range(); S.ask(`${A.lu()}.`, true); S.note('Oui. ' + o.note); await S.suite(); }
+  S.ask('Regarde : chaque pièce s’échange.', true); await A.range(); /* la phrase reste : on ajoute le prix dessous (aucun texte ne part tout seul) */ S.ask(`Regarde : chaque pièce s’échange. ${A.lu()}.`, true); S.note('Oui. ' + o.note); await S.suite(); }
 /* les pièces : un plateau en bas, on touche pour poser. Une pièce posée qu'on touche repart. Le total ne s'écrit pas : c'est à lui de le savoir.
    o.cases : les pièces vont dans les 3 boîtes (9 au plus par boîte). o.compte : le compte qui monte est écrit sous chaque pièce (10, 20, 30…). */
 function c06_bourse(S, o){ const tray = o.pieces, max = o.max || 20, zone = s('g'); S.svg.append(zone); let tas = [], libre = true; const total = () => tas.reduce((x, y) => x + y, 0), nbDe = c => tas.filter(x => x === c).length;
@@ -4040,7 +4041,7 @@ function c08_glisse(S, o){ const G = o.g || 2, Dc = o.dc || 3, NC = G + Dc, W = 
   const manque = () => besoin(k).filter(i => !Z.has(i)), trop = () => { const c = cases(), B = besoin(k); return [...Z].filter(i => !c[i] && !B.includes(i)); };
   const complet = () => !eleve || (!manque().length && !trop().length);
   const lit = () => { const c = cases(); besoin(k).forEach(i => { c[i] = '0'; }); const e = c.slice(0, G).join('').replace(/^0+(?=\d)/, '') || '0', d = c.slice(G).join(''); return c08_esp(d ? e + ',' + d : e); };
-  const bg = h('button', {'aria-label':'Faire glisser les chiffres d’une colonne vers la gauche'}, '◀ à gauche'), bd = h('button', {'aria-label':'Faire glisser les chiffres d’une colonne vers la droite'}, 'à droite ▶');
+  const bg = h('button', {'aria-label':'Faire glisser les chiffres d’une colonne vers la gauche'}, '← à gauche'), bd = h('button', {'aria-label':'Faire glisser les chiffres d’une colonne vers la droite'}, 'à droite →');
   const maj = () => { const c = cases(); if(k === (o.k0 || 0) && !eleve) Z = new Set(besoin(k)); c.forEach((d, i) => { if(d) Z.delete(i); });
     ch.forEach((t, j) => { t.style.transform = `translateX(${cx(a - k + j)}px)`; });
     zs.textContent = ''; (eleve ? [...Z] : besoin(k)).forEach(i => { const t = tx(cx(i), yc, '0', 'gch gz'); t.style.fontSize = fz + 'px'; if(eleve) t.style.opacity = .85; zs.append(t); });
@@ -4342,9 +4343,9 @@ const C10 = [
     S.note('45,6 ÷ 10 = 4,56. Le 4 est passé des dizaines aux unités. Le 6 est passé dans les centièmes.'); await S.suite(); }),
   /* Le repère pour ne pas mélanger les deux sens : la taille du nombre. Il prévoit (plus grand ? plus petit ?), il fait, il vérifie. Puis il repère l'erreur de Tom sans calculer. */
   sc([], async S => {
-    c08_cols(S, 2, -2, [-2, -1, 0, 1], '◀ vers la gauche : 10 fois plus');
+    c08_cols(S, 2, -2, [-2, -1, 0, 1], '← vers la gauche : 10 fois plus');
     S.ask('Gauche ou droite ? Pense à la taille du nombre.'); S.note('Multiplier par 10 rend le nombre plus grand. Alors les chiffres vont vers la gauche : là, les colonnes valent plus.'); await S.suite();
-    S.vide(); c08_cols(S, 2, -2, [-2, -1, 0, 1], 'vers la droite : 10 fois moins ▶', true);
+    S.vide(); c08_cols(S, 2, -2, [-2, -1, 0, 1], 'vers la droite : 10 fois moins →', true);
     S.ask('Et pour diviser ?'); S.note('Diviser par 10 rend le nombre plus petit. Alors les chiffres vont vers la droite : là, les colonnes valent moins.'); await S.suite();
     for(const [n, but, g, dc] of [['6,2', 1, 2, 2], ['58,3', -1, 3, 2], ['0,9', 1, 2, 2]]){ const op = c08_op(but), res = c08_fois(n, but), gd = but > 0 ? 'grand' : 'petit';
       S.vide(); c08_gros(S, `${n} ${op}`);
@@ -7616,7 +7617,7 @@ let c20_paire = null;
 { const avant = oeilPourquoi; oeilPourquoi = p => { if(!(p.d && p.d.c20)) return avant(p); c20_paire = p.d.c20; const c = p.d.c20; return (p.pareil ? `Tu as dit : pas juste. Mais ${c20_c(c.eq)} : le calcul était bon. ` : `Tu as dit : juste. Mais ${c20_c(c.eq)}. Le résultat ${c20_c(p.d.txt)} est faux. `) + c.pq; }; }
 const c20_oeil = () => { const L = [['4 − 7', 4, -3, '3'], ['1 − 6', 1, -5, '5'], ['−3 + 8', -3, 5, '−11'], ['−7 + 5', -7, -2, '−12'], ['−5 − 2', -5, -7, '−3'], ['−2 − 2', -2, -4, '0'], ['−6 + 6', -6, 0, '−12'], ['0 − 5', 0, -5, '5'], ['2 + (−8)', 2, -6, '10'], ['−4 + (−3)', -4, -7, '7'], ['−1 − (−4)', -1, 3, '−5'], ['3 − (−2)', 3, 5, '1'], ['2 × (−3)', [0, -3, -6], -6, '6'], ['(−1) × (−7)', null, 7, '−7'], ['(−4) × 2', [0, -2, -4, -6, -8], -8, '8', 'On enlève 4 fois 2 €.'], ['(−8) ÷ (−2)', [0, -2, -4, -6, -8], 4, '−4', 'On compte les papiers de 2 € : 4 papiers.']];
   const E = (t, x) => Object.assign({type:'ecrit', txt:t, a:0, b:1}, x), pq = ([t, a, b, , dit]) => (dit ? dit : a === null ? 'On enlève une dette de 7 € : on gagne 7 €.' : Array.isArray(a) ? 'Deux dettes de 3 € : −3, puis −6.' : /− \(/.test(t) ? 'Une dette s’en va : on avance.' : /\+ \(/.test(t) ? 'Une dette s’ajoute : on recule.' : b > a ? `On part de ${rel(a)}, on avance.` : `On part de ${rel(a)}, on recule.`);
-  const o = {q:'Ce résultat est juste ?', oui:'Juste', non:'Pas juste', intro:'Un calcul, un résultat. Juste, ou pas ? Prends ton temps : la ligne est là pour compter.', paires:L.flatMap(x => [true, false].map(ok => ({g:E(x[0]), d:E(ok ? rel(x[2]) : x[3], {c20:{t:x[1], b:x[2], eq:`${x[0]} = ${rel(x[2])}`, pq:pq(x)}}), pareil:ok, nom:`${x[0]} = ${rel(x[2])}`})))};
+  const o = {cote:true, q:'Ce résultat est juste ?', oui:'Juste', non:'Pas juste', intro:'Un calcul, un résultat. Juste, ou pas ? Prends ton temps : la ligne est là pour compter.', paires:L.flatMap(x => [true, false].map(ok => ({g:E(x[0]), d:E(ok ? rel(x[2]) : x[3], {c20:{t:x[1], b:x[2], eq:`${x[0]} = ${rel(x[2])}`, pq:pq(x)}}), pareil:ok, nom:`${x[0]} = ${rel(x[2])}`})))};
   const f0 = oeil(o), f = async S => { const v0 = S.vif, n0 = S.note; let M = null;
     S.vif = t => { v0.call(S, t); if(/^Coup d’œil · /.test(t)){ c20_seul(S); M = c20_ligneVide(S, {min:-8, max:8, y:243, serre:true}); } };
     S.note = (t, ...r) => { t = String(t); if(M && c20_paire && t.startsWith('Regarde. Tu as dit')){ const c = c20_paire; c20_paire = null; if(Array.isArray(c.t)) M.met({sauts:c.t.slice(1).map((x, i) => [c.t[i], x, ''])}); else if(c.t !== null) c20_montre(M, [c.t, c.b], 120).catch(() => {}); else M.met({pts:[[c.b, '']]}); } return n0.call(S, t, ...r); };
@@ -7695,7 +7696,7 @@ function c22_glisse(S, o){ c22_css(); const G = o.g, Dc = o.dc === undefined ? 3
   S.svg.append(g); S.svg.classList.add('stable'); const H = yB + (Dc ? 38 : 16) + (o.bas || 0); cadre(S, 0, H);
   let k = o.k0 || 0, but = o.but, dep = k, libre = !o.stat, montre = false, nr = 0;
   const besoin = () => { const f = a - k, l = f + L - 1, z = []; for(let i = l + 1; i <= G - 1; i++) z.push(i); for(let i = G - 1; i < f; i++) z.push(i); return z; };
-  const lit = () => c22_fois(o.n, k), bg = h('button', {'aria-label':'Faire glisser les chiffres d’une colonne vers la gauche'}, '◀ à gauche'), bd = h('button', {'aria-label':'Faire glisser les chiffres d’une colonne vers la droite'}, 'à droite ▶');
+  const lit = () => c22_fois(o.n, k), bg = h('button', {'aria-label':'Faire glisser les chiffres d’une colonne vers la gauche'}, '← à gauche'), bd = h('button', {'aria-label':'Faire glisser les chiffres d’une colonne vers la droite'}, 'à droite →');
   const maj = () => { ch.forEach((t, j) => { t.style.transform = `translateX(${cx(a - k + j)}px)`; }); zs.textContent = ''; besoin().forEach(i => { const t = tx(cx(i), yc, '0', 'gch gz'); t.style.fontSize = fz + 'px'; zs.append(t); });
     arcs.textContent = ''; const d = Math.sign(k); for(let j = 1; j <= Math.abs(k); j++){ const x1 = cx(a - d*(j - 1)), x2 = cx(a - d*j), xm = (x1 + x2)/2, y = yP - 17, v = Math.sign(x2 - x1); arcs.append(s('path', {d:`M${x1 + v*2},${y} Q${xm},${y - 20} ${x2 - v*2},${y}`, class:'c22arc'}), s('path', {d:`M${x2 - v*2},${y + 1} l${-v*8},-2 l${v*5},-7Z`, class:'c22pt'}), tx(xm, y - 14, j, 'c22nb', 14)); }
     if(!o.muet && !o.stat) S.vif(k ? `<span class="nw">${plu(Math.abs(k), 'glissade')} ${dep ? 'depuis\u00a0' + o.n : 'à\u00a0' + c22_sens(k)}\u00a0:</span> <span class="nw">${lit()}</span>` : c22_esp(o.n));
@@ -7757,7 +7758,7 @@ function c22_escalier(S, hi, lo, bas){ c22_css(); S.svg.classList.add('stable');
   E.va = (b, ce, cv) => { E.bas = b; E.cacheE = !!ce; E.cacheV = !!cv; E.draw(); }; return E.draw(); }
 /* où sont-ils ? de −10 à 10, avec zéro en bleu */
 function c22_ligne(S, neg, pos, lp){ c22_css(); const px = v => 170 + v*14.5, y = 130; S.svg.append(s('line', {x1:14, y1:y, x2:326, y2:y, class:'c22axe'}), s('line', {x1:170, y1:y - 16, x2:170, y2:y + 16, class:'c22z'}), tx(170, y + 40, '0', 'etiq fb', 20), s('circle', {cx:px(neg), cy:y, r:8, class:'c22v'}), tx(px(neg) + 8, y + 40, rel(neg), 'etiq fc', 20), tx(px(1), y + 40, '1', 'etiq doux', 16), s('line', {x1:px(1), y1:y - 7, x2:px(1), y2:y + 7, class:'c22axe'}),
-    s('circle', {cx:px(pos) + 2, cy:y, r:5, class:'c22o'}), s('path', {d:`M${px(pos) + 3},${y - 10} L196,${y - 44}`, class:'c22arc'}), c22_t(222, y - 54, lp, 'etiq fh', 22), tx(86, y + 72, '◀ sous zéro', 'etiq doux', 15), tx(254, y + 72, 'au-dessus de zéro ▶', 'etiq doux', 15)); S.svg.classList.add('stable'); cadre(S, 44, 222); }
+    s('circle', {cx:px(pos) + 2, cy:y, r:5, class:'c22o'}), s('path', {d:`M${px(pos) + 3},${y - 10} L196,${y - 44}`, class:'c22arc'}), c22_t(222, y - 54, lp, 'etiq fh', 22), tx(86, y + 72, '← sous zéro', 'etiq doux', 15), tx(254, y + 72, 'au-dessus de zéro →', 'etiq doux', 15)); S.svg.classList.add('stable'); cadre(S, 44, 222); }
 /* des lignes écrites, l'une sous l'autre */
 function c22_lignes(S, L, z, y0, pas){ c22_css(); S.svg.classList.add('stable'); L.forEach((t, i) => S.svg.append(c22_t(170, (y0 || 60) + i*(pas || 46), t, 'etiq', z || 26))); cadre(S, (y0 || 60) - (z || 26) - 14, (y0 || 60) + (L.length - 1)*(pas || 46) + 24); }
 /* la liste des puissances, avec le nom de chaque nombre à côté */
@@ -9659,7 +9660,7 @@ function c23_route(S, o){ const g = s('g', {class:'pubq'}), T = o.max*o.n, X0 = 
   M.set = k => { M.k = Math.max(0, Math.min(T, k)); M.aller = false; return M.draw(); };
   M.essai = () => { M.aller = true; return M.draw(); };
   if(!o.fixe){ S.glisse(x => { if(M.libre) M.set(Math.round((x - X0)/W*T)); });
-    const mk = (d, f, t) => { const b = h('button', {type:'button', id:d < 0 ? 'moins' : 'plus', html:`<b aria-hidden="true">${f}</b>${t}`}); b.onclick = () => M.set(M.k + d); return b; }, A = mk(-1, '◀', 'reculer'), B = mk(1, '▶', 'avancer'); $('outils').append(h('div', {class:'c23fl'}, A, B)); M.bt = () => { A.disabled = !M.libre || M.k <= 0; B.disabled = !M.libre || M.k >= T; }; }
+    const mk = (d, f, t) => { const b = h('button', {type:'button', id:d < 0 ? 'moins' : 'plus', html:`<b aria-hidden="true">${f}</b>${t}`}); b.onclick = () => M.set(M.k + d); return b; }, A = mk(-1, '←', 'reculer'), B = mk(1, '→', 'avancer'); $('outils').append(h('div', {class:'c23fl'}, A, B)); M.bt = () => { A.disabled = !M.libre || M.k <= 0; B.disabled = !M.libre || M.k >= T; }; }
   Object.assign(M, {ok:() => M.k === o.but, gagne(){ M.set(o.but); }, rate(){ M.set(o.faux === undefined ? o.dep + o.d : o.faux); }, hasard(){ M.set(Math.floor(Math.random()*(T + 1))); }, fige(){ M.libre = false; S.svg.classList.remove('drag'); if(M.bt) M.bt(); }});
   return M.draw(); }
 /* tout le geste d'une addition (ou d'une soustraction) à défaire. f(k) écrit un endroit en HTML */
@@ -10658,7 +10659,7 @@ const O4 = [
       for(let i = 0; i < k; i++) g.append(s('path', {d:`M${px(i)},${yL - 9} Q${px(i + .5)},${yL - 62} ${px(i + 1)},${yL - 9}`, class:'saut'}), tx(px(i + .5), yL - 46, i + 1, 'etiq doux', 13));
       if(!k) g.append(tx(170, 50, `chaque saut fait ${n}`, 'etiq doux', 15)); else g.append(tx(X0 - 6, 34, 'les sauts, comptés :', 'etiq doux g', 13));
       svg.append(g); S.disabled = k >= 10; R.disabled = Z.disabled = !k;
-      ecris(txt, `<div class="og"><span>${k ? o90_sauts(n, k).split(', ').map((x, i) => i === k - 1 ? `<b class="lh">${x}</b>` : x).join(', ') : `On part de 0.`}</span></div><p>${k ? `<b class="lb">${plu(k, 'saut')}</b> de ${n} : <b class="lh">${n*k}</b>.` : 'Quel nombre vient après ?</p><p>Dis-le. Puis touche « Un saut ».'}</p>${k ? `<p class="doux">Ça s’écrit ${k} × ${n} = ${n*k}.</p>` : ''}${k >= 10 ? '<p class="doux">La ligne s’arrête à 10 sauts.</p>' : ''}`); };
+      ecris(txt, `<div class="og"><span>${k ? o90_sauts(n, k).split(', ').map((x, i) => i === k - 1 ? `<b class="lh">${x}</b>` : x).join(', ') : `On part de 0.`}</span></div><p>${k ? `<b class="lb">${plu(k, 'saut')}</b> de ${n} : <b class="lh">${n*k}</b>.` : 'Quel nombre vient après ?</p><p>Dis-le, puis touche « Un saut ».'}</p>${k ? `<p class="doux">Ça s’écrit ${k} × ${n} = ${n*k}.</p>` : ''}${k >= 10 ? '<p class="doux">La ligne s’arrête à 10 sauts.</p>' : ''}`); };
     const S = o90_bouton(ctl, 'Un saut', () => va((svg.__t ? vise : e.k) + 1), 'agir'), R = o90_bouton(ctl, 'Un saut en arrière', () => va((svg.__t ? vise : e.k) - 1)), Z = o90_bouton(ctl, 'Repartir de 0', () => { clearTimeout(svg.__t); svg.__t = 0; e.k = 0; maj(); });
     const C = [pas(ctl, e, 'n', 'Table de', 'b', 0, 0, () => { clearTimeout(svg.__t); svg.__t = 0; e.k = 0; maj(); }, {liste:[2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 25, 50], maxT:'La plus grande table ici : 50.', minT:'La plus petite table ici : 2.'})]; maj(); },
     pari(){ const n = pick([2, 3, 4, 5, 6]), k = o90_entre(2, 5), v = n*k; return o90_qcm(`Tu comptes de ${n} en ${n}. Après ${v}, c’est…`, {n, k}, String(v + n), [[String(v + 1), `Tu as avancé de 1. Ici, chaque saut fait ${n}.`], [String(v + n + 1), `C’est un de trop. ${v} + ${n} = ${v + n}.`]], `${o90_sauts(n, k + 1)}. Encore un saut de ${n}.`, {vu:true, apres:{k:k + 1}}); }},
@@ -11148,15 +11149,15 @@ const VUES = [
           const c = 84, gap = 8, x0 = 10, y = (VH - c)/2, k1 = Math.min(U - 1, Math.max(0, Math.ceil(n/100 - 1e-9) - 1)), E = Math.floor(n/100 + 1e-9), r = n - E*100;
           for(let k = 0; k < U; k++) sv.append(un(q, x0 + k*(c + gap), y, c, k, col)); G = {U, c, gap, x0, y, col, n:w.ent ? -1 : Math.round(n)};
           vLong(sv, 2*x0 + U*c + (U - 1)*gap, VH, x0 + Math.max(0, k1 - 1)*(c + gap) + (k1 ? c*.45 : 0), x0 + k1*(c + gap) + c);
-          api.mot(w.ent ? U + ' carrés entiers' : r < 1e-9 ? `${E} carrés entiers` : `${plu(E, 'carré')} + ` + (col ? plu(Math.round(r/10), 'colonne') : String(Math.round(r*10)/10).replace('.', ',') + ' sur 100')); return; }
+          api.mot(w.ent ? U + ' carrés entiers' : r < 1e-9 ? `${E} carrés entiers` : `${plu(E, 'carré')} + ` + (col ? plu(Math.round(r/10), 'colonne') : c100(r) + ' sur 100')); return; }
         if(U > 3){ /* plus de 12 carrés : les carrés pleins sont repliés (« 37 × »), le morceau est dessiné en grand, et il se règle */
           let E = Math.floor(n/100 + 1e-9), r = n - E*100; if(r < 1e-9 && E > 0){ E--; r = 100; } const cc = 88, xx = VW - cc - 8, yy = (VH - cc)/2;
           sv.append(tx(27, VH/2 + 8, E + ' ×', 'vmot', 21), un({a:1, b:1, tout:0}, 50, VH/2 - 17, 34, 0, false), tx(94, VH/2 + 7, '+', 'vmot doux', 20), un({a:Math.round(r*1000), b:100000, tout:0}, xx, yy, cc, 0, col));
           G = {U:1, c:cc, gap:0, x0:xx, y:yy, col, n:Math.round(r), base:E*100};
-          api.mot(Math.abs(r - 100) < 1e-9 ? `${E + 1} carrés entiers` : `${plu(E, 'carré')} + ` + (col ? plu(Math.round(r/10), 'colonne') : String(Math.round(r*10)/10).replace('.', ',') + ' sur 100')); return; }
+          api.mot(Math.abs(r - 100) < 1e-9 ? `${E + 1} carrés entiers` : `${plu(E, 'carré')} + ` + (col ? plu(Math.round(r/10), 'colonne') : c100(r) + ' sur 100')); return; }
         const c = U === 1 ? 98 : U === 2 ? 90 : 60, gap = 8, x0 = (VW - U*c - (U - 1)*gap)/2, y = (VH - c)/2;
         for(let k = 0; k < U; k++) sv.append(un(q, x0 + k*(c + gap), y, c, k, col)); G = {U, c, gap, x0, y, col, n:w.ent ? -1 : Math.round(n)};
-        const nn = Math.abs(n - Math.round(n)) < 1e-9 ? String(Math.round(n)) : String(Math.floor(n*10)/10).replace('.', ',') + '…';
+        const nn = c100(n);
         api.mot(w.ent ? (U > 1 ? U + ' carrés entiers' : 'tout le carré : 1') : col ? `${plu(Math.round(n/10), 'colonne')} sur 10` : `${nn} sur 100`);
       } else { const m = D.length, c = Math.min(80, (VW - 8*(m + 1))/m), x0 = (VW - m*c - (m - 1)*8)/2;
         D.forEach((q, i) => { if(q.a < 0 || q.a > q.b) return; sv.append(un(Object.assign({}, q, {tout:0}), x0 + i*(c + 8), (VH - c)/2, c, 0, false)); }); api.mot(D.map(q => frS(q.a, q.b)).join('   ·   ')); } }; },
@@ -11186,7 +11187,7 @@ const VUES = [
       const px = v => X0 + W*(v - lo)/(hi - lo), g = s('g', {class:'ligne'}, s('line', {x1:X0 - 8, y1:Y, x2:X0 + W + 8, y2:Y, class:'axe'}));
       const fin = large || (hi - lo)*b <= 60; for(let i = lo*b; i <= hi*b; i++){ const M = i % b === 0; if(!M && !fin) continue; const mi = b % 2 === 0 && i % (b/2) === 0, l = M ? 10 : mi ? 7 : 5; g.append(s('line', {x1:px(i/b), y1:Y - l, x2:px(i/b), y2:Y + l, class:M ? 'tmaj' : 'tmin'})); if(M) g.append(tx(px(i/b), Y + 28, rel(i/b), 'etiq', 14)); }
       W_.forEach((q, i) => { const x = px(q.a/q.b), haut = D.length > 1 && i % 2; g.append(s('path', {d:`M${x},${Y - 11} l-7,-12 l14,0Z`, class:'marque'})); if(haut) g.append(s('line', {x1:x, y1:Y - 23, x2:x, y2:Y - 38, class:'vfil'}));
-        g.append(tx(Math.max(18, Math.min(W + 2*X0 - 18, x)), Y - (haut ? 42 : 28), q.ent ? String(q.a/q.b) : q.b > 24 && 1000 % q.b === 0 ? decT(q.a, q.b) : frS(q.a, q.b), 'etiq fh', 13.5)); });
+        g.append(tx(Math.max(18, Math.min(W + 2*X0 - 18, x)), Y - (haut ? 42 : 28), q.ent ? String(q.a/q.b) : 1000 % q.b === 0 && (q.b > 24 || q.b === 10 && q.a > q.b && vuDec(q)) ? decT(q.a, q.b) : frS(q.a, q.b), 'etiq fh', 13.5)); });
       sv.append(g); if(D.length === 1){ const q = W_[0], v = q.a/q.b, f = Math.floor(v + 1e-9); R = {lo, hi, b:D[0].b <= 24 ? D[0].b : b, a:D[0].b <= 24 ? D[0].a : Math.round(v*b)}; if(zoom) g.append(tx(X0 - 9, Y + 5, '…', 'vmot doux', 13), tx(X0 + W + 10, Y + 5, '…', 'vmot doux', 13)); if(large) vLong(sv, W + 2*X0, VH, px(v) - 74, px(v) + 74); api.mot((Math.abs(v - Math.round(v)) < 1e-9 ? 'pile sur ' + rel(Math.round(v)) : `entre ${rel(f)} et ${rel(f + 1)}`) + (zoom ? ' · vu de près' : '')); }
       else api.mot('le plus à droite : le plus grand'); }; },
     pas:(q, d) => [q.a + d, q.b]},
@@ -11308,7 +11309,7 @@ const lie = {D:[], L:[], recoit:null, libre:null, pari:false, moi:false, reduit:
     const u = sceneEl.dataset.u; if(u) L.forEach(q => { if(!q.u) q.u = u; });
     const bon = L.length && L.length <= 3 && L.every(q => Number.isInteger(q.a) && Number.isInteger(q.b) && q.b > 0); return {L:bon ? L : [], recoit:bon && L.length === 1 && nr === 1 ? recoit : null}; },
   lisP(){ const X = lie.lis(), u = X.L[0]; if(X.L.length > 1 || X.recoit || (u && !(u.tout && !u.a && !u.secret && u.tout === 1))) return X; const P = new Set([...txtDe($('ask')).matchAll(/(\d+) %/g)].map(m => +m[1])), p = [...P][0]; return P.size === 1 && p > 0 && p < 100 ? {L:[{a:p, b:100, tout:1, pct:true}], recoit:null} : X; },
-  page(){ lie.fermeGrand(true); lie.choisi = false; lie.voulu = false; lie.plie = false; lie.pari = false; lie.moi = false; lie.reduit = false; lie.crop = null; lie.sig = ''; if(!save.lie.off) lie.libre = null; sceneEl.__r = null; delete sceneEl.dataset.u; lie.sale(); },
+  page(){ lie.fermeGrand(true); lie.choisi = false; lie.voulu = false; lie.plie = false; lie.plieAuto = false; lie.pari = false; lie.moi = false; lie.reduit = false; lie.crop = null; lie.sig = ''; if(!save.lie.off) lie.libre = null; sceneEl.__r = null; delete sceneEl.dataset.u; lie.sale(); },
   sale(){ if(lie.t) return; lie.t = setTimeout(() => { lie.t = 0; lie.maj(); }, 20); },
   /* une vue (ou un outil) propose une nouvelle quantité */
   regle(a, b){ if(lie.voile()) return; const src = lie.D.length === 1 ? lie.D[0] : null; if(!Number.isFinite(a) || !Number.isFinite(b) || b <= 0) return;
@@ -11358,7 +11359,7 @@ const lie = {D:[], L:[], recoit:null, libre:null, pari:false, moi:false, reduit:
     if(lie.fin) lie.fin();
     /* le dessin de la leçon passe avant les vues : si l'explication l'a trop rétréci (moins de 150 px, et moins de 60 % de sa taille), les vues se replient dans la pastille. Un toucher les rouvre. */
     if(!cote && ouv.length && !lie.voile() && !lie.plie && !lie.force && !lie.choisi && $('note').textContent){ const r = sceneEl.getBoundingClientRect(), vb = sceneEl.viewBox.baseVal, nat = vb.width ? r.width*vb.height/vb.width : 0;
-      if(r.height > 0 && r.height < Math.min(150, nat*.6)){ lie.plie = true; lie.maj(); return; } }
+      if(r.height > 0 && r.height < Math.min(150, nat*.6)){ lie.plie = true; lie.plieAuto = true; lie.maj(); return; } }
     if(!lie.voile() && $('note').textContent && trop() > 0) $('note').scrollIntoView({block:'nearest'});
     lie.suiveurs.forEach(f => { try { f(); } catch(e){} }); },
   /* il reste de la place : les vues grandissent. Elles reprennent leur taille dès que la page déborde. */
@@ -11517,7 +11518,7 @@ fHead.addEventListener('pointerdown', e => { if(FE.mode !== 'bas' || e.target.cl
     if(hh < fHead.offsetHeight + 80) FE.etat = 'bas'; else if(hh > H - 110) FE.etat = 'haut'; else { FE.etat = 'mi'; FE.h = Math.round(hh); } range(); };
   addEventListener('pointermove', move); addEventListener('pointerup', fini); addEventListener('pointercancel', fini); });
 fHead.addEventListener('click', e => { if(tirait){ e.stopPropagation(); e.preventDefault(); } }, true);
-const etatF = e => { FE.etat = e; range(); };
+const etatF = e => { const moins = ORD.indexOf(e) < ORD.indexOf(FE.etat); FE.etat = e; range(); if(moins && lie.plieAuto){ lie.plie = false; lie.plieAuto = false; setTimeout(() => lie.maj(), 80); } };
 fHaut.onclick = () => etatF(ORD[Math.min(2, ORD.indexOf(FE.etat) + 1)]);
 fBas.onclick = () => etatF(ORD[Math.max(0, ORD.indexOf(FE.etat) - 1)]);
 fPoig.onclick = () => { if(Date.now() - tapPoig > 600) etatF(FE.etat === 'bas' ? 'mi' : 'bas'); };
@@ -11698,7 +11699,7 @@ function pDessin(sp, B){
     if(sp.lignes) sp.lignes.forEach((l, i) => g.append(pExpr(l, cx, B.y + 6 + i*23, 17, B.w - 8))); else g.append(pExpr(sp.txt, cx, B.y + 14, 27, B.w - 8));
     g.append(pVu(sp.vu, {x:B.x + 14, y:B.y + (sp.lignes ? 44 : 42), w:B.w - 28, h:B.h - (sp.lignes ? 42 : 40)})); }
   else { const cx = B.x + B.w/2, cy = B.y + B.h/2, z = Math.min(46, B.h*.42);
-    if(sp.lignes){ const m = sp.lignes.length, zl = Math.min(z, B.h/(m*1.45)); sp.lignes.forEach((l, i) => g.append(pExpr(l, cx, cy + (i - (m - 1)/2)*zl*1.4, zl, B.w - 8))); }
+    if(sp.lignes){ const m = sp.lignes.length, fb = Array.isArray(sp.lignes[m - 1]) && sp.lignes[m - 1].some(Array.isArray), zl = Math.min(z, B.h/(m*1.45 + (fb ? .35 : 0))); sp.lignes.forEach((l, i) => g.append(pExpr(l, cx, cy - (fb ? zl*.2 : 0) + (i - (m - 1)/2)*zl*1.4, zl, B.w - 8))); }
     else if(sp.txt) g.append(pExpr(sp.txt, cx, cy, z, B.w - 8));
     else g.append(tx(cx, cy - 7, sp.a, 'etiq fh', z*.8), s('line', {x1:cx - z*.55, y1:cy + 2, x2:cx + z*.55, y2:cy + 2, class:'pbarre'}), tx(cx, cy + z*.8 + 2, sp.b, 'etiq fb', z*.8)); }
   return R; }
@@ -11866,12 +11867,12 @@ function oeil(o){ const f = async S => { const C = CH[ici.ci], neuf = () => { S.
     const P = o.grand ? oeilGrand(o) : oeilPaires(o), rate = []; let pts = 0; const G = {x:14, y:64, w:148, h:150}, D = {x:178, y:64, w:148, h:150};
     const boite = (sp, B) => sp.type === 'barre' || sp.type === 'droite' ? {x:B.x + 4, y:B.y + 40, w:B.w - 8, h:70} : sp.type === 'ecrit' ? {x:B.x, y:B.y + 20, w:B.w, h:110} : {x:B.x + 14, y:B.y + 15, w:B.w - 28, h:120};
     for(let i = 0; i < P.length; i++){ const p = P[i]; neuf(); S.q = i; S.vif(`Coup d’œil · ${i + 1} sur ${P.length}`); const sv = S.svg; sv.classList.add('stable');
-      const fin2 = t => t === 'barre' || t === 'droite', pile = ([p.g, p.d].every(sp => fin2(sp.type) || sp.type === 'ecrit') && [p.g, p.d].some(sp => fin2(sp.type))) || ([p.g, p.d].every(sp => sp.type === 'ecrit') && (() => { const t = [p.g, p.d].map(sp => pDessin(sp, boite(sp, G)).g); t.forEach(g => sv.append(g)); let large = false; try { large = t.some(g => g.getBBox().width > G.w - 20); } catch(e){} t.forEach(g => g.remove()); return large; })()), G2 = pile ? {x:14, y:58, w:312, h:108} : G, D2 = pile ? {x:14, y:176, w:312, h:108} : D,
+      const fin2 = t => t === 'barre' || t === 'droite', pile = ([p.g, p.d].every(sp => fin2(sp.type) || sp.type === 'ecrit') && [p.g, p.d].some(sp => fin2(sp.type))) || (!o.cote && [p.g, p.d].every(sp => sp.type === 'ecrit') && (() => { const t = [p.g, p.d].map(sp => pDessin(sp, boite(sp, G)).g); t.forEach(g => sv.append(g)); let large = false; try { large = t.some(g => g.getBBox().width > G.w - 20); } catch(e){} t.forEach(g => g.remove()); return large; })()), G2 = pile ? {x:14, y:58, w:312, h:108} : G, D2 = pile ? {x:14, y:176, w:312, h:108} : D,
         mixte = [p.g, p.d].some(sp => sp.type === 'barre') && [p.g, p.d].some(sp => sp.type === 'droite'), rentre = sp => mixte && sp.type === 'barre' ? 22 : 0,
         boite2 = (sp, B) => !pile ? boite(sp, B) : fin2(sp.type) ? {x:B.x + 16 + rentre(sp), y:B.y + 8, w:B.w - 32 - 2*rentre(sp), h:92} : {x:B.x, y:B.y + 4, w:B.w, h:100};
       [[p.g, G2], [p.d, D2]].forEach(([sp, B]) => sv.append(s('rect', {x:B.x, y:B.y, width:B.w, height:B.h, rx:14, class:'ocarte'}), pDessin(sp, boite2(sp, B)).g));
       S.ask(o.q || (o.grand ? 'Laquelle est la plus grande ?' : 'La même quantité ?'), i > 0); const bon = o.grand ? p.grand : p.pareil ? 'p' : 'n',
-        r = await S.choix(o.grand ? (pile ? [{h:'▲ en haut', v:'g'}, {h:'pareil', v:'p'}, {h:'▼ en bas', v:'d'}] : [{h:'◀ à gauche', v:'g'}, {h:'pareil', v:'p'}, {h:'à droite ▶', v:'d'}]) : [{h:o.oui || 'Pareil', v:'p'}, {h:o.non || 'Pas pareil', v:'n'}], bon);
+        r = await S.choix(o.grand ? (pile ? [{h:'▲ en haut', v:'g'}, {h:'pareil', v:'p'}, {h:'▼ en bas', v:'d'}] : [{h:'← à gauche', v:'g'}, {h:'pareil', v:'p'}, {h:'à droite →', v:'d'}]) : [{h:o.oui || 'Pareil', v:'p'}, {h:o.non || 'Pas pareil', v:'n'}], bon);
       if(r === bon) pts++; else rate.push(p);
       if(r === bon){ sv.append(tx(170, 44, '✓ Juste', 'etiq overd ok', 30)); await S.wait(650); }
       else { const deux = [p.g, p.d].every(sp => sp && sp.b && sp.b <= 12 && sp.a >= 0 && sp.a <= sp.b && !sp.lignes);
@@ -11893,10 +11894,10 @@ function oeil(o){ const f = async S => { const C = CH[ici.ci], neuf = () => { S.
         sv.append(nomSvg(170, y + 51, vrai, Math.min(17, 316/(vrai.length*.56)))); return; }
       const empile = large(p.g) && large(p.d);
       const mixte = empile && p.g.type !== p.d.type, rentre = sp => mixte && sp.type === 'barre' ? 12 : 0;
-      const dd = empile && p.g.type === 'droite' && p.d.type === 'droite', GG = [p.g, p.d].map((sp, k) => pDessin(sp, empile ? {x:128 + rentre(sp), y:y - (dd ? 8 : 2) + k*(dd ? 38 : 42), w:196 - 2*rentre(sp), h:36} : {x:128 + k*100, y:y + 2, w:94, h:72}).g); GG.forEach(g => sv.append(g));
+      const dd = empile && p.g.type === 'droite' && p.d.type === 'droite', GG = [p.g, p.d].map(bilMots).map((sp, k) => pDessin(sp, empile ? {x:128 + rentre(sp), y:y - (dd ? 8 : 2) + k*(dd ? 38 : 42), w:196 - 2*rentre(sp), h:36} : {x:128 + k*100, y:y + 2, w:94, h:72}).g); GG.forEach(g => sv.append(g));
       /* deux droites l'une sous l'autre, avec les mêmes repères : on garde ceux du bas, ceux du haut se cognaient à la deuxième droite */
       if(empile && p.g.type === 'droite' && p.d.type === 'droite'){ const T = GG.map(g => [...g.querySelectorAll('text')]); if(T[0].length && T[0].map(x => x.textContent).join('|') === T[1].map(x => x.textContent).join('|')) T[0].forEach(x => x.remove()); }
-      sv.append(nomSvg(64, y + (vrai ? 14 : 30), nom, Math.min(vrai ? 15 : 19, 112/(nom.length*.56))), tx(64, y + (vrai ? 45 : 60), dit, 'etiq doux', vrai || dit.length > 14 ? 12.5 : 15)); if(vrai) sv.append(nomSvg(64, y + 66, vrai, Math.min(13, 120/(vrai.length*.56)))); }); }; pose();
+      sv.append(nomSvg(64, y + (vrai ? 14 : 30), bilNom(p, nom), Math.min(vrai ? 15 : 19, 112/(bilNom(p, nom).length*.56))), tx(64, y + (vrai ? 45 : 60), dit, 'etiq doux', vrai || dit.length > 14 ? 12.5 : 15)); if(vrai) sv.append(nomSvg(64, y + 66, vrai, Math.min(13, 120/(vrai.length*.56)))); }); }; pose();
     if(!M.length) sv.append(tx(170, 130, 'Aucune paire ratée.', 'etiq doux', 19));
     if(!save.oeil || typeof save.oeil !== 'object') save.oeil = {}; const avant = save.oeil[C.id] || 0; if(pts > avant){ save.oeil[C.id] = pts; garde(); }
     S.ask(pts >= 8 ? 'Coup d’œil réussi.' : rate.length > 3 ? 'Regarde 3 des paires ratées.' : rate.length > 1 ? 'Regarde les paires ratées.' : 'Regarde la paire ratée.');
@@ -12231,7 +12232,7 @@ function aideBouton(cls){ const b = h('button', {class:'aideB' + (cls ? ' ' + cl
     ['#outils', 'Le compteur', 'Touche − ou + pour changer le nombre. La question dit quel nombre il faut.'],
     ['#ans .agir', el => mot(el), el => /^Valider/.test(mot(el)) ? 'Quand tu as fini, touche ici. On te dit si c’est juste.' : 'Touche ici pour faire ce qui est écrit sur le bouton.'],
     ['#ans .bon', el => el.closest('#ans').querySelector('.pasbon') ? 'La bonne réponse' : 'Ta réponse', el => el.closest('#ans').querySelector('.pasbon') ? 'C’était celle-ci. L’explication dit pourquoi.' : 'Tu as choisi celle-ci. L’explication dit pourquoi.'], ['#ans .pasbon', 'Ta réponse', 'Tu as choisi celle-ci. Lis l’explication, puis continue.'], ['#ans.vu button', 'Une autre réponse', 'Tu as déjà répondu. Touche « Continuer » pour la suite.'],
-    ['#ans button', 'Une réponse', 'Touche la réponse que tu penses juste. Une erreur ne bloque rien : l’explication arrive.'],
+    ['#ans button', el => /^(Revoir la leçon|Refaire le défi|Plus tard)$/.test(mot(el)) ? mot(el) : 'Une réponse', el => ({'Revoir la leçon':'Tu retournes dans la leçon, pour revoir ces idées.', 'Refaire le défi':'Le défi recommence tout de suite.', 'Plus tard':'Tu sors du défi. Tu le referas quand tu veux.'})[mot(el)] || 'Touche la réponse que tu penses juste. Une erreur ne bloque rien : l’explication arrive.'],
     ['#next', el => mot(el), 'Passe à la suite.'],
     /* ── régler la page ── */
     ['#reglFermer', 'Terminé', 'Referme les réglages. La page garde tes nombres.'],
@@ -12290,7 +12291,7 @@ function aideBouton(cls){ const b = h('button', {class:'aideB' + (cls ? ' ' + cl
     ['#play', 'La leçon', 'En haut : le dessin. Au milieu : la question. En bas : les réponses.', {t:false, z:true}],
     ['#fin', 'La fin du chapitre', 'Ce que tu sais faire maintenant, et la suite.', {t:false, z:true}]
   ];
-  const GEN = ['button, [role=button], a, input, select, summary', el => lab(el).slice(0, 40) || 'Un bouton', el => 'Ce bouton : ' + (lab(el) || 'une action') + '.', {g:true}];
+  const GEN = ['button, [role=button], a, input, select, summary', el => lab(el).slice(0, 40) || 'Un bouton', el => el.closest('#scene') ? 'Tu peux le toucher. La question dit quoi faire.' : 'Ce bouton : ' + (lab(el) || 'une action') + '.', {g:true}];
   const txt = (v, el) => typeof v === 'function' ? v(el) : v;
   /* à qui appartient ce qu'on a touché ? */
   const resous = cible => { for(let el = cible; el && el.nodeType === 1 && el !== document.documentElement; el = el.parentElement){ if(el.closest && el.id === 'aideUI') return null;
@@ -12341,7 +12342,7 @@ function aideBouton(cls){ const b = h('button', {class:'aideB' + (cls ? ' ' + cl
   let rafD = 0; const redessine = () => { cancelAnimationFrame(rafD); rafD = requestAnimationFrame(dessine); };
   const explique = cible => { const r = resous(cible); if(!r) return; AIDE.tour = null; barreOu(r.el); pose(r.el, r.nom, r.txt, 'un'); };
   /* ───────── le tour : la bulle va d'une chose à l'autre, de haut en bas ───────── */
-  const pas = k => { const T = AIDE.tour; if(!T) return; T.k = Math.max(0, Math.min(T.L.length - 1, k)); const r = T.L[T.k]; if(T.court && r.el.closest('#vite')) $('home').scrollTop = 0; else if(T.court && ici.ecran === 'home') r.el.scrollIntoView({block:r.el.closest('#chaps') ? 'start' : 'nearest'}); if(T.court && r.el.closest('#chaps')) $('home').scrollTop -= Math.round($('home').clientHeight*.3); if(!r.el.isConnected || !dessus(r.el)){ if(T.k < T.L.length - 1) return pas(T.k + 1); return finTour(); }
+  const pas = k => { const T = AIDE.tour; if(!T) return; T.k = Math.max(0, Math.min(T.L.length - 1, k)); const r = T.L[T.k]; if(T.court && r.el.closest('#vite')) $('home').scrollTop = 0; else if(T.court && ici.ecran === 'home') r.el.scrollIntoView({block:r.el.closest('#chaps') ? 'start' : 'nearest'}); if(T.court && r.el.closest('#chaps')) $('home').scrollTop -= Math.round($('home').clientHeight*.3); if(r.el.isConnected && !dessus(r.el) && r.el.closest('#milieu')) r.el.scrollIntoView({block:'center'}); if(!r.el.isConnected || !dessus(r.el)){ if(T.k < T.L.length - 1) return pas(T.k + 1); return finTour(); }
     bNum.textContent = (T.k + 1) + ' sur ' + T.L.length; bPrec.disabled = T.k === 0; bSuiv.textContent = T.k === T.L.length - 1 ? 'Fini' : 'Suivant ›'; barreOu(r.el); pose(r.el, r.nom, r.txt, 'tour'); };
   const finTour = () => { AIDE.tour = null; AIDE.el = null; bulle.hidden = anneau.hidden = true; barTour.hidden = false; barTxt.textContent = QUOI; };
   const etapes = () => { if(ouverts.length || lie.grand || !$('tiroir').hidden || !$('regl').hidden || $('lieChoix') || $('qui') || vueTable) return null; const un = q => q.split(' | ').map(x => document.querySelector(x)).find(x => x && x.offsetParent !== null && !x.disabled);
@@ -12400,7 +12401,7 @@ const gardeProfils = () => { try { localStorage.setItem('parts-virgules-profils'
 const nomProfil = () => window.__invite ? 'Invité' : ((__prof.liste.find(x => x.id === __prof.actif) || {}).nom || 'Moi');
 const lisSave = id => { try { const v = JSON.parse(localStorage.getItem(cleDe(id)) || 'null'); return v && typeof v === 'object' ? convertis(v) : {}; } catch(e){ return {}; } };
 /* on vide et on remplit le même objet : tout le reste du code garde sa référence */
-function chargeSave(v){ Object.keys(save).forEach(k => delete save[k]); Object.assign(save, {v:2, fait:{}, voix:true, regl:{}, rev:{}}, v || {}); if(!save.rev || typeof save.rev !== 'object') save.rev = {}; if(!save.lie || typeof save.lie !== 'object') save.lie = {}; if(!save.lie.c || typeof save.lie.c !== 'object') save.lie.c = {}; if(!save.fait || typeof save.fait !== 'object') save.fait = {}; if(!save.regl || typeof save.regl !== 'object') save.regl = {}; }
+function chargeSave(v){ Object.keys(save).forEach(k => delete save[k]); Object.assign(save, {v:2, fait:{}, voix:true, regl:{}, rev:{}}, v || {}); if(!save.rev || typeof save.rev !== 'object') save.rev = {}; if(!save.lie || typeof save.lie !== 'object') save.lie = {}; if(!save.lie.c || typeof save.lie.c !== 'object') save.lie.c = {}; if(!save.fait || typeof save.fait !== 'object') save.fait = {}; if(!save.regl || typeof save.regl !== 'object') save.regl = {}; if(typeof assainis === 'function') assainis(); }
 function prendsProfil(id){ window.__invite = false; __prof.actif = id; window.__cleSave = cleDe(id); gardeProfils(); chargeSave(lisSave(id)); apresProfil(); }
 function prendsInvite(){ window.__invite = true; chargeSave({aideVue:1}); apresProfil(); }
 function apresProfil(){ document.documentElement.classList.toggle('lectFacile', !!save.lect); const lb = $('lectB'); if(lb) lb.setAttribute('aria-pressed', String(!!save.lect)); majQui(); accueil(); }
@@ -12662,7 +12663,7 @@ function clePage(C, i){ const k = idPage(C, i); return k === 'tout' ? 'page tout
 function toutFait(P){ return !!P.tout && Object.keys(P).length === 1; }
 function etatDans(P, C, i){ return toutFait(P) ? 2 : P[clePage(C, i)] || idPage(C, i) === 'tout' && P.tout || 0; }
 function marquePage(C, i, v){ if(!save.pages || typeof save.pages !== 'object') save.pages = {}; if(etatPage(C, i) >= v) return;
-  const P = save.pages[C.id] || (save.pages[C.id] = {}); P[clePage(C, i)] = v; garde(); }
+  let P = save.pages[C.id]; if(!P || typeof P !== 'object' || Array.isArray(P)) P = save.pages[C.id] = {}; P[clePage(C, i)] = v; garde(); }
 const pagesQuiRestent = C => C.scenes.map((X, i) => i).filter(i => etatPage(C, i) < 2);
 /* fini pour de bon : le défi réussi ET toutes les pages faites. La coche ne dit rien d'autre. */
 const complet = C => !!save.fait[C.id] && !pagesQuiRestent(C).length;
@@ -12761,6 +12762,48 @@ const MOT_BASE = {fraction:1, moitie:1, tiers:1, quart:1, numerateur:2, denomina
 /* les pages où le chapitre fait taire les vues jusqu'au bout : pas de pastille non plus, même à la pause */
 const VUES_TUES = {division:['chaine', '5', '6', '7']};
 function pageMuette(){ const C = CH[ici.ci], L = C && VUES_TUES[C.id]; return !!L && !!C.scenes[ici.i] && L.includes(idPage(C, ici.i)); }
+/* Toucher une vue, c'est l'avoir choisie : elle ne se replie plus sous le doigt quand la place se resserre (trouvé par le robot des vues liées, 24/12). */
+lieEl.addEventListener('pointerdown', () => { lie.choisi = true; }, true);
+/* Vue « Carré de 100 » : le nombre de cases, écrit sans mentir. 13,2 est exact : pas de « … ». 66,666… est coupé : on le dit. */
+function c100(v){ const a = Math.round(v*1e6)/1e6, s = x => String(x).replace('.', ','); return Math.abs(a - Math.round(a)) < 1e-9 ? String(Math.round(a)) : Math.abs(a*10 - Math.round(a*10)) < 1e-6 ? s(Math.round(a*10)/10) : s(Math.floor(a*10 + 1e-6)/10) + '…'; }
+/* Vue « Droite » : si la leçon écrit 7,4, le point s'appelle 7,4 lui aussi (et pas 74/10). Sous 1, la fraction reste : c'est le pont 7/10 ↔ 0,7. */
+function vuDec(q){ const d = decT(q.a, q.b); return ['ask', 'note', 'scene', 'vif'].some(i => (($(i) || {}).textContent || '').includes(d)); }
+/* Une sauvegarde abîmée (ou écrite par une vieille version) ne doit jamais casser une page : chaque rubrique reprend sa forme (trouvé par le robot de solidité, 24/12). */
+function assainis(){ const O = x => !!x && typeof x === 'object' && !Array.isArray(x);
+  ['pages', 'place', 'quand', 'idee', 'oeil', 'rate'].forEach(k => { if(save[k] !== undefined && !O(save[k])) save[k] = {}; });
+  ['fait', 'regl', 'rev', 'lie'].forEach(k => { if(!O(save[k])) save[k] = {}; }); if(!O(save.lie.c)) save.lie.c = {};
+  ['pages', 'rev', 'idee'].forEach(k => { const R = save[k]; if(R) Object.keys(R).forEach(c => { if(!O(R[c])) delete R[c]; }); }); }
+assainis();
+/* Filet de sécurité de la mise en lignes (trouvé par le robot « Lecture facile », 24/12) : une ligne « à ne pas couper » plus large que la place se laisse couper,
+   et le calcul écrit en gros rapetisse juste assez. Rien ne sort par le côté : petit téléphone, texte agrandi, colonne étroite. */
+{ const Z = ['ask', 'note', 'vif'].map(i => $(i)).filter(Boolean); let dem = 0;
+  const tient = () => { dem = 0; const M = $('milieu'); if(!M || !M.clientWidth) return;
+    Z.forEach(z => z.querySelectorAll('.plie').forEach(e => e.classList.remove('plie')));
+    const V = $('vif'); if(V){ V.style.fontSize = ''; for(let k = 0; k < 3 && V.textContent; k++){ if(V.scrollWidth - V.clientWidth <= 1) break; V.style.fontSize = Math.max(12, parseFloat(getComputedStyle(V).fontSize)*V.clientWidth/V.scrollWidth*.98).toFixed(1) + 'px'; } }
+    Z.forEach(z => { if(!z.textContent) return; const d = z.getBoundingClientRect().right + 1;
+      for(let k = 0; k < 4; k++){ const L = [...z.querySelectorAll('*')].filter(e => !e.classList.contains('plie') && (e.getBoundingClientRect().right > d || e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0) && getComputedStyle(e).whiteSpace === 'nowrap'); if(!L.length) break; L.forEach(e => e.classList.add('plie')); } }); };
+  const demande = () => { if(!dem) dem = requestAnimationFrame(tient); };
+  Z.forEach(z => new MutationObserver(demande).observe(z, {childList:true, characterData:true, subtree:true})); addEventListener('resize', demande);
+  new MutationObserver(demande).observe(document.documentElement, {attributes:true, attributeFilter:['class']}); }
+/* Bilan du Coup d'œil : une carte de mots (« cinq sixièmes ») s'écrit sur deux lignes, en plus gros ; et le nom de gauche reste court (la fraction du dessin). */
+function bilMots(sp){ return sp && sp.type === 'ecrit' && typeof sp.txt === 'string' && sp.txt.length > 9 && sp.txt.split(' ').length === 2 ? Object.assign({}, sp, {txt:undefined, lignes:sp.txt.split(' ')}) : sp; }
+function bilNom(p, nom){ const E = [p.g, p.d].filter(sp => sp.type === 'ecrit'); return !p.nom && nom.length > 12 && E.length === 1 ? pNom(E[0] === p.g ? p.d : p.g) : nom; }
+/* Le même filet pour les réponses : un mot plus large que son bouton (« La grande » en « Lecture facile ») rapetisse juste assez pour tenir. */
+{ const A = $('ans'); let dem = 0;
+  const tient = () => { dem = 0; A.querySelectorAll('button').forEach(b => { if(b.dataset.serre){ b.style.fontSize = ''; delete b.dataset.serre; }
+    for(let k = 0; k < 3 && b.clientWidth && b.scrollWidth > b.clientWidth + 1; k++){ b.style.fontSize = Math.max(14, parseFloat(getComputedStyle(b).fontSize)*b.clientWidth/b.scrollWidth*.97).toFixed(1) + 'px'; b.dataset.serre = 1; } }); };
+  const demande = () => { if(!dem) dem = requestAnimationFrame(tient); };
+  new MutationObserver(demande).observe(A, {childList:true, subtree:true, characterData:true}); addEventListener('resize', demande);
+  new MutationObserver(demande).observe(document.documentElement, {attributes:true, attributeFilter:['class']}); }
+/* Sur un grand écran, la colonne du texte ne défile pas. Si elle dépasse en bas (« Lecture facile », longue explication), le texte rapetisse d'un cran, jusqu'à ce que « Continuer » tienne à l'écran. */
+{ const P = $('play'), CR = ['serre1', 'serre2', 'serre3', 'serre4', 'serre5']; let dem = 0;
+  const tient = () => { dem = 0; if(!P || !P.clientHeight) return; if(P.classList.contains('serre1')) P.classList.remove(...CR); if(P.clientWidth < 1000) return;
+    for(let k = 0; k < CR.length && P.scrollHeight > P.clientHeight + 1; k++) P.classList.add(CR[k]); };
+  const demande = () => { if(!dem) dem = requestAnimationFrame(tient); };
+  if(P){ new MutationObserver(demande).observe(P, {childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:['hidden']}); addEventListener('resize', demande);
+    new MutationObserver(demande).observe(document.documentElement, {attributes:true, attributeFilter:['class']}); } }
+/* « stop » est le signal interne « cette page a été quittée » : ce n'est pas une erreur, il ne doit pas s'afficher comme telle dans la console. */
+addEventListener('unhandledrejection', e => { if(e.reason === 'stop') e.preventDefault(); });
 
 if(TEST) Object.assign(window.__P, {OUTILS, fenOutil, fermeOutil, ouverts, range, etats, FE, suis, modeF, POUR, vue:t => { vueTable = !!t; range(); }});
 try { window.claude?.hot?.snapshot?.(() => ({ecran:ici.ecran, ci:ici.ci, i:ici.i, cid:CH[ici.ci] && CH[ici.ci].id, pid:CH[ici.ci] && CH[ici.ci].scenes[ici.i] ? CH[ici.ci].scenes[ici.i].id : 'defi', table:vueTable, outils:ouverts.map(o => ({id:o.id, lieu:o.lieu})), etats, feuille:{etat:FE.etat, h:FE.h, actif:FE.actif}})); } catch(e){}

@@ -366,7 +366,7 @@ function c06_cases(S, o){ o = o || {}; const tas0 = (o.tas || []).slice(), y = o
 /* un tas de vraies pièces : il écrit le prix, puis les pièces s'échangent sous ses yeux contre des pièces de 10 c et de 1 c */
 async function c06_lis(S, tas, o){ S.vide(); c06_seul(); S.svg.classList.add('stable'); cadre(S, 0, 284); const A = c06_cases(S, {tas, ecris:true, faux:o.faux});
   await essaie(S, A, {but:o.but, nomme:() => (o.piege && o.piege(A)) || `Tu as écrit ${A.lu()}. ${A.juge()}`, indice:o.indice, montre:o.montre});
-  S.ask('Regarde : chaque pièce s’échange.', true); await A.range(); S.ask(`${A.lu()}.`, true); S.note('Oui. ' + o.note); await S.suite(); }
+  S.ask('Regarde : chaque pièce s’échange.', true); await A.range(); /* la phrase reste : on ajoute le prix dessous (aucun texte ne part tout seul) */ S.ask(`Regarde : chaque pièce s’échange. ${A.lu()}.`, true); S.note('Oui. ' + o.note); await S.suite(); }
 /* les pièces : un plateau en bas, on touche pour poser. Une pièce posée qu'on touche repart. Le total ne s'écrit pas : c'est à lui de le savoir.
    o.cases : les pièces vont dans les 3 boîtes (9 au plus par boîte). o.compte : le compte qui monte est écrit sous chaque pièce (10, 20, 30…). */
 function c06_bourse(S, o){ const tray = o.pieces, max = o.max || 20, zone = s('g'); S.svg.append(zone); let tas = [], libre = true; const total = () => tas.reduce((x, y) => x + y, 0), nbDe = c => tas.filter(x => x === c).length;
