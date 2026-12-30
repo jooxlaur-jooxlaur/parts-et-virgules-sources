@@ -1,7 +1,7 @@
 /* ───────── outils du chapitre 2 (les gestes et les mots viennent du chapitre 1 : c01_…) ───────── */
 const c02_css = () => { c01_css(); if($('c02css')) return; document.head.append(h('style', {id:'c02css'}, `
 .c02rond{fill:#fff;stroke-width:2;pointer-events:none} .c02rond.b{stroke:var(--bas)} .c02rond.h{stroke:var(--haut)} .c02n{font-family:var(--corps);font-weight:700;text-anchor:middle;pointer-events:none} .c02n.b{fill:var(--bas)} .c02n.h{fill:var(--haut)}
-.c02bon{pointer-events:none} .c02bon path{fill:none;stroke:var(--encre);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round} .c02bon circle{fill:var(--encre)} .c02bon path.halo{stroke:#fff;stroke-width:7.5} .c02bon circle.halo{fill:#fff;stroke:#fff;stroke-width:4} .c02tr{stroke:var(--bas);stroke-width:7;stroke-linecap:round;opacity:.45;pointer-events:none}
+.c02bon{pointer-events:none} .c02bon path{fill:none;stroke:var(--encre);stroke-width:var(--ep,3.4);stroke-linecap:round;stroke-linejoin:round} .c02bon circle{fill:var(--encre)} .c02bon path.halo{stroke:#fff;stroke-width:var(--eh,7.5)} .c02bon circle.halo{fill:#fff;stroke:#fff;stroke-width:4} .c02tr{stroke:var(--bas);stroke-width:7;stroke-linecap:round;opacity:.45;pointer-events:none}
 .c02fil{stroke:var(--doux);stroke-width:2;stroke-dasharray:3 4} .c02vol{pointer-events:none;transition:transform .8s ease-in-out} .c02vol .corps{fill:var(--pris)}
 .c02pose .bouteille .part:not(.pris) .corps{fill:var(--papier,#fff);fill-opacity:.01} .c02mi{stroke:var(--doux);stroke-width:2;stroke-dasharray:5 4;pointer-events:none}
 .c02paire{display:flex;align-items:center;gap:12px;margin-top:6px} .c02paire svg{flex:none} .c02cas{display:block;font-weight:700}`)); };
@@ -12,14 +12,18 @@ const c02_encore = async (S, cas, f) => { for(let i = 0; i < cas.length; i++){ i
 /* compter des parts sur le dessin : rond bleu = le bas, rond orange = le haut */
 /* le bonhomme qui marche sur la droite. Un pas du bonhomme = une tranche de la droite : le pied de devant part d'un trait et se pose sur le trait suivant,
    le corps suit, le pied de derrière le rejoint. Les jambes s'allongent pendant l'enjambée (c'est un dessin, pas un vrai squelette). Pieds en (x, y). */
-const c02_marcheur = (x, y) => { const mk = c => [s('path', {class:c}), s('circle', {class:c, r:6})], [ph, ch] = mk('halo'), [pt, ct] = mk(''), g = s('g', {class:'c02bon'}, ph, ch, pt, ct), r1 = v => Math.round(v*10)/10;
-  const pose = (dev, yd, der, yr) => { const hx = (dev + der)/2, e = Math.abs(dev - der)/2, hy = y - Math.max(10, Math.min(22, Math.sqrt(Math.max(0, 676 - e*e)))),
-      ec = Math.max(0, 4 - e), d = `M${r1(hx)} ${r1(hy)}L${r1(dev + ec)} ${r1(yd)}M${r1(hx)} ${r1(hy)}L${r1(der - ec)} ${r1(yr)}M${r1(hx)} ${r1(hy)}V${r1(hy - 16)}M${r1(hx - 7)} ${r1(hy - 10)}H${r1(hx + 7)}`;
-    [ph, pt].forEach(q => q.setAttribute('d', d)); [ch, ct].forEach(q => { q.setAttribute('cx', r1(hx)); q.setAttribute('cy', r1(hy - 22)); }); };
+/* Le bonhomme. Ses jambes ont la longueur qu'il faut pour que l'écart g entre deux traits soit un vrai pas : ni grand écart, ni petits pas.
+   Plus l'écart est grand, plus il est grand. Ses bras balancent quand il marche. */
+const c02_taille = g => { const Lj = Math.max(30, Math.min(70, g*.9)), rt = Lj > 44 ? 7 : 6, tr = Math.min(Lj*.42, 93 - Lj); return {Lj, tr, rt, haut:Lj + tr + 2*rt + 1}; };
+const c02_marcheur = (x, y, g) => { const {Lj, tr, rt, haut} = c02_taille(g), br = tr*1.05 + 4, ep = Math.max(3.2, Math.min(4.4, Lj*.075));
+  const mk = c => [s('path', {class:c}), s('circle', {class:c, r:rt})], [ph, ch] = mk('halo'), [pt, ct] = mk(''), G = s('g', {class:'c02bon'}, ph, ch, pt, ct), r1 = v => Math.round(v*10)/10; G.style.setProperty('--ep', ep.toFixed(1)); G.style.setProperty('--eh', (ep*2.2).toFixed(1));
+  const pose = (dev, yd, der, yr) => { const hx = (dev + der)/2, e = Math.abs(dev - der)/2, hy = y - Math.sqrt(Math.max(Lj*Lj*.3, Lj*Lj - e*e)), ec = Math.max(0, 3 - e), f = Math.min(1, e/(g/2)), a = .3 + .45*f, ey = hy - tr, bx = br*Math.sin(a), by = br*Math.cos(a), P = (u, w) => r1(u) + ' ' + r1(w),
+      d = `M${P(hx, hy)}L${P(dev + ec, yd)}M${P(hx, hy)}L${P(der - ec, yr)}M${P(hx, hy)}L${P(hx, ey)}M${P(hx, ey + 3)}L${P(hx - bx, ey + 3 + by)}M${P(hx, ey + 3)}L${P(hx + bx, ey + 3 + by)}`;
+    [ph, pt].forEach(q => q.setAttribute('d', d)); [ch, ct].forEach(q => { q.setAttribute('cx', r1(hx)); q.setAttribute('cy', r1(ey - rt - 1)); }); };
   pose(x, y, x, y);
-  return {g, async pas(S, a, b){ const N = 8, leve = v => y - 9*Math.sin(Math.PI*v);
-      for(let k = 1; k <= N; k++){ await S.wait(34); const v = k/N; pose(a + (b - a)*v, leve(v), a, y); }          // le pied de devant va se poser sur le trait suivant
-      for(let k = 1; k <= N; k++){ await S.wait(34); const v = k/N; pose(b, y, a + (b - a)*v, leve(v)); } }}; };          // le pied de derrière le rejoint
+  return {g:G, haut, async pas(S, a, b){ const N = 9, leve = v => y - Lj*.17*Math.sin(Math.PI*v), doux = v => (1 - Math.cos(Math.PI*v))/2;
+      for(let k = 1; k <= N; k++){ await S.wait(34); const v = k/N; pose(a + (b - a)*doux(v), leve(v), a, y); }          // le pied de devant va se poser sur le trait suivant
+      for(let k = 1; k <= N; k++){ await S.wait(34); const v = k/N; pose(b, y, a + (b - a)*doux(v), leve(v)); } }}; };          // le pied de derrière le rejoint
 const c02_num = (S, L, sorte) => { const g = s('g'); L.forEach((q, i) => g.append(s('circle', {cx:q.cx, cy:q.cy, r:13, class:'c02rond ' + sorte}), s('text', {x:q.cx, y:q.cy + 6, 'font-size':17, class:'c02n ' + sorte}, String(i + 1)))); S.svg.append(g); return g; };
 /* les parts qu'il n'a pas prises, avec leur couleur : « jaunes » pour une pizza, « marron » pour une tablette, « vides » pour une bouteille */
 const c02_reste = o => /pizza/.test(o) ? 'jaunes' : /tablette/.test(o) ? 'marron' : 'vides';
@@ -232,14 +236,14 @@ const C2 = [
   /* La droite : la tablette se pose sur une ligne. Ses parts deviennent des pas. Puis sans la tablette. Puis plus loin que 1. */
   sc([p('n', 'Tablette coupée en', 3, 8, 4), p('k', 'Parts à prendre', 2, v => v.n - 1, 3)], async (S, v) => { c02_pose(S); const {n, k} = v, px = (i, T) => 30 + 280*i/T, pas = i => i ? i + ' pas' : ''; cadre(S, 50, 246);
     cadre(S, 40, 170); S.svg.append(barre({x:31, y:70, w:278, h:56, n}).g); S.ask('Nouvelle idée : la droite.'); S.note('Tu es fatigué ? Tu peux t’arrêter ici. La prochaine fois, tu reprends à cette page.'); await S.suite();
-    c02_neuf(S); cadre(S, 50, 246); const F = barre({x:31, y:70, w:278, h:56, n}), L = s('g', {class:'ligne'}, s('line', {x1:22, y1:200, x2:318, y2:200, class:'axe'})); S.svg.append(F.g);
+    const YL = Math.max(200, Math.round(134 + c02_taille(280/n).haut)); /* la droite descend juste ce qu'il faut : la place d'un bonhomme qui fait de vrais pas */ c02_neuf(S); cadre(S, 50, YL + 46); const F = barre({x:31, y:70, w:278, h:56, n}), L = s('g', {class:'ligne'}, s('line', {x1:22, y1:YL, x2:318, y2:YL, class:'axe'})); S.svg.append(F.g);
     S.ask('Voici une tablette, coupée en ' + n + '. On va poser une ligne dessous.'); await S.suite();
-    S.svg.append(L); for(const [i, t] of [[0, '0'], [n, '1']]){ L.append(s('line', {x1:px(i, n), y1:188, x2:px(i, n), y2:212, class:'tmaj'}), tx(px(i, n), 234, t, 'etiq', 20), s('line', {x1:px(i, n), y1:130, x2:px(i, n), y2:184, class:'c02fil'})); await S.wait(450); }
+    S.svg.append(L); for(const [i, t] of [[0, '0'], [n, '1']]){ L.append(s('line', {x1:px(i, n), y1:YL - 12, x2:px(i, n), y2:YL + 12, class:'tmaj'}), tx(px(i, n), YL + 34, t, 'etiq', 20), s('line', {x1:px(i, n), y1:130, x2:px(i, n), y2:YL - 16, class:'c02fil'})); await S.wait(450); }
     S.ask('Au début de la tablette : 0. Au bout : 1.'); S.note('0, c’est rien du tout. 1, c’est 1 tablette entière. Cette ligne avec des nombres s’appelle <b>la droite</b>.'); await S.suite(); c01_net();
-    for(let i = 1; i < n; i++){ L.append(s('line', {x1:px(i, n), y1:130, x2:px(i, n), y2:184, class:'c02fil'}), s('line', {x1:px(i, n), y1:194, x2:px(i, n), y2:206, class:'tmin'})); await S.wait(450); }
+    for(let i = 1; i < n; i++){ L.append(s('line', {x1:px(i, n), y1:130, x2:px(i, n), y2:YL - 16, class:'c02fil'}), s('line', {x1:px(i, n), y1:YL - 6, x2:px(i, n), y2:YL + 6, class:'tmin'})); await S.wait(450); }
     /* un bonhomme part de 0 et marche : un pas par part. Chaque pas couvre une tranche de la droite (elle se colore), d'un trait au suivant, et reçoit son numéro. */
-    S.ask('Chaque part de la tablette devient un pas sur la droite.'); const B = c02_marcheur(px(0, n), 198), T = s('g'), rr = Math.min(13, 139/n - 7); L.append(T, B.g); await S.wait(600);
-    for(let i = 1; i <= n; i++){ await B.pas(S, px(i - 1, n), px(i, n)); T.append(s('line', {x1:px(i - 1, n) + 3, y1:200, x2:px(i, n) - 3, y2:200, class:'c02tr'}), s('circle', {cx:px(i - .5, n), cy:226, r:rr, class:'c02rond b'}), s('text', {x:px(i - .5, n), y:rr > 11 ? 232 : 231, 'font-size':rr > 11 ? 17 : 14, class:'c02n b'}, String(i))); await S.wait(320); }
+    S.ask('Chaque part de la tablette devient un pas sur la droite.'); const B = c02_marcheur(px(0, n), YL - 2, 280/n), T = s('g'), rr = Math.min(13, 139/n - 7); L.append(T, B.g); await S.wait(600);
+    for(let i = 1; i <= n; i++){ await B.pas(S, px(i - 1, n), px(i, n)); T.append(s('line', {x1:px(i - 1, n) + 3, y1:YL, x2:px(i, n) - 3, y2:YL, class:'c02tr'}), s('circle', {cx:px(i - .5, n), cy:YL + 26, r:rr, class:'c02rond b'}), s('text', {x:px(i - .5, n), y:YL + (rr > 11 ? 32 : 31), 'font-size':rr > 11 ? 17 : 14, class:'c02n b'}, String(i))); await S.wait(320); }
     S.note(`${n} parts dans la tablette : ${n} pas de 0 à 1.`); await S.suite();
     c02_neuf(S); cadre(S, 50, 246); $('vif').className = 'gros'; const A = ligne(S, {max:1, n, barre:true, but:k, lire:pas}); A.pont = true;
     await essaie(S, A, {but:`À toi. Prends ${k} parts : glisse la flèche de ${k} pas.`, ...c02_aide(S, A, n, 200, () => `Tu as avancé de ${A.i()} pas. Il en faut ${k}. Compte les pas bleus depuis 0.`), montre:`${k} pas depuis 0 : ${k} parts orange.`});

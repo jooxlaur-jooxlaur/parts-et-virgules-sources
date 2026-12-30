@@ -1,0 +1,7 @@
+// Qui change quoi dans un bloc pendant un geste, à vitesse réelle. node mut2.js <fichier> <chapitre> <scène> <sélecteur>
+const L = require('../r2-lib.js');
+(async () => { const [, , F, ch, id, sel] = process.argv; const b = await L.chromium.launch(); const { p } = await L.ouvre(b, 414, 740, true, {suite:'&lent'});
+  await L.va(p, ch, id); await p.waitForTimeout(2500);
+  await p.evaluate(sel => { window.__M = []; const t0 = performance.now(), nom = n => n.nodeType === 3 ? '"' + n.data.slice(0, 30) + '"' : n.tagName.toLowerCase() + (n.id ? '#' + n.id : '') + '.' + String(n.className.baseVal === undefined ? n.className : n.className.baseVal).replace(/ /g, '.');
+    for(const e of document.querySelectorAll(sel)) new MutationObserver(Ls => { for(const m of Ls) window.__M.push(Math.round(performance.now() - t0) + ' ms  ' + m.type + ' sur ' + nom(m.target) + (m.type === 'attributes' ? ' [' + m.attributeName + '=' + String(m.target.getAttribute(m.attributeName)).slice(0, 80) + ']' : m.type === 'childList' ? ' +' + [...m.addedNodes].map(nom).join(',') + ' -' + [...m.removedNodes].map(nom).join(',') : ' → ' + m.target.data.slice(0, 40))); }).observe(e, {subtree:true, childList:true, attributes:true, characterData:true}); }, sel);
+  const g = await L.pas(p); await p.waitForTimeout(1500); console.log('GESTE :', g); (await p.evaluate(() => window.__M)).slice(0, 60).forEach(x => console.log('  ' + x)); await b.close(); })();

@@ -1,0 +1,9 @@
+// Film d'un geste à vitesse réelle : chaque bloc de la page (place:hauteur) image par image. node film2.js <fichier> <chapitre> <scène> <n° du geste> [W] [H]
+const L = require('../r2-lib.js');
+(async () => { const [, , F, ch, id, n, W, H] = process.argv; const b = await L.chromium.launch(); const { p } = await L.ouvre(b, +W || 414, +H || 740, true, {suite:'&lent'});
+  for(let r = 0; r < (+process.env.REPS || 1); r++){
+  await L.va(p, ch, id); await p.waitForTimeout(2500); for(let k = 1; k < +n; k++){ await L.pas(p); await p.waitForTimeout(5000); }
+  await p.evaluate(() => { const blocs = () => { const R = []; const vus = e => { for(const c of e.children){ const q = c.getBoundingClientRect(); if(q.height > 0) R.push((c.id || c.tagName.toLowerCase() + '.' + String(c.className.baseVal || c.className).split(' ')[0]) + ' ' + Math.round(q.top) + ':' + Math.round(q.height)); } }; vus(document.getElementById('milieu')); const ba = document.getElementById('next').parentNode; if(ba && ba.id !== 'milieu') vus(ba); const o = document.getElementById('outils'); if(o && o.getBoundingClientRect().height) R.push('  [outils : ' + [...o.children].map(c => (c.id || String(c.className).split(' ')[0] || c.tagName.toLowerCase()) + ' ' + Math.round(c.getBoundingClientRect().height)).join(', ') + ']'); return R.join(' | '); };
+    window.__T = []; let d = '', t0 = performance.now(); const f = () => { const x = blocs(); if(x !== d){ d = x; window.__T.push([Math.round(performance.now() - t0), x]); } if(performance.now() - t0 < 4500) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+  await p.waitForTimeout(60); const g = await L.pas(p); await p.waitForTimeout(4700); const T = await p.evaluate(() => window.__T); console.log('ESSAI', r + 1, 'GESTE :', g, '·', T.length - 1, 'changement(s)'); if(T.length > 2 || process.env.TOUT) T.forEach(([t, x]) => console.log(String(t).padStart(6), 'ms ', x)); }
+ await b.close(); })();

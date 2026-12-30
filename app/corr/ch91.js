@@ -204,3 +204,13 @@ addEventListener('unhandledrejection', e => { if(e.reason === 'stop') e.preventD
   let tDeb = 0; const geste = e => { if(e.target.closest && e.target.closest('#revoir')) return; const m = performance.now(); if(m - tDeb < 60) return; tDeb = m; debut(); };
   addEventListener('pointerup', geste, true); addEventListener('click', geste, true); addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' ') geste(e); }, true);
   lie.revoir = {joue, stop, pret:() => !!pret, enJeu:() => !!jeu, debut}; }
+
+/* 30/12 — après « Valider », le nombre n'est plus secret : les vues liées s'ouvraient, puis l'explication arrivait un dixième de seconde après et les repliait.
+   On voyait un panneau s'ouvrir et se refermer. Maintenant, quand le voile tombe pendant une question, les vues attendent un instant :
+   si l'explication arrive, tout se range en une seule fois ; sinon elles s'ouvrent, à peine plus tard. */
+{ const v0 = lie.voile, D = TEST && !location.search.includes('lent') ? 40 : 260; let brut = false, chute = -1e9, page = '', tA = 0;
+  lie.voile = function(){ const v = v0.apply(lie, arguments); if(ici.ecran !== 'play'){ brut = v; return v; } const t = performance.now(), cle = ici.ci + ':' + ici.i;
+    if(v){ brut = true; page = cle; return true; }
+    if(brut){ brut = false; chute = page === cle ? t : -1e9; }
+    if(t - chute < D && !$('note').textContent && $('next').hidden){ if(!tA) tA = setTimeout(() => { tA = 0; try { if(ici.ecran === 'play') lie.maj(); } catch(e){} }, Math.ceil(D - (t - chute)) + 5); return true; }
+    return false; }; }
