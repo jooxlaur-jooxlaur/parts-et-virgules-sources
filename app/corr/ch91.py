@@ -314,4 +314,127 @@ rep("if(!(suite && m - direT < 500 && gesteT <= direT)) speechSynthesis.cancel()
 rep("const serre = () => { if(!$('note').textContent && (sv.classList.contains('petit') || sv.style.maxHeight)){",
     "const rabote = () => { try { const M = $('milieu'), d = M.scrollHeight - M.clientHeight; if(d > 0 && d <= 8 && !M.classList.contains('epingle')){ const hs = sv.getBoundingClientRect().height; if(hs > 96) sv.style.maxHeight = Math.floor(hs - d - 1) + 'px'; } } catch(e){} };\n  const serre = () => { if(!$('note').textContent && (sv.classList.contains('petit') || sv.style.maxHeight)){")
 rep("regonfle(); clearTimeout(regonfle.t); regonfle.t = setTimeout(() => { if(ici.ecran === 'play'){ regonfle(); suiteBas(); } }, 90);",
-    "rabote(); regonfle(); clearTimeout(regonfle.t); regonfle.t = setTimeout(() => { if(ici.ecran === 'play'){ regonfle(); rabote(); suiteBas(); } }, 90);")
+    "regonfle(); rabote(); clearTimeout(regonfle.t); regonfle.t = setTimeout(() => { if(ici.ecran === 'play'){ regonfle(); rabote(); suiteBas(); } }, 90);")
+
+# 30/12 — retour iPhone : après une réponse, la page se rangeait en 4 ou 5 fois en un quart de seconde (dessin 266 → 264 → 266 → 264 px, question qui rapetisse en retard).
+# Cause : plusieurs « rangeurs » se relançaient l'un l'autre (serre, vues liées, changement de hauteur, minuteries) et ne finissaient pas au même endroit.
+# 1. Tous les chemins finissent pareil : le dessin regonfle d'abord, le rabot passe ensuite (jamais l'inverse).
+rep("serreFin($('milieu')); suiteBas(); };", "serreFin($('milieu')); regonfle(); rabote(); suiteBas(); };")
+# 2. À l'appui sur une réponse, l'étiquette « ta réponse » n'agrandit plus les boutons pour une seule image : elle arrive avec l'explication (ou seule, si l'explication tarde).
+rep("$('ans').classList.add('vu'); [...$('ans').children].forEach(x => { x.disabled = true;",
+    "$('ans').classList.add('vu', 'frais'); clearTimeout(S.fraisT); S.fraisT = setTimeout(() => { if($('ans').classList.contains('frais')){ $('ans').classList.remove('frais'); serre(); } }, 220); [...$('ans').children].forEach(x => { x.disabled = true;")
+rep("if(!garde) $('outils').hidden = true; serre(); $('note').scrollIntoView({block:'nearest'}); },",
+    "if(!garde) $('outils').hidden = true; $('ans').classList.remove('frais'); serre(); $('note').scrollIntoView({block:'nearest'}); },")
+# 3. Le rangement va jusqu'au bout d'un seul coup : il recommence tant que la page bouge encore (3 tours au plus), avant que l'écran ne soit redessiné.
+#    Avant : le 1er passage donnait un résultat, le passage « écho » 80 ms plus tard en donnait un autre (dessin 194 puis 210 px).
+rep("const serre = () => { if(!$('note').textContent && (sv.classList.contains('petit') || sv.style.maxHeight)){", "const serre1 = () => { if(!$('note').textContent && (sv.classList.contains('petit') || sv.style.maxHeight)){")
+rep("    suiteBas(); };\n  function regonfle(){ try {",
+    "    suiteBas(); };\n  const pose = () => { try { const r = e => { const q = e.getBoundingClientRect(); return Math.round(q.top) + ':' + Math.round(q.height); }; return [sv, $('ask'), $('note'), $('vif'), $('ans')].map(r).join('|') + $('play').className + $('milieu').className + $('ans').className; } catch(e){ return ''; } };\n"
+    "  const serre = () => { if(lie.revoir && lie.revoir.enJeu()){ lie.revoir.du = true; return; } if(serre.on){ serre1(); return; } serre.on = true; try { /* les vues liées se mettent à jour AVANT le rangement, pas 20 ms après : sinon l'écran se range deux fois de suite */ if(ici.ecran === 'play'){ clearTimeout(lie.t); lie.t = 0; try { lie.maj(); } catch(e){} } serre1(); let a = pose(); for(let k = 0; k < 3; k++){ serre1(); const b = pose(); if(b === a) break; a = b; } /* vues liées ouvertes dans la leçon : leur mise à jour a le dernier mot (une seule vue grandit, le dessin se cale juste), comme avant — mais dans la même image */ if(ici.ecran === 'play' && !$('lie').hidden){ try { lie.maj(); } catch(e){} } } finally { serre.on = false; } };\n  function regonfle(){ try {")
+# 4. Sur les pages sans explication (les ponts) : l'étiquette « ta réponse » arrive avec « Continuer », pas 0,2 s après.
+rep("      serre(); if($('note').textContent) $('note').scrollIntoView({block:'nearest'}); return new Promise(res => { n.onclick",
+    "      $('ans').classList.remove('frais'); serre(); if($('note').textContent) $('note').scrollIntoView({block:'nearest'}); return new Promise(res => { n.onclick")
+# 30/12 — la puce « Revoir » a sa bulle d'aide.
+rep("['#lieCache', el => mot(el),", "['#revoir', 'Revoir', 'Rejoue ce que le dessin vient de faire. Touche l’écran pour l’arrêter.'], ['#lieCache', el => mot(el),")
+# 5. Une page vibrait sans fin (ch4 « chemins », après la réponse : le dessin 232 ↔ 229 px, les réponses qui changent de forme, toutes les 0,1 s).
+#    Le rangement change la classe du dessin ; les vues liées prenaient ça pour un changement du dessin, se remettaient à jour, défaisaient le rangement… qui recommençait.
+#    Maintenant, un changement de classe sur le cadre du dessin lui-même (pure mise en page) ne réveille plus les vues liées.
+rep("new MutationObserver(() => lie.sale()).observe(sceneEl, {childList:true, subtree:true, attributes:true, attributeFilter:['class', 'transform', 'width', 'height', 'data-q', 'data-u']});",
+    "new MutationObserver(L => { if(L.some(m => !(m.target === sceneEl && m.type === 'attributes'))) lie.sale(); }).observe(sceneEl, {childList:true, subtree:true, attributes:true, attributeFilter:['class', 'transform', 'width', 'height', 'data-q', 'data-u']});")
+# 5 bis. Le dessin « pompait » après une réponse (ch12, ch7…) : la page recadrait le dessin au plus juste, puis l'animation de la correction le regrandissait 0,05 à 0,5 s après.
+#    (Le cadrage choisi par la page elle-même, cadre(S, …), compte aussi : c'était lui qu'on resserrait à tort.)
+#    Maintenant, quand la puce « Voir un autre dessin » arrive, le recadrage part du cadrage que la page avait déjà : il ne peut que s'élargir, jamais se resserrer en cours de page.
+rep("if(lie.crop){ y0 = Math.min(y0, lie.crop[0]); y1 = Math.max(y1, lie.crop[1]); } if(y1 - y0 < 110)",
+    "let au = false; { const P4 = q => (q || '').trim().split(/\\s+/).map(Number), dv = P4(sceneEl.dataset.vb), v = P4(sceneEl.getAttribute('viewBox')); "
+    + "if(dv.length === 4 && dv[0] === 0 && dv[2] === 340 && dv[3] > 0){ y0 = dv[1]; y1 = dv[1] + dv[3]; lie.crop = null; au = true; }          /* la page a choisi son cadre : on le garde tel quel */ "
+    + "else if(v.length === 4 && v[0] === 0 && v[2] === 340 && v[3] < 300 && v[3] >= 110) lie.crop = lie.crop ? [Math.min(lie.crop[0], v[1]), Math.max(lie.crop[1], v[1] + v[3])] : [v[1], v[1] + v[3]]; } "
+    + "if(lie.crop){ y0 = Math.min(y0, lie.crop[0]); y1 = Math.max(y1, lie.crop[1]); } if(!au && y1 - y0 < 110)")
+
+# 6. 30/12 — Relecture des chapitres 3 à 25 avec les lunettes des retours iPhone (ch. 1-2) :
+#    une phrase ne nie pas une idée que l'élève n'a pas eue ; une consigne dit quoi compter et sur quel entier ; un mot garde le même sens.
+#    Quatre lecteurs neufs ont signalé 94 phrases ; tri fait à la main : seuls les cas nets, réécrits court.
+def tous(old, new, k):
+    G = rep.__globals__; c = G['t'].count(old)
+    if c != k: sys.exit(f'phrases 30/12 : {c} fois au lieu de {k} → {old[:90]!r}')
+    G['t'] = G['t'].replace(old, new); G['n'] += 1
+# ch. 3
+tous("Encore possible ?", "On peut encore recoller ?", 3)
+rep("dis:'La droite est coupée en 10. Place la même quantité.'", "dis:'La droite est coupée en 10. Place la même quantité que la tablette.'")
+rep("dis:'Place la même quantité sur la droite. D’abord, coupe le chemin avec +.", "dis:'Place la même quantité que la tablette, sur la droite. D’abord, coupe le chemin avec +.")
+rep("dis:'Place la même quantité sur la ligne.'", "dis:'Place la même quantité que les tablettes, sur la ligne.'")
+rep("dis:'Place la même quantité sur la droite. Un petit pas, c’est un tiers.'", "dis:'Place la même quantité que les tablettes, sur la droite. Un petit pas, c’est un tiers.'")
+rep("but:`Transforme ${fr(a, b)} en ${PL(b*k)}.`", "but:`Recoupe ${fr(a, b)} pour faire des ${PL(b*k)}.`")
+rep("Compte les pas, pas les traits :", "Compte les pas, et non les traits :")
+# ch. 4 : « en haut / en bas » voulait dire ici la tablette du haut et celle du bas, alors que partout ailleurs ce sont les deux nombres de la fraction
+rep("nomme:() => `${A.n1()} parts en haut, ${A.n2()} parts en bas. Pas encore les mêmes.`", "nomme:() => `Tablette du haut : ${A.n1()} parts. Tablette du bas : ${A.n2()} parts. Pas encore les mêmes.`")
+tous("montre:`${D} parts en haut, ${D} parts en bas : les mêmes parts.`", "montre:`${D} parts dans chaque tablette : les mêmes parts.`", 2)
+tous("S.ask(`${n} parts en haut, ${n} parts en bas : les mêmes parts.`)", "S.ask(`${n} parts dans chaque tablette : les mêmes parts.`)", 2)
+rep("nomme:() => `${A.n1()} parts en haut, ${A.n2()} parts en bas. ${geste()}`", "nomme:() => `Tablette du haut : ${A.n1()} parts. Tablette du bas : ${A.n2()} parts. ${geste()}`")
+# ch. 5
+rep("combien de tablettes entières sont orange ?", "combien de tablettes sont toutes orange ?")
+# ch. 6
+rep("le 2 et le 5 sont des chiffres de place.", "le 2 compte les dixièmes, le 5 les centièmes.")
+rep("le 7 et le 5 sont des chiffres de place.", "le 7 compte les dixièmes, le 5 les centièmes.")
+rep("il faut un zéro juste après la virgule. Lui, il compte.", "il faut un zéro juste après la virgule. Ce zéro-là, il faut l’écrire.")
+tous("Règle les colonnes, puis les cases en plus.", "Choisis le nombre de colonnes, puis de cases en plus.", 2)
+# ch. 7 : quels zéros compter ? ceux entre la virgule et le chiffre
+rep("`Maintenant, le zéro passe devant le ${k}. Pèse 0,0${k} kg.`", "`Maintenant, un zéro se glisse entre la virgule et le ${k}. Pèse 0,0${k} kg.`")
+rep("`Et avec deux zéros devant : 0,00${k} kg, c’est…`", "`Et avec deux zéros entre la virgule et le ${k} : 0,00${k} kg, c’est…`")
+rep("c’est 0,0${k} kg : un seul zéro devant. `", "c’est 0,0${k} kg : un seul zéro après la virgule. `")
+rep("c’est 0,${k} kg : aucun zéro devant. `", "c’est 0,${k} kg : aucun zéro après la virgule. `")
+rep("Un zéro devant le ${k} le pousse d’une place", "Un zéro entre la virgule et le ${k} le pousse d’une place")
+rep("const C07_ECRAN = 'L’écran s’allume quand tu valides.';", "const C07_ECRAN = 'L’écran de la balance s’allume quand tu valides.';")
+rep("kg. L’écran reste éteint.`", "kg. L’écran de la balance reste éteint.`")
+rep("Pour comparer : 3 chiffres partout. Touche", "Pour comparer : 3 chiffres après la virgule, partout. Touche")
+rep("q:`Et entre ${v1} et ${v2}, deux traits voisins ?`", "q:`${v1} et ${v2} : encore deux traits voisins. Et entre les deux ?`")
+# ch. 8 : gauche et droite, pas « plus tôt » et « plus loin »
+rep("la virgule est un chiffre plus loin.", "la virgule est un chiffre plus à droite.")
+tous("La virgule est un chiffre plus tôt", "La virgule est un chiffre plus à gauche", 3)
+rep("La virgule est 2 chiffres plus tôt.", "La virgule est 2 chiffres plus à gauche.")
+# ch. 9 : « en gros » se lisait « à peu près », dans un chapitre qui parle d'à-peu-près
+rep("}, en gros : dix petits pas. `", "}, agrandi : dix petits pas. `")
+rep("entre 2,3 et 2,4, en gros. Dedans", "entre 2,3 et 2,4, agrandi. Dedans")
+rep("'Tu as coupé. Mais couper, ce n’est pas arrondir. '", "'Tu as enlevé le chiffre après la virgule, sans le regarder. '")
+rep("Le dernier 9 ne compte pas : il est trop petit pour faire passer le milieu.", "Le dernier 9, ce sont 9 centièmes : trop peu pour dépasser le milieu.")
+rep("Lesquels ? Touche ce bout de ligne.", "Lesquels ? Touche la ligne entre ces deux traits.")
+# ch. 10 : le jumeau de « quelle fraction d'une tablette » (3 pizzas à l'écran : sur une seule, ou sur les trois ?)
+rep("Tu as quelle part d’une pizza ?", "Tu as quelle part d’une seule pizza ?")
+rep("Tu as quelle part d’une tablette ?", "Tu as quelle part d’une seule tablette ?")
+rep("Chacun reçoit quelle part d’un euro ?", "Chacun reçoit quelle part d’un seul euro ?")
+# ch. 13
+rep("q:'Vous êtes 2 personnes sur 4. C’est quelle part de la recette ?'", "q:'La recette est pour 4 personnes. Vous êtes 2. C’est quelle part de la recette ?'")
+rep("'2 personnes en moins, ce n’est pas 2 grammes en moins. On prend la même part de tout :", "'Vous êtes la moitié des 4 personnes. On prend la même part de tout :")
+rep("Alors on partage les paquets, puis on remet le 0.", "Alors on partage les paquets. 4 paquets de 10 : 40.")
+# ch. 14
+rep("Léo cale les deux nombres à droite.", "Léo aligne les deux nombres à droite.")
+rep("h:'Oui, c’est bien calé'", "h:'Oui, c’est bien aligné'")
+# ch. 15
+rep("Le film en utilise ${frp(1, 2, '.')} Mets d’abord", "Le film utilise ${fr(1, 2)} d’une batterie entière. Mets d’abord")
+rep("L’horloge a 12 parts de 5 minutes. Ça fait combien de minutes ?", "L’horloge a 12 parts de 5 minutes. Tes devoirs durent combien de minutes ?")
+# ch. 16
+rep("`${aide} Sans calculer : par rapport à 12, c’est…`", "`${aide} Sans calculer : moins que 12, pareil, ou plus ?`")
+rep("`Sans calculer. ${t} : par rapport à 12, c’est…`", "`Sans calculer. ${t} : moins que 12, pareil, ou plus ?`")
+rep("`Sans calculer. ${n} × ${t} : par rapport à ${n}, c’est…`", "`Sans calculer. ${n} × ${t} : moins que ${n}, pareil, ou plus ?`")
+rep("les cases sont pareilles toutes seules.", "les cases ont déjà la même taille.")
+tous("Voilà pourquoi « de » veut dire « fois ».", "« De » et « fois » : le même calcul.", 2)
+# ch. 17
+rep("Un morceau entier, c’est 2 tiers. Ce reste, c’est…", "Un morceau entier, c’est 2 tiers. Ce reste, c’est quelle part d’un morceau ?")
+rep("Le tiers en pointillés n’existe pas.", "Le tiers en pointillés, c’est celui qui manque.")
+# ch. 18
+tous("La moitié de 200 : 100. La moitié de 100 : 50. En tout : 150.", "300, c’est 200 et 100. La moitié de 200 : 100. La moitié de 100 : 50. En tout : 150.", 2)
+rep("Jamais les personnes sans leur riz.", "Quand j’ajoute des personnes, j’ajoute aussi leur riz.")
+# ch. 19
+rep("Pour une hausse, j’ajoute à 100 %. Pour une baisse, j’enlève à 100 %.", "Pour une hausse, j’ajoute aux 100 %. Pour une baisse, j’enlève des 100 %.")
+rep("'Oui. Ton pari était bon. On ne calcule jamais 25 % de 60 €.'", "'Oui. Ton pari était bon. Les 25 % se comptent sur le prix d’avant : 80 €.'")
+# ch. 20
+rep("q:'J’ajoute 3 sur la ligne. Le plus petit des trois nombres ?'", "q:'Je place 3 sur la ligne. Le plus petit des trois nombres ?'")
+rep("q:'Regarde ces lignes. Le − du milieu devient +.", "q:'Regarde ces calculs. Le − du milieu devient +.")
+# ch. 21
+rep("oui:'Avec un « + », on avance. Là, oui : on tombe sur 0.'", "oui:'Avec un « + », on avance. On tombe sur 0.'")
+# ch. 23 : la règle « × avant + » n'arrive qu'au chapitre 24
+rep("'Voilà pourquoi on fait\\u00a0×\\u00a0avant + et −. Le + 1 vient en dernier : on le défait en premier.'", "'Le + 1 vient après le paquet. Il vient en dernier : on le défait en premier.'")
+rep("'8 partagé en 4 fait 2, mais pas 6.'", "'6 partagé en 4, ça ne fait pas 2.'")
+# ch. 25
+rep("'Le prix d’un seul ouvre toutes les portes.'", "'Avec le prix d’un seul, tu trouves tous les autres prix.'")
+rep("'Pourquoi ça ne marche pas de lire les minutes après la virgule ?'", "'Après la virgule, ce ne sont pas des minutes. Pourquoi ?'")
+rep("q:'Attention, l’inverse. Tu as 11 perles.", "q:'Attention, c’est le contraire. Tu as 11 perles.")

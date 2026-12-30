@@ -15,5 +15,5 @@ bloc("  parts:[pont([\n", "  egal:[pont([\n", r"""  parts:[c02_pont([
     {ex:{type:'barre', a:5, b:3, c02:'pont'}, cible:{type:'droite', libre:true, U:2, c02:true}, exact:true, dis:'Plus qu’une tablette ! Place la quantité sur la droite. D’abord, coupe avec +. Puis touche l’endroit où tu t’arrêtes.', 
       phrases:[{q:'5 parts, quand une tablette en a 3, ça mène', opts:['après 1', 'avant 1', 'pile sur 1'], non:'3 parts font 1 tablette entière. Il y en a 5 : on dépasse 1.'},
         {q:'Sur la droite, de 0 à 1, il y a', opts:['3 pas', '6 pas', '5 pas'], non:{1:'6, c’est pour les 2 tablettes. De 0 à 1, il y a une seule tablette, coupée en 3 : 3 pas.', 2:'5, ce sont les parts orange. De 0 à 1, il y a une seule tablette, coupée en 3 : 3 pas.'}}], fin:`${F(5, 3)} : 1 tablette entière, et encore ${F(2, 3)}.`}]),
-    oeil({q:'La même quantité ?', intro:'Deux cartes. Imagine que tous les entiers ont la même taille : la tablette, la pizza, la droite de 0 à 1. La même quantité, ou pas ?', paires:c02_paires()})],
+    oeil({q:'La même quantité ?', intro:'Deux cartes. Tablette, pizza, droite de 0 à 1 : chaque entier compte pour 1, même si son dessin est plus petit. La même quantité, ou pas ?', paires:c02_paires()})],
 """)

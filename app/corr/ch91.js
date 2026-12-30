@@ -157,3 +157,50 @@ function bilNom(p, nom){ const E = [p.g, p.d].filter(sp => sp.type === 'ecrit');
     new MutationObserver(demande).observe(document.documentElement, {attributes:true, attributeFilter:['class']}); } }
 /* « stop » est le signal interne « cette page a été quittée » : ce n'est pas une erreur, il ne doit pas s'afficher comme telle dans la console. */
 addEventListener('unhandledrejection', e => { if(e.reason === 'stop') e.preventDefault(); });
+/* 30/12 — à « Continuer », le dessin s'affichait d'abord dans un grand cadre vide, puis le cadre se resserrait 80 ms plus tard (un saut à chaque page).
+   Cause : la puce « Voir un autre dessin » se mettait à jour 20 ms après le rangement, et le rangement ne repassait qu'à l'écho suivant.
+   Maintenant : si cette mise à jour change ce qui est affiché, la page est rangée tout de suite, dans le même geste. (Le rangement, lui, fait d'abord la mise à jour en attente : voir ch91.py.) */
+{ const maj1 = lie.maj, rc = e => { const q = e.getBoundingClientRect(); return Math.round(q.top) + ':' + Math.round(q.height); },
+    vu = () => { try { const c = document.getElementById('lieCache'); return [document.getElementById('lie').hidden, c.hidden, c.dataset.t, c.className, rc($('scene')), rc($('ask')), rc($('note')), rc($('ans')), $('play').className, $('milieu').className, $('ans').className].join('|'); } catch(e){ return ''; } };
+  /* si la mise à jour des vues a déplacé quoi que ce soit, le rangement complet repasse tout de suite : un seul résultat possible, celui du rangement */
+  lie.maj = function(){ const jouer = ici.ecran === 'play', a = jouer ? vu() : '', r = maj1.apply(lie, arguments); /* vues ouvertes dans la leçon : cette mise à jour fait elle-même tout le rangement, on n'y touche pas */ try { if(jouer && lie.serre && document.getElementById('lie').hidden && vu() !== a) lie.serre(); } catch(e){} return r; }; }
+/* 30/12 — « Revoir » : rejouer ce que le dessin vient de faire tout seul, sans refaire la page. Vaut pour toutes les pages des 25 chapitres.
+   Comment : après chaque geste, on garde une copie du dessin, puis la liste de tout ce qui y change (avec l'heure). Si le dessin a bougé un moment,
+   une puce « Revoir » se pose dans un coin libre du cadre. Elle rejoue la liste dans le vrai dessin (mêmes couleurs, mêmes glissements), puis remet le dessin d'aujourd'hui.
+   La puce est posée par-dessus le cadre : elle ne pousse rien, la page ne bouge pas quand elle arrive. */
+{ const sv = $('scene'), K = $('cadre'), ID = new WeakMap(); let nid = 0, rec = null, pret = null, jeu = null, tCalme = 0;
+  const idDe = n => { let i = ID.get(n); if(!i){ i = ++nid; ID.set(n, i); } return i; };
+  const marche = r => { const w = document.createTreeWalker(r, 5), L = [r]; let n; while((n = w.nextNode())) L.push(n); return L; };          // 5 : les balises et les textes
+  const copie = n => ({c:n.cloneNode(true), ids:marche(n).map(idDe)});
+  const bt = h('button', {id:'revoir', type:'button', 'aria-label':'Revoir ce que le dessin vient de faire'}, s('svg', {viewBox:'0 0 24 24', 'aria-hidden':'true'}, s('path', {d:'M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5'})), h('b', null, 'Revoir')); bt.hidden = true; K.append(bt);
+  const cache = () => { pret = null; bt.hidden = true; };
+  /* le coin où la puce recouvre le moins le dessin : bas-gauche, haut-gauche, haut-droite, bas-droite (un fond qui prend presque tout le cadre ne compte pas) */
+  const pose = () => { const R = sv.getBoundingClientRect(), fond = R.width*R.height*.85, c = $('lieCache'), F = [...sv.querySelectorAll('text,rect,circle,path,line,ellipse,polygon,polyline,image,use')].map(e => e.getBoundingClientRect()).filter(r => r.width*r.height > 0 && r.width*r.height < fond); if(c && !c.hidden) F.push(c.getBoundingClientRect());
+    let mieux = '', min = Infinity; for(const coin of ['', 'hg', 'hd', 'bd']){ bt.className = coin; const b = bt.getBoundingClientRect(); let a = 0; for(const r of F){ const w = Math.min(r.right, b.right + 2) - Math.max(r.left, b.left - 2), hh = Math.min(r.bottom, b.bottom + 2) - Math.max(r.top, b.top - 2); if(w > 0 && hh > 0) a += w*hh; } if(a < min){ min = a; mieux = coin; } if(!a) break; } bt.className = mieux; };
+  const montre = () => { bt.hidden = false; try { pose(); } catch(e){ bt.className = ''; } };
+  const debut = () => { if(jeu) return; clearTimeout(tCalme); rec = ici.ecran === 'play' ? {t0:performance.now(), base:copie(sv), ops:[], plein:false} : null; if(ici.ecran !== 'play') cache(); };
+  /* le dessin s'est calmé : s'il a vraiment bougé (au moins 5 temps, sur plus de 0,6 s), on propose de le revoir */
+  const calme = () => { if(!rec || jeu || ici.ecran !== 'play') return; const O = rec.ops; if(O.length < 4) return; const temps = new Set(O.map(o => Math.round(o.t/40))); if(temps.size < 5 || O[O.length - 1].t - O[0].t < 600) return; pret = {base:rec.base, ops:O.slice()}; montre(); };
+  const obs = new MutationObserver(L => { if(jeu || !rec || rec.plein) return; const t = performance.now() - rec.t0, neufs = new Set();
+    for(const m of L){ if(m.type === 'attributes'){ if(m.target === sv && m.attributeName !== 'viewBox') continue; rec.ops.push({t, k:'a', id:idDe(m.target), n:m.attributeName, v:m.target.getAttribute(m.attributeName)}); }
+      else if(m.type === 'characterData') rec.ops.push({t, k:'c', id:idDe(m.target), v:m.target.data});
+      else { m.removedNodes.forEach(n => rec.ops.push({t, k:'-', id:idDe(n)})); m.addedNodes.forEach(n => { if(n.nodeType !== 1 && n.nodeType !== 3 || neufs.has(n)) return; marche(n).forEach(x => neufs.add(x)); const c = copie(n); rec.ops.push({t, k:'+', id:idDe(m.target), av:m.nextSibling ? idDe(m.nextSibling) : 0, c:c.c, ids:c.ids}); }); } }
+    if(rec.ops.length > 6000) rec.plein = true; /* un simple recadrage (la page se range, l'aide s'ouvre) ne périme pas la redite ; un vrai changement du dessin, si */ if(pret && L.some(m => !(m.target === sv && m.type === 'attributes'))) cache(); clearTimeout(tCalme); tCalme = setTimeout(calme, 600); });
+  obs.observe(sv, {subtree:true, childList:true, attributes:true, characterData:true});
+  const stop = () => { if(!jeu) return; const J = jeu; cancelAnimationFrame(J.raf); clearTimeout(J.fin); sv.textContent = ''; sv.append(J.vivants); J.vb === null ? sv.removeAttribute('viewBox') : sv.setAttribute('viewBox', J.vb); J.st === null ? sv.removeAttribute('style') : sv.setAttribute('style', J.st); K.classList.remove('rejoue'); obs.takeRecords(); jeu = null; if(lie.revoir.du){ lie.revoir.du = false; try { lie.serre(); } catch(e){} obs.takeRecords(); } };
+  const joue = () => { if(!pret || jeu) return; const P = pret, r = sv.getBoundingClientRect(), J = jeu = {vivants:document.createDocumentFragment(), vb:sv.getAttribute('viewBox'), st:sv.getAttribute('style'), raf:0, fin:0}, M = new Map();
+    try { speechSynthesis.cancel(); } catch(e){}
+    K.classList.add('rejoue'); sv.style.width = r.width + 'px'; sv.style.height = r.height + 'px'; sv.style.maxHeight = 'none'; while(sv.firstChild) J.vivants.append(sv.firstChild);
+    const B = P.base.c.cloneNode(true), LB = marche(B); P.base.ids.forEach((id, k) => M.set(id, k ? LB[k] : sv)); const vb = B.getAttribute('viewBox'); if(vb) sv.setAttribute('viewBox', vb); while(B.firstChild) sv.append(B.firstChild);
+    const fais = o => { const n = M.get(o.id); if(!n) return; try {
+        if(o.k === 'a'){ o.v === null ? n.removeAttribute(o.n) : n.setAttribute(o.n, o.v); } else if(o.k === 'c') n.data = o.v; else if(o.k === '-'){ if(n !== sv) n.remove(); }
+        else { const c = o.c.cloneNode(true), Lc = marche(c); o.ids.forEach((id, i) => M.set(id, Lc[i])); const av = o.av && M.get(o.av); n.insertBefore(c, av && av.parentNode === n ? av : null); } } catch(e){} };
+    /* les heures : comme en vrai, mais un silence de plus de 1,2 s est ramené à 1,2 s */
+    const T = []; let d = 450; P.ops.forEach((o, i) => { if(i) d += Math.min(1200, o.t - P.ops[i - 1].t); T.push(d); }); let k = 0; const t0 = performance.now();
+    const pas = () => { if(jeu !== J) return; const t = performance.now() - t0; while(k < T.length && T[k] <= t) fais(P.ops[k++]); if(k < T.length) J.raf = requestAnimationFrame(pas); else J.fin = setTimeout(stop, 900); }; J.raf = requestAnimationFrame(pas); };
+  bt.onclick = () => { if(bt.dataset.stop){ delete bt.dataset.stop; return; } joue(); };
+  /* un geste, n'importe où : s'il y a une redite en cours, elle s'arrête. Sur le dessin ou sur la puce, ce geste ne fait que l'arrêter. */
+  addEventListener('pointerdown', e => { if(!jeu) return; const sur = e.target.closest && (e.target.closest('#revoir') ? 1 : e.target.closest('#scene') ? 2 : 0); stop(); if(sur === 1) bt.dataset.stop = '1'; if(sur){ e.stopPropagation(); if(sur === 2) e.preventDefault(); } }, true);
+  let tDeb = 0; const geste = e => { if(e.target.closest && e.target.closest('#revoir')) return; const m = performance.now(); if(m - tDeb < 60) return; tDeb = m; debut(); };
+  addEventListener('pointerup', geste, true); addEventListener('click', geste, true); addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' ') geste(e); }, true);
+  lie.revoir = {joue, stop, pret:() => !!pret, enJeu:() => !!jeu, debut}; }

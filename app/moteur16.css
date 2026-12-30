@@ -121,3 +121,17 @@
 @container fen (max-width: 359.9px){ #outils .c20fl output{font-size:22px} }
 #outils .c20fl button .nc{display:block;white-space:nowrap}
 @container fen (max-width: 359.9px){ #outils .c20fl button{font-size:14px;padding:4px 3px} }
+/* 30/12 : juste après l'appui, l'étiquette « ta réponse » attend l'explication (sinon les boutons grandissent pour une seule image, puis tout bouge encore) */
+#ans.vu.frais button::before{display:none!important}
+#ans.vu.frais button.bon{border-width:1.5px}
+/* 30/12 : la puce « Revoir » (rejoue ce que le dessin vient de faire). Posée par-dessus un coin du cadre : elle ne pousse rien. */
+#revoir{position:absolute;left:8px;bottom:7px;z-index:3;display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:0 11px 0 8px;border-radius:17px;border:1.5px solid var(--trait2);background:var(--carte);color:var(--accent);font-family:inherit;font-size:13px;font-weight:600;line-height:1;box-shadow:var(--ombre)}
+#revoir[hidden]{display:none}
+#revoir::after{content:"";position:absolute;inset:-6px}
+#revoir svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#revoir.hg{bottom:auto;top:7px} #revoir.hd{bottom:auto;top:7px;left:auto;right:8px} #revoir.bd{left:auto;right:8px}
+#cadre.rejoue #scene{pointer-events:none}
+#cadre.rejoue #revoir{background:var(--accent);border-color:var(--accent);color:#fff}
+html.lectFacile body #revoir{letter-spacing:.02em}
+/* 30/12 — rappel d'avant chapitre : quand la page est pleine, les réponses se réduisent, mais le bouton « Revoir » (et « Passer ») reste toujours là */
+#ans.court.vu button.second{display:block!important;grid-column:1/-1;min-height:42px}

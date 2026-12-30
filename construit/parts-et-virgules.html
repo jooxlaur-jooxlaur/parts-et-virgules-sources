@@ -928,6 +928,20 @@ html.sansMemoire #home h1{padding-right:96px}
 @container fen (max-width: 359.9px){ #outils .c20fl output{font-size:22px} }
 #outils .c20fl button .nc{display:block;white-space:nowrap}
 @container fen (max-width: 359.9px){ #outils .c20fl button{font-size:14px;padding:4px 3px} }
+/* 30/12 : juste après l'appui, l'étiquette « ta réponse » attend l'explication (sinon les boutons grandissent pour une seule image, puis tout bouge encore) */
+#ans.vu.frais button::before{display:none!important}
+#ans.vu.frais button.bon{border-width:1.5px}
+/* 30/12 : la puce « Revoir » (rejoue ce que le dessin vient de faire). Posée par-dessus un coin du cadre : elle ne pousse rien. */
+#revoir{position:absolute;left:8px;bottom:7px;z-index:3;display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:0 11px 0 8px;border-radius:17px;border:1.5px solid var(--trait2);background:var(--carte);color:var(--accent);font-family:inherit;font-size:13px;font-weight:600;line-height:1;box-shadow:var(--ombre)}
+#revoir[hidden]{display:none}
+#revoir::after{content:"";position:absolute;inset:-6px}
+#revoir svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#revoir.hg{bottom:auto;top:7px} #revoir.hd{bottom:auto;top:7px;left:auto;right:8px} #revoir.bd{left:auto;right:8px}
+#cadre.rejoue #scene{pointer-events:none}
+#cadre.rejoue #revoir{background:var(--accent);border-color:var(--accent);color:#fff}
+html.lectFacile body #revoir{letter-spacing:.02em}
+/* 30/12 — rappel d'avant chapitre : quand la page est pleine, les réponses se réduisent, mais le bouton « Revoir » (et « Passer ») reste toujours là */
+#ans.court.vu button.second{display:block!important;grid-column:1/-1;min-height:42px}
 /* section 17 : les mots */
 .lexm{text-decoration:underline dotted;text-decoration-thickness:2px;text-underline-offset:.22em;text-decoration-color:var(--accent);cursor:pointer;border-radius:4px}
 .lexm:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -1475,18 +1489,20 @@ function contexte(my){
     serreFin(M); };
   /* une phrase par ligne tant que tout tient ; si ça déborde, les phrases se suivent avant que le dessin ne cède quoi que ce soit */
   const rabote = () => { try { const M = $('milieu'), d = M.scrollHeight - M.clientHeight; if(d > 0 && d <= 8 && !M.classList.contains('epingle')){ const hs = sv.getBoundingClientRect().height; if(hs > 96) sv.style.maxHeight = Math.floor(hs - d - 1) + 'px'; } } catch(e){} };
-  const serre = () => { if(!$('note').textContent && (sv.classList.contains('petit') || sv.style.maxHeight)){ sv.classList.remove('petit'); sv.style.maxHeight = ''; $('ans').classList.remove('court'); }
+  const serre1 = () => { if(!$('note').textContent && (sv.classList.contains('petit') || sv.style.maxHeight)){ sv.classList.remove('petit'); sv.style.maxHeight = ''; $('ans').classList.remove('court'); }
     const P = $('play'), p0 = sv.classList.contains('petit'); P.classList.remove('fil'); P.classList.remove('sansvif'); $('milieu').classList.remove('tasse', 'epingle'); trop = false; cede = false; serre0();
     if(trop && $('vif').classList.contains('gros') && $('vif').textContent && $('note').classList.contains('ko')){ P.classList.add('sansvif'); if(!p0) sv.classList.remove('petit'); trop = false; cede = false; serre0(); }
     /* si se suivre ne gagne aucune ligne, on garde une phrase par ligne */
     if(trop){ const h1 = hTexte(); if(!p0) sv.classList.remove('petit'); P.classList.add('fil'); serre0(); if(hTexte() >= h1){ if(!p0) sv.classList.remove('petit'); P.classList.remove('fil'); cede = true; serre0(); } }
-    rabote(); regonfle(); clearTimeout(regonfle.t); regonfle.t = setTimeout(() => { if(ici.ecran === 'play'){ regonfle(); rabote(); suiteBas(); } }, 90);
+    regonfle(); rabote(); clearTimeout(regonfle.t); regonfle.t = setTimeout(() => { if(ici.ecran === 'play'){ regonfle(); rabote(); suiteBas(); } }, 90);
     suiteBas(); };
+  const pose = () => { try { const r = e => { const q = e.getBoundingClientRect(); return Math.round(q.top) + ':' + Math.round(q.height); }; return [sv, $('ask'), $('note'), $('vif'), $('ans')].map(r).join('|') + $('play').className + $('milieu').className + $('ans').className; } catch(e){ return ''; } };
+  const serre = () => { if(lie.revoir && lie.revoir.enJeu()){ lie.revoir.du = true; return; } if(serre.on){ serre1(); return; } serre.on = true; try { /* les vues liées se mettent à jour AVANT le rangement, pas 20 ms après : sinon l'écran se range deux fois de suite */ if(ici.ecran === 'play'){ clearTimeout(lie.t); lie.t = 0; try { lie.maj(); } catch(e){} } serre1(); let a = pose(); for(let k = 0; k < 3; k++){ serre1(); const b = pose(); if(b === a) break; a = b; } /* vues liées ouvertes dans la leçon : leur mise à jour a le dernier mot (une seule vue grandit, le dessin se cale juste), comme avant — mais dans la même image */ if(ici.ecran === 'play' && !$('lie').hidden){ try { lie.maj(); } catch(e){} } } finally { serre.on = false; } };
   function regonfle(){ try { const M = $('milieu'), P = $('play'); if(M.clientHeight && (sv.classList.contains('petit') || sv.style.maxHeight) && M.scrollHeight <= M.clientHeight + 2){ const k = [...M.children].filter(x => x.id !== 'plusBas' && x.getClientRects().length);
         const vide = k.length ? M.getBoundingClientRect().bottom - k[k.length - 1].getBoundingClientRect().bottom : 0, hs = sv.getBoundingClientRect().height;
         if(vide > 18 && hs > 0) sv.style.maxHeight = Math.round(Math.min(hs + vide - 10, P.clientHeight*.4)) + 'px'; } } catch(e){} }
   $('milieu').onscroll = suiteBas; lie.regonfle = regonfle; lie.serre = () => { if(ici.ecran === 'play') serre(); }; if(!$('plusBas')) $('milieu').append(h('div', {id:'plusBas', 'aria-hidden':'true'}, s('svg', {viewBox:'0 0 22 12', width:22, height:12}, s('path', {d:'M2 2l9 8 9-8'}))));
-  lie.fin = () => { const P = $('play'); if(!P.classList.contains('fil') && $('cadre').classList.contains('serre')){ const h1 = hTexte(); P.classList.add('fil'); if(hTexte() >= h1) P.classList.remove('fil'); else lie.tasse(); } serreFin($('milieu')); suiteBas(); };
+  lie.fin = () => { const P = $('play'); if(!P.classList.contains('fil') && $('cadre').classList.contains('serre')){ const h1 = hTexte(); P.classList.add('fil'); if(hTexte() >= h1) P.classList.remove('fil'); else lie.tasse(); } serreFin($('milieu')); regonfle(); rabote(); suiteBas(); };
   const S = { svg:sv,
     x(e){ const q = sv.createSVGPoint(); q.x = e.clientX; q.y = e.clientY; return q.matrixTransform(sv.getScreenCTM().inverse()).x; },      // où est le doigt, dans les mesures du dessin (même si le dessin est rétréci ou recadré) bon:undefined, at:null, juste:false,
     wait: ms => new Promise((ok, non) => setTimeout(() => my === jeton ? ok() : non('stop'), TEST && !location.search.includes('lent') ? 5 : ms)),
@@ -1494,17 +1510,17 @@ function contexte(my){
       ['vif', 'ask', 'note', 'outils', 'ans'].forEach(x => $(x).textContent = ''); $('note').className = ''; $('vif').className = ''; $('outils').hidden = false; $('next').hidden = true; S.bon = undefined; S.at = null; S.pourquoi = ''; lie.page(); },
     ask(html, muet){ $('ask').innerHTML = typo(nb(html)); lexique($('ask')); ecouteBt($('ask')); serre(); if(!muet) dire(html); },
     vif(html){ if(S.titre) html = String(html).replace(/Défi · question \d+ sur \d+/, S.titre); $('vif').innerHTML = nb(html); },
-    note(html, info, garde){ const V = verdict(html); html = V.html; $('note').className = V.etat === 'ko' ? 'info ko' : V.etat === 'ok' ? 'ok' : info ? 'info' : 'neutre'; if(V.etat === 'ko'){ const fl = $('flash'); if(fl) fl.remove(); } $('note').classList.remove('vieux'); $('note').innerHTML = V.tete + typo(nb(html)); lexique($('note')); ecouteBt($('note')); dire((V.dit + html).replace(/<div class="(lect|fois)">[\s\S]*$/, ''), true); if(html.includes('class="lect"')){ sv.classList.add('petit'); dbl(); } if(!garde) $('outils').hidden = true; serre(); $('note').scrollIntoView({block:'nearest'}); },
+    note(html, info, garde){ const V = verdict(html); html = V.html; $('note').className = V.etat === 'ko' ? 'info ko' : V.etat === 'ok' ? 'ok' : info ? 'info' : 'neutre'; if(V.etat === 'ko'){ const fl = $('flash'); if(fl) fl.remove(); } $('note').classList.remove('vieux'); $('note').innerHTML = V.tete + typo(nb(html)); lexique($('note')); ecouteBt($('note')); dire((V.dit + html).replace(/<div class="(lect|fois)">[\s\S]*$/, ''), true); if(html.includes('class="lect"')){ sv.classList.add('petit'); dbl(); } if(!garde) $('outils').hidden = true; $('ans').classList.remove('frais'); serre(); $('note').scrollIntoView({block:'nearest'}); },
     choix(list, bon){ S.bon = bon; $('ans').textContent = ''; $('ans').className = ''; if(bon !== undefined){ lie.pari = true; lie.sale(); }
       return new Promise(res => { list.forEach(o => { if(typeof o === 'string') o = {h:o, v:o};
         const b = h('button', {html:nb(o.h)}); b.dataset.v = o.v; const pasAvant = TEST ? 0 : performance.now() + 450;
-        b.onclick = () => { if(performance.now() < pasAvant) return; $('ans').classList.add('vu'); [...$('ans').children].forEach(x => { x.disabled = true; if(bon !== undefined && x.dataset.v === String(bon)) x.classList.add('bon'); });
+        b.onclick = () => { if(performance.now() < pasAvant) return; $('ans').classList.add('vu', 'frais'); clearTimeout(S.fraisT); S.fraisT = setTimeout(() => { if($('ans').classList.contains('frais')){ $('ans').classList.remove('frais'); serre(); } }, 220); [...$('ans').children].forEach(x => { x.disabled = true; if(bon !== undefined && x.dataset.v === String(bon)) x.classList.add('bon'); });
           if(bon !== undefined && o.v !== bon){ b.classList.add('pasbon'); $('ans').classList.add('faux'); } S.juste = o.v === bon; lie.pari = false; lie.sale(); res(o.v); };
         $('ans').append(b); }); if([...$('ans').children].some(x => x.textContent.length >= 11)) $('ans').classList.add('long'); serre(); }); },
     bouton(label){ S.bon = undefined; $('ans').classList.remove('long'); return new Promise(res => { const b = h('button', {class:'agir'}, label); b.onclick = () => { b.remove(); res(); }; $('ans').append(b); serre(); }); },
     /* « Continuer » : le bouton reste éteint un court instant. Sinon, un clic de trop sur le bouton d'avant (qui était au même endroit) fait sauter la page. */
     suite(label){ const n = $('next'); n.textContent = label || 'Continuer'; n.hidden = false; n.disabled = true; setTimeout(() => { if(my === jeton) n.disabled = false; }, TEST ? 0 : 800);
-      serre(); if($('note').textContent) $('note').scrollIntoView({block:'nearest'}); return new Promise(res => { n.onclick = () => { n.hidden = true; res(); }; }); },
+      $('ans').classList.remove('frais'); serre(); if($('note').textContent) $('note').scrollIntoView({block:'nearest'}); return new Promise(res => { n.onclick = () => { n.hidden = true; res(); }; }); },
     compteur(o){ $('outils').hidden = false; let val = o.val, bloc = false; const id = o.id || '';
       const moins = h('button', {class:'rond', id:'moins' + id, 'aria-label':'Un de moins : ' + (o.mot || 'parts')}, '−'), plus = h('button', {class:'rond', id:'plus' + id, 'aria-label':'Un de plus : ' + (o.mot || 'parts')}, '+'), out = h('output', {id:'nparts' + id});
       $('outils').append(h('div', {class:'compteur'}, moins, h('div', {class:'cval'}, out, h('small', null, o.mot || 'parts')), plus));
@@ -1845,7 +1861,7 @@ const C1 = [
       oui:'On peut toujours couper plus : 20, 50, 100… Plus le nombre du bas est grand, plus la part est petite.', non:() => 'Regarde : en 20, la part est toute mince. Plus le nombre du bas est grand, plus la part est petite.'});
     F.coupe(9); prendre(F.parts[0]); liste(0);
     await quest(S, {q:'Regarde les noms. Après 4, on ajoute « ième » au nombre. Coupé en 9, une part s’appelle…', opts:[{h:'un neuvième', v:'b'}, {h:'un neuf', v:'x1'}, {h:'un quart', v:'x2'}], apres:() => liste(9),
-      oui:'Un neuvième, c’est 1 part sur 9. N’importe laquelle, pas « la neuvième ».', non:r => r === 'x1' ? 'Il manque la fin du mot : un neuvième. C’est 1 part sur 9. N’importe laquelle, pas « la neuvième ».' : 'Un quart, c’est quand on coupe en 4. Un neuvième, c’est 1 part sur 9. N’importe laquelle, pas « la neuvième ».'});
+      oui:'Un neuvième, c’est 1 part sur 9. Chacune des 9 parts est un neuvième.', non:r => r === 'x1' ? 'Il manque la fin du mot : un neuvième. C’est 1 part sur 9. Chacune des 9 parts est un neuvième.' : 'Un quart, c’est quand on coupe en 4. Un neuvième, c’est 1 part sur 9. Chacune des 9 parts est un neuvième.'});
   }),
   /* Il écrit lui-même la fraction d'un dessin : le bas, le haut. Une fois avec 2 parts : le haut n'est pas toujours 1. Le mot « fraction » arrive ici. */
   sc([p('b1', 'Pizza coupée en', 2, 10, 5), p('b2', 'Tablette coupée en', 3, 8, 3), p('a2', 'Tablette : parts orange', 1, v => v.b2 - 1, 2)], async (S, v) => {
@@ -1980,6 +1996,7 @@ const une = (S, forme, n) => { const F = forme === 'pizza' ? pizza({cx:170, cy:1
 /* ───────── outils du chapitre 2 (les gestes et les mots viennent du chapitre 1 : c01_…) ───────── */
 const c02_css = () => { c01_css(); if($('c02css')) return; document.head.append(h('style', {id:'c02css'}, `
 .c02rond{fill:#fff;stroke-width:2;pointer-events:none} .c02rond.b{stroke:var(--bas)} .c02rond.h{stroke:var(--haut)} .c02n{font-family:var(--corps);font-weight:700;text-anchor:middle;pointer-events:none} .c02n.b{fill:var(--bas)} .c02n.h{fill:var(--haut)}
+.c02bon{pointer-events:none} .c02bon path{fill:none;stroke:var(--encre);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round} .c02bon circle{fill:var(--encre)} .c02bon path.halo{stroke:#fff;stroke-width:7.5} .c02bon circle.halo{fill:#fff;stroke:#fff;stroke-width:4} .c02tr{stroke:var(--bas);stroke-width:7;stroke-linecap:round;opacity:.45;pointer-events:none}
 .c02fil{stroke:var(--doux);stroke-width:2;stroke-dasharray:3 4} .c02vol{pointer-events:none;transition:transform .8s ease-in-out} .c02vol .corps{fill:var(--pris)}
 .c02pose .bouteille .part:not(.pris) .corps{fill:var(--papier,#fff);fill-opacity:.01} .c02mi{stroke:var(--doux);stroke-width:2;stroke-dasharray:5 4;pointer-events:none}
 .c02paire{display:flex;align-items:center;gap:12px;margin-top:6px} .c02paire svg{flex:none} .c02cas{display:block;font-weight:700}`)); };
@@ -1988,6 +2005,16 @@ const c02_neuf = S => { S.vide(); c02_pose(S); };
 /* poser la question ; ratée, la même idée revient avec d'autres nombres : il la refait seul */
 const c02_encore = async (S, cas, f) => { for(let i = 0; i < cas.length; i++){ if(i) c02_neuf(S); if(await f(cas[i], i)) return true; } return false; };
 /* compter des parts sur le dessin : rond bleu = le bas, rond orange = le haut */
+/* le bonhomme qui marche sur la droite. Un pas du bonhomme = une tranche de la droite : le pied de devant part d'un trait et se pose sur le trait suivant,
+   le corps suit, le pied de derrière le rejoint. Les jambes s'allongent pendant l'enjambée (c'est un dessin, pas un vrai squelette). Pieds en (x, y). */
+const c02_marcheur = (x, y) => { const mk = c => [s('path', {class:c}), s('circle', {class:c, r:6})], [ph, ch] = mk('halo'), [pt, ct] = mk(''), g = s('g', {class:'c02bon'}, ph, ch, pt, ct), r1 = v => Math.round(v*10)/10;
+  const pose = (dev, yd, der, yr) => { const hx = (dev + der)/2, e = Math.abs(dev - der)/2, hy = y - Math.max(10, Math.min(22, Math.sqrt(Math.max(0, 676 - e*e)))),
+      ec = Math.max(0, 4 - e), d = `M${r1(hx)} ${r1(hy)}L${r1(dev + ec)} ${r1(yd)}M${r1(hx)} ${r1(hy)}L${r1(der - ec)} ${r1(yr)}M${r1(hx)} ${r1(hy)}V${r1(hy - 16)}M${r1(hx - 7)} ${r1(hy - 10)}H${r1(hx + 7)}`;
+    [ph, pt].forEach(q => q.setAttribute('d', d)); [ch, ct].forEach(q => { q.setAttribute('cx', r1(hx)); q.setAttribute('cy', r1(hy - 22)); }); };
+  pose(x, y, x, y);
+  return {g, async pas(S, a, b){ const N = 8, leve = v => y - 9*Math.sin(Math.PI*v);
+      for(let k = 1; k <= N; k++){ await S.wait(34); const v = k/N; pose(a + (b - a)*v, leve(v), a, y); }          // le pied de devant va se poser sur le trait suivant
+      for(let k = 1; k <= N; k++){ await S.wait(34); const v = k/N; pose(b, y, a + (b - a)*v, leve(v)); } }}; };          // le pied de derrière le rejoint
 const c02_num = (S, L, sorte) => { const g = s('g'); L.forEach((q, i) => g.append(s('circle', {cx:q.cx, cy:q.cy, r:13, class:'c02rond ' + sorte}), s('text', {x:q.cx, y:q.cy + 6, 'font-size':17, class:'c02n ' + sorte}, String(i + 1)))); S.svg.append(g); return g; };
 /* les parts qu'il n'a pas prises, avec leur couleur : « jaunes » pour une pizza, « marron » pour une tablette, « vides » pour une bouteille */
 const c02_reste = o => /pizza/.test(o) ? 'jaunes' : /tablette/.test(o) ? 'marron' : 'vides';
@@ -2155,7 +2182,7 @@ const C2 = [
     await quest(S, {q:`${a} ${PL(b)}, c’est 1 pizza entière et…`, opts:trois(Maj(nom(r, b)), Maj(nom(a, b)), Maj(nom(b, b)), Maj(nom(1, b))).map((x, i) => ({h:x, v:i ? 'x' + i : 'b'})), apres:() => { c02_num(S, M.F[1].parts.filter(q => q.classList.contains('pris')), 'h'); },
       oui:`${b} ${PL(b)} font la pizza 1. Il en reste ${r} dans la pizza 2.`, non:() => `La pizza 1 prend déjà ${b} ${PL(b)}. Compte l’orange de la pizza 2 : ${r}.`});
     c02_neuf(S); const T = unites({forme:'barre', U:2, n:b2, box:{x:20, y:10, w:300, h:200}}); cadre(S, 4, 216); S.svg.append(T.g); T.colorie(a2); const A = c02_ecris(S, a2, b2, {quoi:'une tablette', U:2});
-    await c02_ecrisEssai(S, A, 'Deux tablettes. Quelle fraction d’<b>une</b> tablette est orange ? Écris-la.'); c01_outils(); S.vif(c01_leg(a2, b2, nom(a2, b2))); c02_num(S, c02_pris(T), 'h');
+    await c02_ecrisEssai(S, A, 'Compte tout l’orange des deux tablettes. C’est quelle fraction d’<b>une</b> tablette ? Écris-la.'); c01_outils(); S.vif(c01_leg(a2, b2, nom(a2, b2))); c02_num(S, c02_pris(T), 'h');
     S.ask(`${Maj(nom(a2, b2))}.`); S.note(`Oui. Chaque tablette est coupée en ${b2} : le bas reste ${b2}. En haut : ${a2} parts orange en tout.`); await S.suite(); c01_net(); S.vif('');
     await quest(S, {q:`${Maj(nom(a2, b2))} de tablette, c’est…`, opts:[{h:`1 tablette et ${nom(r2, b2)}`, v:'b'}, {h:`${a2} tablettes`, v:'x'}, {h:'Moins qu’une tablette', v:'y'}],
       oui:`${b2} ${PL(b2)} font la tablette 1. Et ${nom(r2, b2)} de plus.`, non:q => q === 'x' ? `${a2}, ce sont des parts. ${b2} ${PL(b2)} font 1 tablette. Il reste ${nom(r2, b2)}.` : `La tablette 1 est toute orange : ça fait déjà 1. Et il y a encore ${nom(r2, b2)}.`});
@@ -2205,7 +2232,10 @@ const C2 = [
     S.svg.append(L); for(const [i, t] of [[0, '0'], [n, '1']]){ L.append(s('line', {x1:px(i, n), y1:188, x2:px(i, n), y2:212, class:'tmaj'}), tx(px(i, n), 234, t, 'etiq', 20), s('line', {x1:px(i, n), y1:130, x2:px(i, n), y2:184, class:'c02fil'})); await S.wait(450); }
     S.ask('Au début de la tablette : 0. Au bout : 1.'); S.note('0, c’est rien du tout. 1, c’est 1 tablette entière. Cette ligne avec des nombres s’appelle <b>la droite</b>.'); await S.suite(); c01_net();
     for(let i = 1; i < n; i++){ L.append(s('line', {x1:px(i, n), y1:130, x2:px(i, n), y2:184, class:'c02fil'}), s('line', {x1:px(i, n), y1:194, x2:px(i, n), y2:206, class:'tmin'})); await S.wait(450); }
-    c02_num(S, F.parts.map((q, i) => ({cx:px(i + .5, n), cy:182})), 'b'); S.ask('Chaque part de la tablette devient un pas sur la droite.'); S.note(`${n} parts dans la tablette : ${n} pas de 0 à 1.`); await S.suite();
+    /* un bonhomme part de 0 et marche : un pas par part. Chaque pas couvre une tranche de la droite (elle se colore), d'un trait au suivant, et reçoit son numéro. */
+    S.ask('Chaque part de la tablette devient un pas sur la droite.'); const B = c02_marcheur(px(0, n), 198), T = s('g'), rr = Math.min(13, 139/n - 7); L.append(T, B.g); await S.wait(600);
+    for(let i = 1; i <= n; i++){ await B.pas(S, px(i - 1, n), px(i, n)); T.append(s('line', {x1:px(i - 1, n) + 3, y1:200, x2:px(i, n) - 3, y2:200, class:'c02tr'}), s('circle', {cx:px(i - .5, n), cy:226, r:rr, class:'c02rond b'}), s('text', {x:px(i - .5, n), y:rr > 11 ? 232 : 231, 'font-size':rr > 11 ? 17 : 14, class:'c02n b'}, String(i))); await S.wait(320); }
+    S.note(`${n} parts dans la tablette : ${n} pas de 0 à 1.`); await S.suite();
     c02_neuf(S); cadre(S, 50, 246); $('vif').className = 'gros'; const A = ligne(S, {max:1, n, barre:true, but:k, lire:pas}); A.pont = true;
     await essaie(S, A, {but:`À toi. Prends ${k} parts : glisse la flèche de ${k} pas.`, ...c02_aide(S, A, n, 200, () => `Tu as avancé de ${A.i()} pas. Il en faut ${k}. Compte les pas bleus depuis 0.`), montre:`${k} pas depuis 0 : ${k} parts orange.`});
     await quest(S, {q:'Où es-tu sur la droite ?', opts:[{h:'À ' + fr(k, n), v:'b'}, {h:'À ' + fr(n, k), v:'x'}, {h:'À ' + k, v:'y'}], oui:`De 0 à 1 : ${n} pas. Tu en as fait ${k}. Tu es à ${frp(k, n, '.')}`, non:r => r === 'x' ? `C’est inversé. En bas : le nombre de pas de 0 à 1, ${n}. En haut : les pas que tu as faits, ${k}.` : `À ${k}, il y aurait ${k} tablettes entières. Ici, tu n’es pas encore à 1. Tu as fait ${k} pas sur ${n}.`});
@@ -2237,7 +2267,7 @@ const D2 = [
     return qcm(S, {avant(){}, garde:true, q:`Le ${haut ? 'numérateur' : 'dénominateur'} de ${frp(a, b, ',')} c’est…`, opts:[String(a), String(b), String(a + b)], bon:String(haut ? a : b), fixe:true, apres:() => { S.svg.textContent = ''; cadre(S, 10, 246); B1(S, a, b, 150); S.svg.append(fsvg(170, 52, a, b, 40)); },
       pq:haut ? `Le <b>num</b>érateur : le nombre de parts prises. Il est en haut : ${a}.` : `Le dé<b>nom</b>inateur donne le nom des parts : des ${PL(b)}. Il est en bas : ${b}.`}); }),
   c01_QD('Plus qu’une tablette', 5, async S => { c02_css(); const [a, b] = pick([[8, 5], [9, 5], [7, 6], [8, 6]]), M = unites({forme:'barre', U:2, n:b, box:{x:20, y:10, w:300, h:200}}); cadre(S, 4, 216); S.svg.append(M.g); M.colorie(a);
-    return qcm(S, {avant(){}, garde:true, q:'Deux tablettes. Quelle fraction d’une tablette est orange ?', opts:[{h:fr(a, b), v:'b'}, {h:fr(a, 2*b), v:'x'}, {h:fr(a - b, b), v:'y'}], apres:() => { c02_num(S, c02_pris(M), 'h'); },
+    return qcm(S, {avant(){}, garde:true, q:'Tout l’orange des deux tablettes : c’est quelle fraction d’une tablette ?', opts:[{h:fr(a, b), v:'b'}, {h:fr(a, 2*b), v:'x'}, {h:fr(a - b, b), v:'y'}], apres:() => { c02_num(S, c02_pris(M), 'h'); },
       non:r => r === 'x' ? `${2*b}, c’est toutes les parts des 2 tablettes. Mais chaque tablette est coupée en ${b} : le bas reste ${b}.` : `Tu as compté seulement la tablette 2. La tablette 1 est orange aussi : ${b} et ${a - b}, ça fait ${a} parts.`}); }),
   c01_QD('Placer sur la droite', 'droite2', async S => { c02_css(); const [a, n] = pick([[6, 4], [10, 6], [11, 6], [2, 4]]), A = ligne(S, {max:2, n, but:a}); A.pont = true; cadre(S, 96, 206);
     return uneFois(S, A, `Glisse la flèche jusqu’à ${frp(a, n, '.')}`, () => { if(n > 4) cadre(S, 96, 226); c02_pas(S, 2*n, 160); return `${A.i() ? `Tu étais à ${frp(A.i(), n, '.')}` : 'La flèche était restée à 0.'} De 0 à 1, il y a ${n} pas. Pour ${fr(a, n)}, avance de ${a} pas depuis 0.`; }); })
@@ -2365,7 +2395,7 @@ function simplifie(S, a0, b0){ let a = a0, b = b0, libre = true, gt = null; cons
     bt.onclick = () => { if(!libre) return; if(att) dessine(); if(gt){ gt.remove(); gt = null; }
       if(b % k || a % k){ const r = b % k, x = a % k; gt = paquets(S, F, a, b, k);
         return S.ask(r ? `Il reste ${plu(r, 'part')} : pas assez pour un paquet de ${k}.` : `Paquet mélangé : ${x} orange, ${k - x} marron. Impossible à recoller.`); }
-      const g = gt = paquets(S, F, a, b, k); att = g; va(k); S.vif(chaine(a0, b0, pas)); S.ask(`Recollé : ${k} fois moins de parts. Encore possible ? Sinon, valide.`);
+      const g = gt = paquets(S, F, a, b, k); att = g; va(k); S.vif(chaine(a0, b0, pas)); S.ask(`Recollé : ${k} fois moins de parts. On peut encore recoller ? Sinon, valide.`);
       S.wait(750).then(() => { if(att === g) dessine(); }, () => {}); }; });
   $('outils').append(box); maj();
   const A = {a:() => a, b:() => b, prem, k1:() => pas[0] || 2, chaine:() => chaine(a0, b0, pas), ok:() => !prem(),
@@ -2523,7 +2553,7 @@ function c03_simplifie(S, a0, b0){ let a = a0, b = b0, k = 0, H = 0, D = 0, cH, 
 async function c03_simplEssai(S, A, but){ let e = 0; S.ask(but);
   for(;;){ await S.bouton('Valider');
     if(A.k()){ if(!A.bonNum()){ e++; if(e > 1) A.numeros(); S.note('Pas encore. ' + A.dit() + (e > 1 ? ' Je t’ai mis les numéros dessous.' : ''), true, true); continue; }
-      e = 0; c01_net(); const k = await A.soude(); S.ask(`Recollé ${k} par ${k} : la même quantité, avec moins de parts. Encore possible ? Sinon, touche Valider.`); continue; }
+      e = 0; c01_net(); const k = await A.soude(); S.ask(`Recollé ${k} par ${k} : la même quantité, avec moins de parts. On peut encore recoller ? Sinon, touche Valider.`); continue; }
     if(A.ok()) break; e++; const q = A.prem(); S.note('Pas encore. ' + (e % 2 ? `${fr(A.a(), A.b())} : on peut encore recoller. Touche une taille de paquets.` : `Compte de ${q} en ${q} : tu passes par ${A.a()} et par ${A.b()}. Recolle ${q} par ${q}.`), true, true); }
   c01_net(); flash(); }
 /* deux petites tablettes dans un texte (raison du Coup d'œil, résumé de fin) : le trait montre où l'orange s'arrête */
@@ -2575,7 +2605,7 @@ const C3 = [
   /* 3. Il choisit en combien recouper chaque part : c'est le « fois combien ». Puis il écrit la règle lui-même, avec le signe ×. */
   sc([...frP('a', 'b', 1, 2, {bmax:6}), p('k', 'Chaque part recoupée en', 2, v => Math.max(2, Math.floor(12/v.b)), 3)], async (S, v) => { c03_pose(S); const {a, b, k} = v; $('vif').className = 'gros';
     const A = c03_recoupe(S, a, b, {but:k, max:Math.max(2, Math.floor(12/b)), lire:m => `${fr(a*m, b*m)}${nom(a*m, b*m)}`});
-    await essaie(S, A, {but:`Transforme ${fr(a, b)} en ${PL(b*k)}.`, nomme:() => A.k() === 1 ? 'Rien n’est recoupé. Appuie sur +.' : `Chaque part coupée en ${A.k()}, ça fait des ${PL(b*A.k())}. Je veux des ${PL(b*k)}.`, indice:`Des ${PL(b*k)} : ${b*k} parts en tout. Tu pars de ${b} parts. Il faut couper chacune en combien ?`, montre:`Chaque part coupée en ${k}. Compte : ${c03_L(k, b)}. Ça fait ${b*k} parts.`});
+    await essaie(S, A, {but:`Recoupe ${fr(a, b)} pour faire des ${PL(b*k)}.`, nomme:() => A.k() === 1 ? 'Rien n’est recoupé. Appuie sur +.' : `Chaque part coupée en ${A.k()}, ça fait des ${PL(b*A.k())}. Je veux des ${PL(b*k)}.`, indice:`Des ${PL(b*k)} : ${b*k} parts en tout. Tu pars de ${b} parts. Il faut couper chacune en combien ?`, montre:`Chaque part coupée en ${k}. Compte : ${c03_L(k, b)}. Ça fait ${b*k} parts.`});
     c01_outils(); cadre(S, 8, 140); S.ask(`Chaque part est coupée en ${k}. Il y a ${k} fois plus de parts.`); S.note(`« Fois » s’écrit avec un signe : ×. Alors « ${b} fois ${k} » s’écrit ${b} × ${k}.`); await S.suite(); c01_net(); S.vif(c03_eg(fr(a, b), c01_ec('', ''))); let N;
     await quest(S, {q:`En bas : il y avait ${b} parts. ${b} × ${k} = …`, opts:shuffle(trois(String(b*k), String(b + k), String(k), String(b*k + 1))), bon:String(b*k), apres:() => { N = c03_compte(S, A.F, b, k, b, 'fb'); S.vif(c03_eg(fr(a, b), c01_ec('', b*k))); },
       oui:`${b} parts, chacune coupée en ${k}. Compte : ${c03_L(k, b)}.`, non:r => r === String(b + k) ? `Tu as ajouté ${k}. Mais chaque part donne ${k} parts. Compte : ${c03_L(k, b)}.` : `Chaque part donne ${k} parts, et il y a ${b} parts. Compte : ${c03_L(k, b)}.`});
@@ -2726,7 +2756,7 @@ const D3 = [
       non:r => (r === 'x' ? `Tu as enlevé ${k}. On compte les paquets de ${k}. ` : r === 'z' ? 'En bas, tu as compté seulement les paquets marron. ' : 'Tu as oublié de recoller le haut. ') + `En haut : ${c03_L(k, A)}, donc ${A}. En bas : ${c03_L(k, B)}, donc ${B}.`}); }),
   /* simplifier soi-même, en un essai : il faut aller jusqu'au bout */
   c01_QD('Simplifier jusqu’au bout', 'simplifier', async S => { c03_pose(S); const [a, b] = pick([[4, 12], [8, 20], [12, 16], [6, 18]]), A = c03_simplifie(S, a, b); S.ask(`Trouve le nom le plus simple de ${frp(a, b, '.')}`);
-    for(;;){ await S.bouton('Valider'); if(A.k()){ if(A.bonNum()){ c01_net(); await A.soude(); S.ask('Encore possible ? Sinon, touche Valider.'); continue; } S.pourquoi = `Tu as écrit ${A.ecrit()}. Compte les paquets de ${A.k()} : ${A.a()/A.k()} orange, ${A.b()/A.k()} en tout.`; A.ote(); } else if(A.ok()){ A.fige(); c01_net(); S.vif(A.chaine()); return true; } else S.pourquoi = `Tu t’es arrêté à ${frp(A.a(), A.b(), '.')} On pouvait encore recoller ${A.prem()} par ${A.prem()}.`;
+    for(;;){ await S.bouton('Valider'); if(A.k()){ if(A.bonNum()){ c01_net(); await A.soude(); S.ask('On peut encore recoller ? Sinon, touche Valider.'); continue; } S.pourquoi = `Tu as écrit ${A.ecrit()}. Compte les paquets de ${A.k()} : ${A.a()/A.k()} orange, ${A.b()/A.k()} en tout.`; A.ote(); } else if(A.ok()){ A.fige(); c01_net(); S.vif(A.chaine()); return true; } else S.pourquoi = `Tu t’es arrêté à ${frp(A.a(), A.b(), '.')} On pouvait encore recoller ${A.prem()} par ${A.prem()}.`;
       c01_net(); A.tout(); S.pourquoi += ` Le chemin : ${A.chemin()}`; A.fige(); S.vif(A.chaine()); return false; } })
 ];
 
@@ -2779,11 +2809,11 @@ const listeDe = (b, n) => Array.from({length:n/b}, (_, i) => b*(i + 1)).join(', 
 async function memesParts(S, f1, f2, o){ o = o || {}; const [a1, b1] = f1, [a2, b2] = f2, F1 = fr(a1, b1), F2 = fr(a2, b2), D = ppcm(b1, b2); $('vif').className = '';
   const A = recoupe2(S, f1, f2, {titres:o.titres});
   await essaie(S, A, {but:o.but || `${F1} ou ${F2} ? Recoupe pour avoir les mêmes parts.`,
-    nomme:() => `${A.n1()} parts en haut, ${A.n2()} parts en bas. Pas encore les mêmes.`,
+    nomme:() => `Tablette du haut : ${A.n1()} parts. Tablette du bas : ${A.n2()} parts. Pas encore les mêmes.`,
     indice:() => `En haut, tu peux avoir ${listeDe(b1, Math.max(D, 3*b1))} parts. En bas : ${listeDe(b2, Math.max(D, 3*b2))}. Cherche le même nombre des deux côtés.`,
-    montre:`${D} parts en haut, ${D} parts en bas : les mêmes parts.`});
+    montre:`${D} parts dans chaque tablette : les mêmes parts.`});
   $('outils').textContent = ''; $('outils').className = ''; A.listes(true); const n = A.n1(), A1 = a1*n/b1, A2 = a2*n/b2, un = A1 > A2;
-  S.ask(`${n} parts en haut, ${n} parts en bas : les mêmes parts.`); S.note(`En comptant de ${b1} en ${b1} : ${listeDe(b1, n)}. De ${b2} en ${b2} : ${listeDe(b2, n)}. ${n} est dans les deux listes.` + (n !== D ? ` ${D} aussi : avec ${D}, il y a moins de parts à compter.` : '')); await S.suite(); $('note').textContent = ''; $('note').className = '';
+  S.ask(`${n} parts dans chaque tablette : les mêmes parts.`); S.note(`En comptant de ${b1} en ${b1} : ${listeDe(b1, n)}. De ${b2} en ${b2} : ${listeDe(b2, n)}. ${n} est dans les deux listes.` + (n !== D ? ` ${D} aussi : avec ${D}, il y a moins de parts à compter.` : '')); await S.suite(); $('note').textContent = ''; $('note').className = '';
   if(o.pourquoi) await quest(S, {q:`Pourquoi ${n} parts ?`, opts:[{h:`${n} est dans la liste de ${b1} et dans celle de ${b2}`, v:'b'}, {h:`On coupe toujours en ${n}`, v:'x1'}, {h:`${n} est un grand nombre`, v:'x2'}],
     oui:`${n} est dans les deux listes. Alors les deux tablettes peuvent avoir ${n} parts : les mêmes parts.`,
     non:r => r === 'x1' ? `Pas toujours : ça dépend des parts de départ. Ici, ${n} est dans la liste de ${b1} et dans celle de ${b2}.` : `Grand ou petit, peu importe. Ce qui compte : ${n} est dans la liste de ${b1} et dans celle de ${b2}.`});
@@ -2961,11 +2991,11 @@ async function c04_verres(S, f1, f2, D){ const mk = ([a, b], cx, qui) => { const
 async function c04_memes(S, f1, f2, o){ o = o || {}; const [a1, b1] = f1, [a2, b2] = f2, F1 = fr(a1, b1), F2 = fr(a2, b2), D = ppcm(b1, b2), su = [!o.hauts, !o.hauts]; $('vif').className = '';
   const A = recoupe2(S, f1, f2, {}), set0 = A.set, cache = () => [A.U, A.V].forEach((X, i) => { if(X.k > 1 && !su[i]){ X.noms.lastChild.remove(); X.noms.append(fsvg(310, X.y + 22, '?', X.f[1]*X.k, 20)); } }); A.set = (x, y) => { set0(x, y); cache(); };
   const geste = () => { const h = A.n1() < A.n2(), X = h ? A.U : A.V, ou = h ? 'en haut' : 'en bas'; return X.k >= 6 ? `Trop loin. Touche − pour revenir.` : `Touche + ${ou} pour recouper.`; };
-  await essaie(S, A, {but:o.but || `${F1} ou ${F2} ? Recoupe pour avoir les mêmes parts.`, nomme:() => `${A.n1()} parts en haut, ${A.n2()} parts en bas. ${geste()}`,
-    indice:() => `En haut, tu peux avoir ${listeDe(b1, Math.max(D, 2*b1))} parts. En bas : ${listeDe(b2, Math.max(D, 2*b2))}. Touche + jusqu’au même nombre.`, montre:`${D} parts en haut, ${D} parts en bas : les mêmes parts.`});
+  await essaie(S, A, {but:o.but || `${F1} ou ${F2} ? Recoupe pour avoir les mêmes parts.`, nomme:() => `Tablette du haut : ${A.n1()} parts. Tablette du bas : ${A.n2()} parts. ${geste()}`,
+    indice:() => `En haut, tu peux avoir ${listeDe(b1, Math.max(D, 2*b1))} parts. En bas : ${listeDe(b2, Math.max(D, 2*b2))}. Touche + jusqu’au même nombre.`, montre:`${D} parts dans chaque tablette : les mêmes parts.`});
   $('outils').textContent = ''; $('outils').className = ''; const n = A.n1(), A1 = a1*n/b1, A2 = a2*n/b2, un = A1 > A2;
   cadre(S, 6, 272); c04_listes(S, 218, [['Parts possibles en haut :', b1, n/b1], ['Parts possibles en bas :', b2, n/b2]], n);
-  S.ask(`${n} parts en haut, ${n} parts en bas : les mêmes parts.`); S.note(`${n} est dans les deux listes.` + (n !== D ? ` ${D} aussi : avec ${D}, il y a moins de parts à compter.` : '')); await S.suite(); $('note').textContent = ''; $('note').className = '';
+  S.ask(`${n} parts dans chaque tablette : les mêmes parts.`); S.note(`${n} est dans les deux listes.` + (n !== D ? ` ${D} aussi : avec ${D}, il y a moins de parts à compter.` : '')); await S.suite(); $('note').textContent = ''; $('note').className = '';
   if(o.pourquoi) await quest(S, {q:`Pourquoi ${n} parts ?`, opts:[{h:`${n} est dans la liste de ${b1} et dans celle de ${b2}`, v:'b'}, {h:`On coupe toujours en ${n}`, v:'x1'}, {h:`${n} est un grand nombre`, v:'x2'}],
     oui:`${n} est dans les deux listes. Alors les deux tablettes peuvent avoir ${n} parts : les mêmes parts.`,
     non:r => r === 'x1' ? `Pas toujours : ça dépend des parts de départ. Regarde les deux listes.` : 'Grand ou petit, peu importe. Regarde les deux listes.'});
@@ -3040,7 +3070,7 @@ const C5 = [
     $('outils').textContent = ''; S.ask('10 parts égales. Touche une part pour la prendre.'); await touchePour(S, [F], 1);
     S.ask('1 part sur 10 : c’est <b>un dixième</b>.'); S.note(`Tu sais déjà l’écrire : ${frp(1, 10, '.')} En bas : coupé en 10. En haut : 1 part prise.`); await S.suite(); $('note').textContent = ''; $('note').className = ''; cadre(S, 26, 244);
     const T = c05_cases(S, {y:176, noms:['tablettes entières', 'dixièmes']}).set(null, null);
-    await quest(S, {q:'Deux cases à remplir. D’abord celle de gauche : combien de tablettes entières sont orange ?', opts:['0', '1', '10'], bon:'0', apres:() => T.set(0),
+    await quest(S, {q:'Deux cases à remplir. D’abord celle de gauche : combien de tablettes sont toutes orange ?', opts:['0', '1', '10'], bon:'0', apres:() => T.set(0),
       oui:'Aucune tablette entière n’est orange. Dans la case de gauche : 0.', non:r => r === '1' ? 'Il y a bien 1 tablette. Mais elle n’est pas orange en entier : une seule petite part. Aucune tablette entière orange : 0.' : '10, c’est le nombre de parts. Aucune tablette entière n’est orange : 0.'});
     await quest(S, {q:'La case de droite : combien de dixièmes sont orange ?', opts:['1', '10', '0'], bon:'1', apres:() => T.set(0, 1),
       oui:'1 petite part orange : 1 dixième. Dans la case de droite : 1.', non:r => r === '10' ? '10, ce sont toutes les parts. Une seule est orange : 1 dixième.' : 'Regarde la tablette : une part est orange. 1 dixième.'});
@@ -3550,7 +3580,7 @@ const C6 = [
     S.vide(); c06_seul(); S.svg.classList.add('stable'); cadre(S, 10, 262); const K = c06_carre({x:70, y:24, c:200, n:0, cut:10}), l3 = tx(170, 250, '', 'etiq', 18); S.svg.append(K.g, l3); let a = 0, b = 0; const mj = () => { K.n = 10*a + b; K.draw(); l3.textContent = `${plu(a, 'colonne')}, ${plu(b, 'case')}`; };
     $('outils').classList.add('deux'); const ca = S.compteur({id:'A', min:0, max:9, val:0, mot:'colonnes', on:x => { a = x; mj(); }}), cb = S.compteur({id:'B', min:0, max:9, val:0, mot:'cases en plus', on:x => { b = x; mj(); }});
     const A3 = {vide(){ ca.set(0); cb.set(0); }, ok:() => a === 0 && b === 7, gagne(){ ca.set(0); cb.set(7); }, rate(){ ca.set(7); cb.set(0); }, hasard(){ A3.rate(); }, fige(){ ca.bloque(true); cb.bloque(true); }}; S.at = c06_vierge(A3);
-    await essaie(S, A3, {but:'Colorie 0,07 € sur le carré. Règle les colonnes, puis les cases en plus.', nomme:() => a === 7 && !b ? 'Là, 7 colonnes : 7 dixièmes, 0,70 €. Je veux 0,07 € : regarde où est le 7.' : `Là, ${plu(a, 'colonne')} et ${plu(b, 'case')} : ${EURO(10*a + b)}. Je veux 0,07 €.`,
+    await essaie(S, A3, {but:'Colorie 0,07 € sur le carré. Choisis le nombre de colonnes, puis de cases en plus.', nomme:() => a === 7 && !b ? 'Là, 7 colonnes : 7 dixièmes, 0,70 €. Je veux 0,07 € : regarde où est le 7.' : `Là, ${plu(a, 'colonne')} et ${plu(b, 'case')} : ${EURO(10*a + b)}. Je veux 0,07 €.`,
       indice:'Dans 0,07, il y a 0 à la place des dixièmes : aucune colonne. Le 7 est à la 2e place : 7 petites cases.', montre:'0 colonne, 7 petites cases : 0,07.'});
     S.vide(); c06_seul(); S.svg.append(tx(170, 150, '?', 'etiq doux', 90));
     await quest(S, {q:'Le plus grand : 0,07 ou 0,7 ?', opts:[{h:'0,07', v:'x'}, {h:'0,7', v:'b'}], fixe:true, apres:async () => { S.svg.textContent = ''; await c06_deux(S, 7, 70, '0,07', '0,7', {anime:true}); },
@@ -3630,7 +3660,7 @@ const C6 = [
     S.vide(); c06_seul(); S.svg.classList.add('stable'); cadre(S, 0, 232); const A = c06_cases(S, {but:108, ecris:true, faux:[1, 8, 0]});
     await essaie(S, A, {but:'Le pain coûte 1 euro et 8 centimes. Écris le prix pour l’étiquette.', nomme:() => A.e() === 1 && A.d() === 8 && !A.c() ? 'Tu as écrit 1,80 € : ça se dit « 1 euro 80 ». Pour 8 centimes, le 8 va à la 2e place.' : `Tu as écrit ${A.lu()}. Je veux 1 euro et 8 centimes.`,
       indice:'1 euro : avant la virgule. 8 centimes : moins de 10. Donc 0 à la 1re place, et 8 à la 2e place.', montre:'1 euro, 0 pièce de 10 centimes, 8 centimes : 1,08 €.'});
-    A.remplis(); S.ask('1,08 € : 1 euro et 8 centimes.', true); S.note('Oui. Moins de 10 centimes : il faut un zéro juste après la virgule. Lui, il compte.'); await S.suite(); }, undefined, 'lire'),
+    A.remplis(); S.ask('1,08 € : 1 euro et 8 centimes.', true); S.note('Oui. Moins de 10 centimes : il faut un zéro juste après la virgule. Ce zéro-là, il faut l’écrire.'); await S.suite(); }, undefined, 'lire'),
 
   /* 6. Le pont avec les fractions : la moitié d'abord, puis la moitié de la moitié. Il partage, il compte 25, 50, 75, 100. */
   sc([], async S => { c06_seul(); S.svg.classList.add('stable'); cadre(S, 0, 292); const G = c06_carre({x:70, y:26, c:200, cut:10}), lab = tx(170, 276, '1 euro : 100 centimes', 'etiq', 18); G.cases = new Set(); S.svg.append(G.g, lab); const colonne = i => { for(let j = 0; j < 10; j++) G.cases.add(10*i + j); };
@@ -3648,7 +3678,7 @@ const C6 = [
     S.ask('25, 50, 75, 100.', true); S.note('Oui. 4 parts de 25 centimes font 100 centimes : 1 euro. 1 part sur 4 : un quart d’euro.'); await S.suite(); c06_net(); Q.garde(1); lab.textContent = '25 cases sur 100';
     await quest(S, {q:'Alors 0,25 €, c’est quelle part d’un euro ?', opts:[{h:fr(1, 25), v:'x1'}, {h:fr(2, 5), v:'x2'}, {h:fr(1, 4), v:'b'}], fixe:true,
       oui:`1 part, quand on coupe l’euro en 4 parts égales. 25 cases sur 100 : ${fr(25, 100)} = ${frp(1, 4, '.')}`,
-      non:r => r === 'x1' ? `${fr(1, 25)} : il faudrait couper l’euro en 25 parts. Ici, il est coupé en 4. 25 cases sur 100 : ${fr(25, 100)} = ${frp(1, 4, '.')}` : `Dans 0,25, le 2 et le 5 sont des chiffres de place. Pas 2 parts sur 5. L’euro est coupé en 4 : ${fr(25, 100)} = ${frp(1, 4, '.')}`});
+      non:r => r === 'x1' ? `${fr(1, 25)} : il faudrait couper l’euro en 25 parts. Ici, il est coupé en 4. 25 cases sur 100 : ${fr(25, 100)} = ${frp(1, 4, '.')}` : `Dans 0,25, le 2 compte les dixièmes, le 5 les centièmes. Pas 2 parts sur 5. L’euro est coupé en 4 : ${fr(25, 100)} = ${frp(1, 4, '.')}`});
     c06_net(); S.vif(''); G.croix = 0; G.cases = new Set(Array.from({length:25}, (_, i) => i)); G.draw(); lab.textContent = '2 colonnes et 5 cases';
     S.ask('0,25, tu l’as déjà vu comme ça : 2 dixièmes et 5 centièmes.', true); await S.bouton('Ranger en carré');
     for(const [de, vers] of [[5, 30], [15, 40]]){ await S.wait(300); for(let j = 0; j < 5; j++){ G.cases.delete(de + j); G.cases.add(vers + j); } G.draw(); } G.croix = 2; G.draw(); lab.textContent = 'les mêmes 25 cases';
@@ -3656,7 +3686,7 @@ const C6 = [
     await quest(S, {q:'Et 0,75 € ? Quelle part d’un euro ?', opts:[{h:fr(7, 5), v:'x1'}, {h:fr(3, 4), v:'b'}, {h:fr(1, 75), v:'x2'}], fixe:true,
       apres:async () => { for(let q = 0; q < 3; q++){ await S.wait(C06_T); Q.pose(q + 1); } lab.textContent = '25, 50, 75 centimes'; },
       oui:`25, 50, 75 : 3 parts de 25 centimes. 3 quarts d’euro : ${fr(75, 100)} = ${frp(3, 4, '.')}`,
-      non:r => r === 'x1' ? `Dans 0,75, le 7 et le 5 sont des chiffres de place. Compte les parts : 25, 50, 75. 3 parts sur 4 : ${fr(75, 100)} = ${frp(3, 4, '.')}` : `${fr(1, 75)} : il faudrait couper l’euro en 75 parts. Compte les parts de 25 centimes : 25, 50, 75. 3 sur 4 : ${frp(3, 4, '.')}`});
+      non:r => r === 'x1' ? `Dans 0,75, le 7 compte les dixièmes, le 5 les centièmes. Compte les parts : 25, 50, 75. 3 parts sur 4 : ${fr(75, 100)} = ${frp(3, 4, '.')}` : `${fr(1, 75)} : il faudrait couper l’euro en 75 parts. Compte les parts de 25 centimes : 25, 50, 75. 3 sur 4 : ${frp(3, 4, '.')}`});
     c06_net(); S.vif(''); G.cases.clear(); Q.pose(0); lab.textContent = '';
     await quest(S, {q:'Dans l’autre sens : un quart d’euro, ça s’écrit…', opts:['0,4 €', '1,4 €', '0,25 €'], bon:'0,25 €', fixe:true, apres:() => { Q.pose(1); lab.textContent = '1 part sur 4 : 25 centimes'; },
       oui:'1 part sur 4 : 25 centimes. 2 pièces de 10 et 5 pièces de 1 : 0,25 €.',
@@ -4209,7 +4239,7 @@ lexAjoute('millier', 'milliers?', 'Un millier', '1000 choses. C’est grand. Un 
 /* ───────── les pages du chapitre 7 ─────────
    Le fil : 1 kilo = 1000 grammes (on les compte), donc 1 gramme = 1 millième de kilo.
    Les poids sont en grammes, l'écran de la balance est en kilos, et il reste éteint jusqu'à « Valider » : c'est l'élève qui fait le lien. */
-const C07_ECRAN = 'L’écran s’allume quand tu valides.';
+const C07_ECRAN = 'L’écran de la balance s’allume quand tu valides.';
 const c07_compte = (n, pas) => Array.from({length:n}, (_, i) => pas*(i + 1)).join(', ');                    // « 100, 200, 300 »
 /* d'autres objets de tous les jours */
 function c07_sac(S, x, y, mot, sous){ const g = s('g', {class:'c07obj', transform:`translate(${x},${y})`}, s('path', {d:'M-52,-64 L-44,-84 H44 L52,-64Z', class:'blanc'}), s('rect', {x:-52, y:-64, width:104, height:140, rx:6, class:'blanc'}), s('rect', {x:-52, y:-36, width:104, height:40, class:'bleu'}), tx(0, -9, mot, 'etiq', 18), tx(0, 44, sous, 'etiq', 24)); S.svg.append(g); return g; }
@@ -4330,17 +4360,17 @@ const CM = [
       apres:() => { S.svg.textContent = ''; cadre(S, 38, 238); c07_rangP(S, Array(k).fill(100), 96, `0,${k} kg : ${k} poids de 100 g`, 'c07h'); c07_rangP(S, Array(k).fill(100), 206, `0,${k}00 kg : ${k} poids de 100 g, et rien d’autre`, 'c07h'); },
       oui:fin, non:r => (r.includes('00 est') ? `${k}00 a l’air plus grand que ${k}. ` : `0,${k} est plus court, mais il ne lui manque rien. `) + fin});
     S.vide(); const A = c07_balance(S, {but:10*k});
-    await c07_pese(S, A, 10*k, `Maintenant, le zéro passe devant le ${k}. Pèse 0,0${k} kg.`);
+    await c07_pese(S, A, 10*k, `Maintenant, un zéro se glisse entre la virgule et le ${k}. Pèse 0,0${k} kg.`);
     await c07_dis(S, `0,0${k} kg : 0 dixième, ${plu(k, 'centième')}. ${k} poids de 10 g : ${10*k} g. Ce zéro-là change tout : il pousse le ${k} d’une place.`);
     S.vide(); c07_sansVues(); cadre(S, 6, 264); c07_rangP(S, Array(k).fill(100), 64, `0,${k} kg : ${100*k} g`, 'c07h'); c07_rangP(S, Array(k).fill(10), 148, `0,0${k} kg : ${10*k} g`, 'c07c'); S.svg.append(tx(170, 236, `0,00${k} kg : ?`, 'etiq c07m', 20)); const fin3 = `Le ${k} est à la 3e place : ${plu(k, 'millième')}, ${k} poids de 1 g. Le même chiffre ${k}, trois poids différents : c’est sa place qui décide.`;
-    await c07_q(S, {q:`Et avec deux zéros devant : 0,00${k} kg, c’est…`, opts:[gram(k), gram(10*k), gram(100*k)], bon:gram(k),
+    await c07_q(S, {q:`Et avec deux zéros entre la virgule et le ${k} : 0,00${k} kg, c’est…`, opts:[gram(k), gram(10*k), gram(100*k)], bon:gram(k),
       apres:() => { S.svg.textContent = ''; c07_rangP(S, Array(k).fill(100), 64, `0,${k} kg : ${100*k} g`, 'c07h'); c07_rangP(S, Array(k).fill(10), 148, `0,0${k} kg : ${10*k} g`, 'c07c'); c07_rangP(S, Array(k).fill(1), 232, `0,00${k} kg : ${k} g`, 'c07m'); },
-      oui:fin3, non:r => (r === gram(10*k) ? `${10*k} g, c’est 0,0${k} kg : un seul zéro devant. ` : `${100*k} g, c’est 0,${k} kg : aucun zéro devant. `) + fin3});
-    S.note(`Après la virgule, un zéro à la fin ne change rien : 0,${k} = 0,${k}0 = 0,${k}00. Un zéro devant le ${k} le pousse d’une place : 10 fois plus léger.`); await S.suite(); }),
+      oui:fin3, non:r => (r === gram(10*k) ? `${10*k} g, c’est 0,0${k} kg : un seul zéro après la virgule. ` : `${100*k} g, c’est 0,${k} kg : aucun zéro après la virgule. `) + fin3});
+    S.note(`Après la virgule, un zéro à la fin ne change rien : 0,${k} = 0,${k}0 = 0,${k}00. Un zéro entre la virgule et le ${k} le pousse d’une place : 10 fois plus léger.`); await S.suite(); }),
   /* 7. Comparer : il pose lui-même les zéros pour avoir 3 chiffres partout, puis il compare chiffre sous chiffre. Trois duels, trois pièges. */
   sc(['Première question', p('c1', 'Premier poids : centièmes', 11, 99, 35, {aff:x => '0,' + x + ' kg'}), pGr('m2', 'Deuxième poids', 125), 'Deuxième question', p('d3', 'Premier poids : dixièmes', 1, 9, 4, {aff:x => '0,' + x + ' kg'}), pGr('m4', 'Deuxième poids', 405)], async (S, v) => {
     const duel = async (t1, g1, g2, phrase, montre, plus) => { const t2 = kg3(g2), T1 = kg3(g1), un = g1 > g2, G = Math.max(g1, g2), P = Math.min(g1, g2), vides = 3 - t1.split(',')[1].length; c07_sansVues(); const L = c07_aligne(S, t1, t2);
-      S.ask(`${phrase} ${t1} kg et ${t2} kg. Pour comparer : 3 chiffres partout. Touche ${vides > 1 ? 'les cases vides pour y poser des zéros' : 'la case vide pour y poser un zéro'}.`); await L.fini();
+      S.ask(`${phrase} ${t1} kg et ${t2} kg. Pour comparer : 3 chiffres après la virgule, partout. Touche ${vides > 1 ? 'les cases vides pour y poser des zéros' : 'la case vide pour y poser un zéro'}.`); await L.fini();
       S.ask(`${t1} = ${T1}. Pars de la gauche. Touche la première colonne où les deux chiffres sont différents.`); await L.differe();
       const fin = `${c07_duelDit(g1, g2)} ${plus || ''}${G} g contre ${P} g.`;
       await c07_q(S, {q:'Voilà le premier chiffre différent. On s’arrête là : c’est lui qui décide. Le plus lourd ?', opts:[{h:`${T1} kg`, v:un ? 'b' : 'x'}, {h:`${t2} kg`, v:un ? 'x' : 'b'}], fixe:true,
@@ -4364,7 +4394,7 @@ const CM = [
     R.etiq('bouts'); const A = R.curseur(k);
     await essaie(S, A, {but:`Place ${v1} sur la règle. Aucun nombre ne s’affiche : compte les traits.`, nomme:() => `Ta flèche est sur ${R.nom(A.i())}. Je veux ${v1}.`, indice:`Chaque trait : 1 millième de plus. ${v1}, c’est ${plu(k, 'trait')} après ${lo}.`, montre:`${plu(k, 'trait')} après ${lo} : ${v1}.`});
     R.sansCurseur(); R.etiq('tous'); R.pointe(k, v1); const fin4 = `Entre ${v1} et ${v2}, encore 9 traits : ${v1}1, ${v1}2… Il suffit d’écrire un chiffre de plus.`;
-    await c07_q(S, {q:`Et entre ${v1} et ${v2}, deux traits voisins ?`, opts:['Il n’y a plus rien', 'Il y a encore des nombres'], bon:'Il y a encore des nombres', anime:async () => { R.sansPointe(); R.bande(100*c + 10*k); await R.zoom(100*c + 10*k); }, oui:fin4, non:() => 'Regarde encore de plus près. ' + fin4});
+    await c07_q(S, {q:`${v1} et ${v2} : encore deux traits voisins. Et entre les deux ?`, opts:['Il n’y a plus rien', 'Il y a encore des nombres'], bon:'Il y a encore des nombres', anime:async () => { R.sansPointe(); R.bande(100*c + 10*k); await R.zoom(100*c + 10*k); }, oui:fin4, non:() => 'Regarde encore de plus près. ' + fin4});
     S.note('Entre deux nombres à virgule, on peut toujours en trouver d’autres. Il suffit de regarder de plus près.'); await S.suite(); },
     v => { if(v.c % 10 === 0) v.c++; }),
   /* Plus d'1 kilo : le chiffre avant la virgule compte les kilos entiers. 1,250 kg = 1250 g, et dans l'autre sens. */
@@ -4439,7 +4469,7 @@ const DM = [
     return qcm(S, {q:'Le plus lourd ?', opts:[{h:g + ' kg', v:'b'}, {h:pt + ' kg', v:'x'}], avant:() => { cadre(S, 48, 240); c07_etiquette(S, 62, g + ' kg'); c07_etiquette(S, 168, pt + ' kg'); },
       apres:() => { c07_etiquette(S, 62, kg3(G) + ' kg', G + ' g'); c07_etiquette(S, 168, kg3(P) + ' kg', P + ' g'); }, pq:`Avec 3 chiffres partout : ${kg3(G)} et ${kg3(P)}. ${c07_duelDit(G, P)} ${G} g contre ${P} g.`}); }),
   QD('Peser un poids écrit en kilos', 3, S => { const but = pick([340, 260, 180, 205, 35, 95, 410, 62]), A = c07_balance(S, {but});
-    return uneFois(S, A, `Pèse ${kgc(but)} kg. L’écran reste éteint.`, () => `Tu avais posé ${A.total()} g. ${kgc(but)} kg, c’est ${but} g : ${c07_recette(but)}`); }),
+    return uneFois(S, A, `Pèse ${kgc(but)} kg. L’écran de la balance reste éteint.`, () => `Tu avais posé ${A.total()} g. ${kgc(but)} kg, c’est ${but} g : ${c07_recette(but)}`); }),
   QD('Écrire des grammes en kilos', 'envers', S => { c07_sansVues(); const but = pick([85, 40, 9, 320, 406, 56, 3]), A = c07_ecris(S, {but, nu:true});
     return uneFois(S, A, `Un sachet pèse ${but} g. Écris ce poids en kilos.`, () => `Tu avais écrit ${kg3(A.val())} kg : ça ferait ${A.val()} g. ${but} g : ${c07_recette(but)} Donc ${kg3(but)} kg.`); }),
   /* les zéros, dans les trois sens : la bonne réponse n'est ni toujours la plus grosse, ni toujours la plus petite */
@@ -4788,7 +4818,7 @@ const C7 = [
 
   /* La règle virgule → pourcentage, faite 3 fois : il colorie 0,3 puis 0,08, il lit les centièmes. Puis 0,45 sans dessin, puis un duel. */
   sc([], async S => { const nomme = (A, but) => () => `Là, ${plu(A.a(), 'colonne')} et ${plu(A.b(), 'case')} : ${dec(A.n(), 100)}. Je veux ${but}.`; c12_seul(S);
-    let A = c12_deuxCpt(S, 30); await essaie(S, A, {but:'Colorie 0,3 dans le carré. Règle les colonnes, puis les cases en plus.', nomme:nomme(A, '0,3'), indice:'Le 3 est juste après la virgule : 3 dixièmes. Un dixième, c’est une colonne.', montre:'3 colonnes, 0 case en plus : 0,30.'});
+    let A = c12_deuxCpt(S, 30); await essaie(S, A, {but:'Colorie 0,3 dans le carré. Choisis le nombre de colonnes, puis de cases en plus.', nomme:nomme(A, '0,3'), indice:'Le 3 est juste après la virgule : 3 dixièmes. Un dixième, c’est une colonne.', montre:'3 colonnes, 0 case en plus : 0,30.'});
     c12_net(S); A.lab.textContent = '10, 20, 30 cases'; await c12_q(S, {q:'0,3, c’est quel pourcentage ?', opts:[{h:'30 %', v:'b'}, {h:'3 %', v:'x1'}, {h:'0,3 %', v:'x2'}], oui:'30 cases sur 100 : 30 %. On le lit dans 0,30 : 30 centièmes.', non:r => (r === 'x1' ? '3 %, ce serait 3 petites cases.' : '0,3 %, ce ne serait même pas 1 case.') + ' Ici, 3 colonnes : 30 cases sur 100. 30 %.'});
     c12_vide(S); A = c12_deuxCpt(S, 8); await essaie(S, A, {but:'Maintenant, colorie 0,08.', nomme:nomme(A, '0,08'), indice:'Le 0 après la virgule : aucune colonne. Le 8 est à la deuxième place : 8 petites cases.', montre:'0 colonne, 8 cases : 0,08.'});
     c12_net(S); A.lab.textContent = '8 cases'; await c12_q(S, {q:'0,08, c’est quel pourcentage ?', opts:[{h:'8 %', v:'b'}, {h:'80 %', v:'x1'}, {h:'0,8 %', v:'x2'}], oui:'8 cases sur 100 : 8 %. 8 centièmes.', non:r => (r === 'x1' ? '80 %, ce serait 8 colonnes : 0,80.' : '0,8 %, ce ne serait même pas 1 case.') + ' Ici, 8 petites cases sur 100 : 8 %.'});
@@ -5011,7 +5041,7 @@ const C8 = [
     c13_vide(S, 24, 246); R = await c13_groupes(S, {N:12, type:'dix', but:[1, 3], dit:`Partage 120 : prends ${fr(1, 3)} des paquets.`});
     await c13_q(S, {q:`Regarde ton groupe : 4 paquets de 10. Alors ${fr(1, 3)} de 120, c’est…`, opts:[{h:'40', v:'b'}, {h:'4', v:'x1'}, {h:'14', v:'x2'}], anime:() => { R.labs = () => '40'; R.draw(); },
       oui:'4 paquets de 10 : 10, 20, 30, 40. Vérifie : 40 + 40 + 40 = 120.', non:r => (r === 'x1' ? '4, c’est le nombre de paquets. Dans chaque paquet, il y a 10.' : '4 paquets de 10, ce n’est pas 4 + 10.') + ' On compte : 10, 20, 30, 40.'});
-    await c13_dis(S, '12 en 3, ça fait 4. Donc 120 en 3, ça fait 40.', '12 paquets de 10 se partagent en 3 sans reste. Alors on partage les paquets, puis on remet le 0.');
+    await c13_dis(S, '12 en 3, ça fait 4. Donc 120 en 3, ça fait 40.', '12 paquets de 10 se partagent en 3 sans reste. Alors on partage les paquets. 4 paquets de 10 : 40.');
     c13_vide(S, 24, 246); const T = tx(170, 134, '60 bonbons', 'etiq', 30); S.svg.append(T);
     await c13_q(S, {q:'À toi, avec 60 bonbons. 60, c’est combien de paquets de 10 ?', opts:[{h:'6', v:'b'}, {h:'10', v:'x1'}, {h:'60', v:'x2'}], anime:() => { T.remove(); R = c13_tas(S, {N:6, type:'dix', file:true}); R.large(); },
       oui:'10, 20, 30, 40, 50, 60 : 6 paquets.', non:r => (r === 'x1' ? '10, c’est ce qu’il y a dans un paquet.' : '60, c’est le nombre de bonbons.') + ' On compte : 10, 20, 30, 40, 50, 60. Ça fait 6 paquets.'});
@@ -5030,11 +5060,11 @@ const C8 = [
   sc([], async S => { c13_seul(S); cadre(S, 24, 210); const gens = k => Array.from({length:4}, (_, i) => { const A = ami(80 + 60*i, 120, i < k ? '#FF8A3D' : '#B9A78C', 1.35); S.svg.append(A.g); return A; }); gens(0); S.svg.append(tx(170, 60, 'Crêpes pour 4 : 200 g de farine', 'etiq', 19));
     await c13_q(S, {q:'La recette est pour 4 personnes. Vous êtes 2. Il faut…', opts:[{h:'moins de farine', v:'b'}, {h:'plus de farine', v:'x1'}, {h:'autant de farine', v:'x2'}], anime:() => { gens(2); S.svg.append(tx(110, 178, 'vous 2', 'etiq fh', 18)); },
       oui:'Moins de personnes : moins de crêpes, donc moins de farine.', non:r => (r === 'x1' ? 'Avec plus de farine, tu fais des crêpes pour plus de 4.' : 'Avec autant de farine, tu fais des crêpes pour 4.') + ' Vous êtes 2.'});
-    await c13_q(S, {q:'Vous êtes 2 personnes sur 4. C’est quelle part de la recette ?', opts:[{h:fr(1, 2), v:'b'}, {h:fr(1, 4), v:'x1'}, {h:fr(4, 2), v:'x2'}],
+    await c13_q(S, {q:'La recette est pour 4 personnes. Vous êtes 2. C’est quelle part de la recette ?', opts:[{h:fr(1, 2), v:'b'}, {h:fr(1, 4), v:'x1'}, {h:fr(4, 2), v:'x2'}],
       oui:`2 sur 4, c’est la moitié. ${fr(2, 4)} = ${frp(1, 2, '.')}`, non:r => (r === 'x1' ? `${fr(1, 4)}, ce serait 1 seule personne sur 4.` : `${fr(4, 2)}, ce serait 2 recettes entières.`) + ` 2 sur 4, c’est la moitié : ${frp(1, 2, '.')}`});
     c13_vide(S, 24, 200); const D = c13_bande(S, {y:70, u:' g', haut:'La farine : 200 g'});
     await c13_coupe(S, D, 2, `Il faut ${fr(1, 2)} de 200 g. En combien de parts tu coupes la farine ?`, 'Une moitié : 1 part quand on coupe en 2.'); await c13_vaut(S, D, 200, 10, 'Combien de grammes dans chaque part ? En tout, il faut 200 g.');
-    D.bas = ''; D.pris = 1; D.draw(); await c13_dis(S, 'Pour vous 2 : 100 g de farine.', '2 personnes en moins, ce n’est pas 2 grammes en moins. On prend la même part de tout : la moitié de la farine, la moitié du lait…'); }),
+    D.bas = ''; D.pris = 1; D.draw(); await c13_dis(S, 'Pour vous 2 : 100 g de farine.', 'Vous êtes la moitié des 4 personnes. On prend la même part de tout : la moitié de la farine, la moitié du lait…'); }),
 
   /* 6. Les soldes en deux temps : ce qu'on enlève, puis ce qu'on paie. */
   sc([], async S => { c13_seul(S); cadre(S, 10, 224); const D = c13_bande(S, {y:62, haut:'Les baskets : 60 €'}), T = c13_tag(S, 170, 176, '−25 %');
@@ -5604,12 +5634,12 @@ const C10 = [
       Gr.append(tx(26, 211, 'Sur ton cahier :', 'etiq doux g', 14.5), t); };
     await c08_glisser(S, {n:n0, but:1, g:2, dc:3, bas:34, on:ligne, zeros:'eleve'}, `Fais ${n0} × 10. Regarde aussi la ligne du cahier, en bas.`);
     S.vide(); S.svg.append(tx(170, 68, `${n0} × 10, sur ton cahier`, 'etiq doux', 15)); c08_cahier(S.svg, n0, 1, 116, 1.5); cadre(S, 44, 196);
-    S.ask('Sur ton cahier, il n’y a pas de colonnes. Compare les deux lignes.'); S.note('Les mêmes chiffres, dans le même ordre. Et la virgule est un chiffre plus loin.'); await S.suite();
+    S.ask('Sur ton cahier, il n’y a pas de colonnes. Compare les deux lignes.'); S.note('Les mêmes chiffres, dans le même ordre. Et la virgule est un chiffre plus à droite.'); await S.suite();
     S.note('Ton professeur dira peut-être : « je décale la virgule ». C’est le même calcul. Dans le tableau, on voit pourquoi.'); await S.suite();
     S.vide(); await c08_ecrire(S, {n:'4,82', k:1, calc:`4,82 ${c08_op(1)}`}, 'Sans tableau. Écris le résultat avec les touches.');
     S.note('4,82 × 10 = 48,2. Les mêmes chiffres : 4, 8, 2. Et 48,2 est bien plus grand que 4,82.'); await S.suite();
     await c08_ligne(S, '38,4', -1, {q:'Maintenant 38,4 ÷ 10. Quelle est la ligne « après » ?', opts:['3,84', '384', '38,40'],
-      oui:'Les mêmes chiffres. La virgule est un chiffre plus tôt. 3,84 est plus petit que 38,4.', non:r => r === 'x1' ? '384, c’est plus grand que 38,4 : mauvais côté. La virgule est un chiffre plus tôt : 3,84.' : '38,40, c’est encore 38,4. Après la virgule, un zéro au bout ne change rien. La virgule est un chiffre plus tôt : 3,84.'});
+      oui:'Les mêmes chiffres. La virgule est un chiffre plus à gauche. 3,84 est plus petit que 38,4.', non:r => r === 'x1' ? '384, c’est plus grand que 38,4 : mauvais côté. La virgule est un chiffre plus à gauche : 3,84.' : '38,40, c’est encore 38,4. Après la virgule, un zéro au bout ne change rien. La virgule est un chiffre plus à gauche : 3,84.'});
     S.vide(); await c08_ecrire(S, {n:'67,5', k:-1, calc:`67,5 ${c08_op(-1)}`}, 'À toi. Écris le résultat.');
     S.note('67,5 ÷ 10 = 6,75. Plus petit que 67,5 : le sens est bon.'); await S.suite(); }, undefined, 'cahier'),
   /* Sur le cahier encore : × 100 et ÷ 100, quand il n'y a plus de chiffre. Un zéro prend la place. Il choisit la ligne, puis il écrit seul. */
@@ -5619,7 +5649,7 @@ const C10 = [
     S.vide(); await c08_ecrire(S, {n:'0,6', k:2, calc:`0,6 ${c08_op(2)}`}, 'À toi. Écris le résultat.');
     S.note('0,6 × 100 = 60. Un zéro garde la place des unités. Le zéro de devant ne sert plus.'); await S.suite();
     await c08_ligne(S, '2', -2, {q:'Et 2 ÷ 100 ? Quelle est la ligne « après » ?', opts:['0,02', '0,2', '200'],
-      oui:'La virgule est 2 chiffres plus tôt. Avant le 2, il n’y a plus de chiffre : des zéros gardent la place.', non:r => r === 'x1' ? '0,2, c’est 2 ÷ 10. Il faut encore ÷ 10 : 0,02. Des zéros gardent la place.' : '200, c’est plus grand que 2 : mauvais côté. ÷ 100 rend plus petit. Des zéros gardent la place : 0,02.'});
+      oui:'La virgule est 2 chiffres plus à gauche. Avant le 2, il n’y a plus de chiffre : des zéros gardent la place.', non:r => r === 'x1' ? '0,2, c’est 2 ÷ 10. Il faut encore ÷ 10 : 0,02. Des zéros gardent la place.' : '200, c’est plus grand que 2 : mauvais côté. ÷ 100 rend plus petit. Des zéros gardent la place : 0,02.'});
     S.vide(); await c08_ecrire(S, {n:'8', k:-2, calc:`8 ${c08_op(-2)}`}, 'À toi. Écris le résultat.');
     S.note('8 ÷ 100 = 0,08. On lit : 8 centièmes. Plus petit que 8 : le sens est bon.'); await S.suite(); }, undefined, 'cahier2'),
   /* Changer d'unité. D'abord ce qu'est un centimètre (le mètre coupé en 100, comme l'euro en centimes). Puis l'idée dure : unité plus petite, il en faut plus. Il choisit × ou ÷ avant de calculer. */
@@ -5863,7 +5893,7 @@ const CA = [
   sc([pDix('x', 'Le nombre', 11, 89, 37)], async (S, v) => { const U = Math.floor(v.x/10), D0 = v.x % 10, D1 = 9 - D0 === 5 ? 6 : 9 - D0 || 1;
     for(const [t, D] of [[0, D0], [1, D1]]){ if(t) S.vide(); c09_seul(); const X = dec(10*U + D), bon = D >= 5 ? U + 1 : U, autre = 2*U + 1 - bon, dB = Math.min(D, 10 - D), dA = 10 - dB; S.svg.classList.add('stable'); cadre(S, 32, 228);
       const Z = c09_zoom(S, {lo:U, hi:U + 1, titre:`Zoom entre ${U} et ${U + 1}`, fleche:true, but:D});
-      await c09_e(S, Z, {but:(t ? 'Un autre nombre. ' : `Voici le morceau entre ${U} et ${U + 1}, en gros : dix petits pas. `) + `Glisse la flèche jusqu’à ${X}.`, nomme:() => Z.i() % 10 ? `Là, c’est ${dec(10*U + Z.i())}. Je veux ${X}.` : `Là, c’est ${U + Z.i()/10}. Je veux ${X}.`, indice:`Pars de ${U}. Avance de ${c09_pas(D)}.`, montre:`${c09_pas(D)} depuis ${U} : ${X}.`});
+      await c09_e(S, Z, {but:(t ? 'Un autre nombre. ' : `Voici le morceau entre ${U} et ${U + 1}, agrandi : dix petits pas. `) + `Glisse la flèche jusqu’à ${X}.`, nomme:() => Z.i() % 10 ? `Là, c’est ${dec(10*U + Z.i())}. Je veux ${X}.` : `Là, c’est ${U + Z.i()/10}. Je veux ${X}.`, indice:`Pars de ${U}. Avance de ${c09_pas(D)}.`, montre:`${c09_pas(D)} depuis ${U} : ${X}.`});
       Z.nomme(X); await Z.sauts(D);
       await c09_q(S, {q:`Les pas sont comptés des deux côtés. ${X} est plus près de…`, opts:[String(U), String(U + 1)], bon:String(bon), fixe:true,
         oui:`${c09_pas(D)} depuis ${U}. ${c09_pas(10 - D)} jusqu’à ${U + 1}. Le chemin le plus court : vers ${bon}.`,
@@ -5917,7 +5947,7 @@ const CA = [
   /* Le raccourci dit en mots, sous la même ligne. Puis sans la ligne. */
   sc([], async S => { c09_seul(); S.svg.classList.add('stable'); cadre(S, 52, 238); c09_zoom(S, {lo:4, hi:5, chiffres:true, zones:['on reste à 4', 'on va à 5'], eteint:true}).milieu('le milieu : 4,5');
     S.ask('Voilà le raccourci : le chiffre juste après la virgule décide.'); S.note('0, 1, 2, 3, 4 : avant le milieu. On reste au nombre entier d’en dessous. 5, 6, 7, 8, 9 : au milieu ou après. On va au nombre entier d’au-dessus.'); await S.suite();
-    for(const [x, pq, piege] of [[83, 'Le chiffre après la virgule est 3 : avant le milieu. On reste à 8.', 'Arrondir, ce n’est pas toujours aller au-dessus. '], [16, 'Le chiffre après la virgule est 6 : le milieu est dépassé. On va à 2.', 'Tu as coupé. Mais couper, ce n’est pas arrondir. ']]){
+    for(const [x, pq, piege] of [[83, 'Le chiffre après la virgule est 3 : avant le milieu. On reste à 8.', 'Arrondir, ce n’est pas toujours aller au-dessus. '], [16, 'Le chiffre après la virgule est 6 : le milieu est dépassé. On va à 2.', 'Tu as enlevé le chiffre après la virgule, sans le regarder. ']]){
       const U = Math.floor(x/10), D = x % 10, bon = D >= 5 ? U + 1 : U; c09_vide(S); S.svg.append(tx(170, 150, dec(x), 'etiq', 76));
       await c09_q(S, {q:`Sans la ligne. ${dec(x)} arrondi à l’unité, c’est…`, opts:[String(U), String(U + 1)], bon:String(bon), fixe:true,
         apres:() => { S.svg.textContent = ''; c09_montre(S, U, U + 1, D, dec(x), {chiffres:true, zones:[`on reste à ${U}`, `on va à ${U + 1}`], mil:U + ',5'}).zone(D); }, oui:pq, non:() => piege + pq}); } }, undefined, 'raccourci'),
@@ -5935,7 +5965,7 @@ const CA = [
     $('vif').className = 'gros'; S.vif('9,49 ≈ 9'); S.ask('9,49 est avant le milieu : il est plus près de 9.');
     S.note(P.v === 'b' ? 'Oui. Ton pari était bon : 9,49 arrondi à l’unité, c’est 9.' : 'Regarde. Tu avais parié 10. Mais 9,49 n’a pas atteint le milieu. Arrondi à l’unité : 9.', P.v !== 'b'); await S.suite();
     c09_vide(S); S.svg.classList.add('stable'); cadre(S, 56, 224); S.svg.append(c09_chiffres(170, 150, '9,49', 84, {rond:2, gris:3}), tx(170, 204, 'le chiffre juste après la virgule', 'etiq c09b', 16));
-    S.ask('Pour arrondir à l’unité, un seul chiffre décide : celui juste après la virgule.'); S.note('Dans 9,49, c’est le 4 : avant le milieu. On reste à 9. Le dernier 9 ne compte pas : il est trop petit pour faire passer le milieu.'); await S.suite();
+    S.ask('Pour arrondir à l’unité, un seul chiffre décide : celui juste après la virgule.'); S.note('Dans 9,49, c’est le 4 : avant le milieu. On reste à 9. Le dernier 9, ce sont 9 centièmes : trop peu pour dépasser le milieu.'); await S.suite();
     for(const [n, U, bon, pq, piege] of [['7,51', 7, 8, 'Le chiffre juste après la virgule est 5 : le milieu est atteint. On va à 8.', 'Tu as choisi 7 : tu as coupé. '], ['3,46', 3, 3, 'Le chiffre juste après la virgule est 4 : avant le milieu. On reste à 3.', 'Tu as choisi 4. Le 6 ne compte pas : il est trop petit. '], ['6,08', 6, 6, 'Le chiffre juste après la virgule est 0 : on reste à 6.', 'Tu as regardé le 8. Ce n’est pas lui qui décide. ']]){
       c09_vide(S); S.svg.classList.add('stable'); cadre(S, 24, 232); const ch = s('g'); S.svg.append(ch); ch.append(c09_chiffres(170, 158, n, 84));
       await c09_q(S, {q:`${n} arrondi à l’unité, c’est…`, opts:[String(U), String(U + 1)], bon:String(bon), fixe:true,
@@ -5949,12 +5979,12 @@ const CA = [
       oui:'Le chiffre juste après la virgule est 3 : avant le milieu. 2,37 arrondi à l’unité : 2.', non:() => 'Le chiffre juste après la virgule est 3 : 2,37 n’a pas atteint le milieu. Arrondi à l’unité : 2.'});
     S.ask('Mais 2, c’est loin de 2,37. Parfois, on veut être plus précis.'); S.note('Alors on garde 1 chiffre après la virgule. Ça s’appelle arrondir <b>au dixième</b>. Les dixièmes, ce sont les traits de la ligne : 2,1 · 2,2 · 2,3…'); await S.suite(); c09_efface(S);
     const B = c09_bouts(S, Z, 3);
-    await c09_e(S, B, {but:'2,37 tombe entre deux traits. Lesquels ? Touche ce bout de ligne.', nomme:() => B.sel() < 0 ? 'Touche un bout de ligne, entre deux traits.' : `Tu as touché le bout entre ${B.sel() ? dec(20 + B.sel()) : 2} et ${B.sel() < 9 ? dec(21 + B.sel()) : 3}. 2,37 n’est pas là : regarde la pointe orange.`,
+    await c09_e(S, B, {but:'2,37 tombe entre deux traits. Lesquels ? Touche la ligne entre ces deux traits.', nomme:() => B.sel() < 0 ? 'Touche un bout de ligne, entre deux traits.' : `Tu as touché le bout entre ${B.sel() ? dec(20 + B.sel()) : 2} et ${B.sel() < 9 ? dec(21 + B.sel()) : 3}. 2,37 n’est pas là : regarde la pointe orange.`,
       indice:'2,37, c’est 2,3 et encore 7 centièmes. Il a dépassé 2,3. Il n’est pas arrivé à 2,4.', montre:'2,37 est entre 2,3 et 2,4.'});
     cadre(S, 26, 254); sv.setAttribute('viewBox', sv.dataset.vb); S.ask('2,37 est entre 2,3 et 2,4 : ce sont ses deux voisins, au dixième.');
     const x1 = Z.px(3), x2 = Z.px(4); for(let k = 1; k <= 4; k++){ await S.wait(170); const a = x1 + (22 - x1)*k/4, b = x2 + (318 - x2)*k/4, old = sv.querySelector('.c09gr'); if(old) old.remove(); sv.append(s('g', {class:'c09gr'}, s('path', {d:`M${x1},124 L${a},158 M${x2},124 L${b},158`, class:'c09fil'}), s('line', {x1:a + 8, y1:206, x2:b - 8, y2:206, class:'c09axe'}))); }
     sv.querySelector('.c09gr').lastChild.remove(); c09_zoom(S, {lo:'2,3', hi:'2,4', y:206}).marque(7, '2,37');
-    S.note('Regarde en bas : le bout de ligne entre 2,3 et 2,4, en gros. Dedans, dix petits pas : les centièmes.'); await S.suite();
+    S.note('Regarde en bas : le bout de ligne entre 2,3 et 2,4, agrandi. Dedans, dix petits pas : les centièmes.'); await S.suite();
     c09_vide(S); S.svg.classList.add('stable'); cadre(S, 32, 228); const Z2 = c09_zoom(S, {lo:'2,3', hi:'2,4', titre:'Zoom entre 2,3 et 2,4', fleche:true, but:7});
     await c09_e(S, Z2, {but:'Entre 2,3 et 2,4 : dix petits pas de 1 centième. Glisse la flèche jusqu’à 2,37.', nomme:() => `Là, c’est ${dec(230 + Z2.i(), 100)}. Je veux 2,37.`, indice:'2,3, c’est 2,30. Pars de 2,30. Avance de 7 petits pas : 2,31 · 2,32 · … · 2,37.', montre:'7 petits pas depuis 2,30 : 2,37.'});
     Z2.nomme('2,37'); await Z2.sauts(7);
@@ -6311,7 +6341,7 @@ const CDV = [
   /* 1. Les pizzas. Il coupe, il distribue ; dans l'assiette les parts se collent : 3 quarts d'UNE pizza. Le trait = ÷ vient à la fin. */
   sc([], async S => { c10_seul(); const T = c10_partage(S, {forme:'pizza', N:3, K:4});
     await T.couper('3 pizzas, 4 amis. Chacun doit avoir pareil. Coupe chaque pizza en parts égales.'); await T.donner();
-    await quest(S, {q:'Regarde ton assiette, en orange. Tu as quelle part d’une pizza ?', opts:[{h:fr(3, 4), v:'b'}, {h:fr(1, 4), v:'x1'}, {h:fr(3, 12), v:'x2'}],
+    await quest(S, {q:'Regarde ton assiette, en orange. Tu as quelle part d’une seule pizza ?', opts:[{h:fr(3, 4), v:'b'}, {h:fr(1, 4), v:'x1'}, {h:fr(3, 12), v:'x2'}],
       oui:'1 quart de chaque pizza : 3 quarts. Dans l’assiette, ils se touchent. Il manque 1 quart pour faire une pizza entière.',
       non:r => r === 'x1' ? '1 quart, c’est ta part d’une seule pizza. Il y a 3 pizzas : tu as reçu 3 quarts.' : '12, ce sont les parts des 3 pizzas ensemble. On demande une part d’UNE pizza : elle a 4 parts. Tu en as 3 : 3 quarts.'});
     $('vif').className = 'gros'; S.vif(c10_div(3, 4));
@@ -6333,7 +6363,7 @@ const CDV = [
   /* Encore un partage : d'autres nombres, une autre forme. Puis sans distribuer. Puis il fabrique lui-même la part d'un ami. */
   sc([], async S => { c10_seul(); const T = c10_partage(S, {forme:'barre', N:3, K:5});
     await T.couper('3 tablettes de chocolat, 5 amis. Coupe chaque tablette pour que chacun ait pareil.'); await T.donner();
-    await quest(S, {q:'Regarde ta part, en orange. Tu as quelle part d’une tablette ?', opts:[{h:fr(3, 5), v:'b'}, {h:fr(5, 3), v:'x1'}, {h:fr(1, 5), v:'x2'}], apres:() => { $('vif').className = 'gros'; S.vif(c10_egal(3, 5)); },
+    await quest(S, {q:'Regarde ta part, en orange. Tu as quelle part d’une seule tablette ?', opts:[{h:fr(3, 5), v:'b'}, {h:fr(5, 3), v:'x1'}, {h:fr(1, 5), v:'x2'}], apres:() => { $('vif').className = 'gros'; S.vif(c10_egal(3, 5)); },
       oui:'1 cinquième de chaque tablette. 3 tablettes : 3 cinquièmes.', non:r => r === 'x1' ? '5 tiers, c’est plus d’une tablette. La tienne n’est pas pleine : 3 parts sur 5.' : '1 cinquième, c’est ta part d’une seule tablette. Il y a 3 tablettes : 3 cinquièmes.'});
     c10_vide(S); S.svg.classList.add('stable'); cadre(S, 10, 200); const g = s('g'); S.svg.append(g); g.append(tx(170, 80, '5 gâteaux', 'etiq fh', 34), tx(170, 140, '8 enfants', 'etiq fb', 34));
     await quest(S, {q:'Sans dessin. 5 gâteaux pour 8 enfants. Chacun reçoit…', opts:[{h:fr(5, 8), v:'b'}, {h:fr(8, 5), v:'x1'}, {h:fr(1, 8), v:'x2'}],
@@ -6422,7 +6452,7 @@ const CDV = [
   /* La chaîne entière, faite par lui : le partage → la fraction → 10 parts (ou recoller) → la virgule → les centimes. */
   sc([], async S => { c10_seul(); const sv = S.svg, dessine = (n, k) => { c10_vide(S); S.svg.classList.add('stable'); cadre(S, 6, 170); for(let i = 0; i < n; i++) S.svg.append(piece(170 + (i - (n - 1)/2)*50, 46, 100, 1.2)); amisRang(S, k, 170, 126, 310, 58); };
     dessine(2, 5);
-    await quest(S, {q:'2 € partagés entre 5 amis. Chacun reçoit quelle part d’un euro ?', opts:[{h:fr(2, 5), v:'b'}, {h:fr(5, 2), v:'x1'}, {h:fr(1, 5), v:'x2'}], oui:`2 ÷ 5 = ${frp(2, 5, '.')} Moins d’euros que d’amis : moins de 1 €.`, non:r => r === 'x1' ? '5 demis, c’est plus de 2 €. Chacun aurait plus que toute la somme ! On partage 2 entre 5 : 2 cinquièmes.' : '1 cinquième, c’est sa part d’un seul euro. Il y a 2 euros : 2 cinquièmes.'});
+    await quest(S, {q:'2 € partagés entre 5 amis. Chacun reçoit quelle part d’un seul euro ?', opts:[{h:fr(2, 5), v:'b'}, {h:fr(5, 2), v:'x1'}, {h:fr(1, 5), v:'x2'}], oui:`2 ÷ 5 = ${frp(2, 5, '.')} Moins d’euros que d’amis : moins de 1 €.`, non:r => r === 'x1' ? '5 demis, c’est plus de 2 €. Chacun aurait plus que toute la somme ! On partage 2 entre 5 : 2 cinquièmes.' : '1 cinquième, c’est sa part d’un seul euro. Il y a 2 euros : 2 cinquièmes.'});
     c10_vide(S); $('vif').className = 'gros'; const A = recoupe(S, 2, 5, {but:2, max:5, lire:m => fr(2*m, 5*m)}); cadre(S, 58, 204); S.svg.append(tx(170, 84, '1 €', 'etiq', 22));
     await essaie(S, A, {but:`Voici 1 euro coupé en 5. Ta part : ${frp(2, 5, '.')} Fabrique des dixièmes.`, nomme:() => `Là, il y a ${5*A.k()} parts. Pour des dixièmes, il en faut 10.`, indice:'5 parts, et il en faut 10 : coupe chaque part en 2 morceaux.', montre:'10 parts, et 4 sont orange.'});
     await c10_ecrit(S, 4, 10, 'Écris cette part avec une virgule.', () => { const F = barre({x:20, y:30, w:250, h:50, n:10}); F.parts.forEach((p, i) => prendre(p, i < 4)); S.svg.append(F.g, fsvg(304, 48, 4, 10, 22)); }, '4 parts sur 10 : 0 unité, 4 dixièmes.');
@@ -6847,7 +6877,7 @@ const CAV = [
   /* 2. Poser. Il voit d'abord ce qui arrive quand on cale à droite. Puis il aligne, et il dit pourquoi. */
   sc([pList('q', 'Le calcul', ['2,5 + 1,25', '3,4 + 1,15', '2,6 + 1,32'])], async (S, v) => { const {a, b} = c14_op(v.q), A0 = c14_c(a), faux = c14_t(+a.replace(',', '') + +b.replace(',', '')), da = +a.slice(-1), db = +b.slice(-1); c14_seul(S);
     const Q = c14_aligne(S, a, b, {muet:true}); Q.fige(); S.at = null; S.svg.append(tx(294, 164, `Léo trouve ${faux}`, 'etiq fb dr', 22)); cadre(S, 0, 178);
-    await quest(S, {q:`${v.q} : Léo cale les deux nombres à droite. Il trouve ${faux}. Possible ?`, opts:[{h:`Non : ${a} tout seul, c’est déjà plus`, v:'b'}, {h:'Oui, c’est bien calé', v:'x1'}, {h:'Non : c’est trop grand', v:'x2'}],
+    await quest(S, {q:`${v.q} : Léo aligne les deux nombres à droite. Il trouve ${faux}. Possible ?`, opts:[{h:`Non : ${a} tout seul, c’est déjà plus`, v:'b'}, {h:'Oui, c’est bien aligné', v:'x1'}, {h:'Non : c’est trop grand', v:'x2'}],
       oui:`${a} et encore quelque chose : le total doit dépasser ${a}. ${faux} est trop petit.`, non:() => `Compare : ${faux} est plus petit que ${a}. Mais on a ajouté ! Le total doit dépasser ${a}. Impossible.`});
     await quest(S, {q:`La colonne de droite de Léo : un ${da} en haut, un ${db} en bas. Il a mélangé…`, opts:[{h:'dixièmes et centièmes', v:'b'}, {h:'unités et dixièmes', v:'x1'}, {h:'rien du tout', v:'x2'}],
       apres:() => { S.svg.textContent = ''; for(let i = 0; i < da; i++) S.svg.append(piece(50 + i*48, 60, 10, 1.2)); for(let i = 0; i < db; i++) S.svg.append(piece(50 + i*48, 140, 1, 1.2)); S.svg.append(tx(26, 28, `${a} : ${da} dixièmes, ${da} pièces de 10 c`, 'etiq fh g', 14.5), tx(26, 112, `${b} : ${db} centièmes, ${db} pièces de 1 c`, 'etiq fc g', 14.5)); cadre(S, 6, 170); },
@@ -7304,11 +7334,11 @@ const CAF = [
 
   /* Encore dans sa vie, avec d'autres nombres : un tiers d'heure et un quart d'heure (l'horloge a justement 12 parts), puis la batterie. */
   sc([], async S => { c15_seul(S); const H = c15_heure(S, 12); H.set(4, 0); S.svg.append(tx(170, 262, '1 tiers d’heure', 'etiq fh', 16)); cadre(S, 0, 270);
-    await quest(S, {q:`Tes devoirs : ${fr(1, 3)} d’heure. L’horloge a 12 parts de 5 minutes. Ça fait combien de minutes ?`, opts:['20 min', '3 min', '30 min'], oui:'4 parts sur 12. 4 fois 5 minutes : 5, 10, 15, 20 minutes.', non:r => r === 'x1' ? 'Un tiers d’heure, ce n’est pas 3 minutes : c’est l’heure coupée en 3. Ici, 4 parts sur 12. 5, 10, 15, 20 minutes.' : '30 minutes, c’est une demi-heure. Un tiers, c’est moins. 4 parts : 5, 10, 15, 20 minutes.'});
+    await quest(S, {q:`Tes devoirs : ${fr(1, 3)} d’heure. L’horloge a 12 parts de 5 minutes. Tes devoirs durent combien de minutes ?`, opts:['20 min', '3 min', '30 min'], oui:'4 parts sur 12. 4 fois 5 minutes : 5, 10, 15, 20 minutes.', non:r => r === 'x1' ? 'Un tiers d’heure, ce n’est pas 3 minutes : c’est l’heure coupée en 3. Ici, 4 parts sur 12. 5, 10, 15, 20 minutes.' : '30 minutes, c’est une demi-heure. Un tiers, c’est moins. 4 parts : 5, 10, 15, 20 minutes.'});
     c15_neuf(S); const K = c15_heure(S, 12); K.set(4, 0); cadre(S, 0, 260);
     await quest(S, {q:`Puis ${fr(1, 4)} d’heure pour ranger. En tout, quelle fraction de l’heure ?`, opts:[fr(7, 12), fr(2, 7), fr(7, 24)], apres:async () => { for(let j = 1; j <= 3; j++){ await S.wait(400); K.set(4, j); } },
       oui:'4 parts + 3 parts : 7 parts sur 12. Et 20 minutes + 15 minutes = 35 minutes. Tout est d’accord.', non:r => r === 'x1' ? `${fr(2, 7)}, c’est moins qu’un tiers : impossible. 4 parts + 3 parts : 7 parts sur 12.` : 'L’horloge a toujours 12 parts : le bas reste 12. 4 parts + 3 parts : 7 parts sur 12. 35 minutes.'});
-    c15_neuf(S); await c15_tout(S, [4, 5], [1, 2], {op:'−', mode:'listes', cache:true, but:`Ta batterie est pleine aux ${frp(4, 5, '.')} Le film en utilise ${frp(1, 2, '.')} Mets d’abord les mêmes parts.`, fin:'Il te reste 3 dixièmes de batterie.'}); }, undefined, 'vie2')
+    c15_neuf(S); await c15_tout(S, [4, 5], [1, 2], {op:'−', mode:'listes', cache:true, but:`Ta batterie est pleine aux ${frp(4, 5, '.')} Le film utilise ${fr(1, 2)} d’une batterie entière. Mets d’abord les mêmes parts.`, fin:'Il te reste 3 dixièmes de batterie.'}); }, undefined, 'vie2')
 ];
 
 /* ───────── le défi : 8 questions, il en faut 6. Aucun nombre de la leçon. ───────── */
@@ -7523,7 +7553,7 @@ const CMU = [
     S.ask('Prends la moitié de ton tiers : touche un morceau orange.'); await c16_tape(S, T, (r, q) => q === 0, r => T.pris.add(r));
     await quest(S, {q:`Une demi-fois un tiers : ${c16_eg(`${fr(1, 2)} × ${fr(1, 3)}`, '')}`, opts:[fr(1, 6), fr(1, 5), fr(1, 2)], apres:() => { T.num = 'tout'; T.maj(); lig(2)([[1, 2], '×', [1, 3], '=', [1, 6]]); c16_pub(S, 1, 6); }, oui:'1 part sur 6 : un sixième.',
       non:r => r === 'x1' ? `${fr(1, 5)} ? Tu as peut-être ajouté 2 et 3. Compte les parts : il y en a 6. Un sixième.` : `${fr(1, 2)}, ce serait la moitié de toute la tablette. Ici, c’est la moitié d’un tiers : 1 part sur 6.`});
-    await quest(S, {q:'Une demi-fois un tiers, c’est comme dire…', opts:['la moitié d’un tiers', 'un demi plus un tiers', '2 tiers'], oui:'Une demi-fois : la moitié de. Voilà pourquoi « de » veut dire « fois ».', non:() => 'Tu viens de le faire : tu as pris la moitié de ce tiers. Voilà pourquoi « de » veut dire « fois ».'});
+    await quest(S, {q:'Une demi-fois un tiers, c’est comme dire…', opts:['la moitié d’un tiers', 'un demi plus un tiers', '2 tiers'], oui:'Une demi-fois : la moitié de. « De » et « fois » : le même calcul.', non:() => 'Tu viens de le faire : tu as pris la moitié de ce tiers. « De » et « fois » : le même calcul.'});
     c16_neuf(S, 0, 190); c16_tab(S, {x:14, y:40, w:146, h:110, b:2, a:1, d:3, pris:[0]}); c16_tab(S, {x:180, y:40, w:146, h:110, b:3, a:1, d:2, pris:[0]}); S.svg.append(tx(87, 28, 'un tiers', 'etiq', 16), tx(87, 174, 'de la moitié', 'etiq', 16), tx(253, 28, 'la moitié', 'etiq', 16), tx(253, 174, 'd’un tiers', 'etiq', 16));
     await quest(S, {q:'Deux tablettes pareilles. Compare les deux morceaux foncés : lequel est le plus gros ?', opts:['À gauche', 'Pareil', 'À droite'], bon:'Pareil', fixe:true, oui:`Des deux côtés : 1 part sur 6. ${c16_eg(c16_x([1, 3], [1, 2]), c16_x([1, 2], [1, 3]), frp(1, 6, '.'))} L’ordre ne change rien, là non plus.`, non:() => 'L’un est large, l’autre est haut. Mais compte : 1 part sur 6 à gauche, 1 part sur 6 à droite. La même quantité. ' + `${c16_eg(c16_x([1, 3], [1, 2]), c16_x([1, 2], [1, 3]), frp(1, 6, '.'))} L’ordre ne change rien.`}); }, undefined, 'foisde'),
 
@@ -7561,7 +7591,7 @@ const CMU = [
     c16_neuf(S, 20, 160); c16_tab(S, {x:30, y:40, w:280, h:100, b:2, a:1, parti:true});
     await quest(S, {q:`Il reste ${fr(1, 2)} tablette. Tu manges ${fr(1, 3)} de ce reste. Pour savoir combien, c’est…`, opts:O, bon:'×', fixe:true, apres:() => { sv.textContent = ''; c16_tab(S, {x:30, y:40, w:280, h:100, b:2, a:1, d:3, pris:[0], parti:true}); }, oui:`Un tiers de la moitié : une part d’une part. Je multiplie. ${c16_eg(c16_x([1, 3], [1, 2]), frp(1, 6, '.'))}`, non:() => `« De ce reste » : une part d’une part. Je multiplie. ${c16_eg(c16_x([1, 3], [1, 2]), frp(1, 6, '.'))}`});
     c16_neuf(S, 0, 214); c16_tab(S, {x:14, y:62, w:146, h:96, b:6, a:5, prisC:(r, q) => q < 3}); c16_tab(S, {x:180, y:62, w:146, h:96, b:2, a:1, d:3, pris:[0]}); sv.append(pExpr([[1, 2], '+', [1, 3]], 87, 30, 24, 140), pExpr([[1, 3], '×', [1, 2]], 253, 30, 24, 140), tx(87, 182, 'je compte des parts', 'etiq', 14), tx(87, 202, 'il les faut pareilles', 'etiq', 14), tx(253, 182, 'je recoupe une part', 'etiq', 14), tx(253, 202, 'des cases pareilles', 'etiq', 14));
-    await c16_dit(S, 'Pour ajouter, il faut d’abord les mêmes parts. Pour multiplier, non.', 'À gauche, je compte deux morceaux ensemble : il faut les mêmes parts. À droite, je recoupe un seul morceau : les cases sont pareilles toutes seules.');
+    await c16_dit(S, 'Pour ajouter, il faut d’abord les mêmes parts. Pour multiplier, non.', 'À gauche, je compte deux morceaux ensemble : il faut les mêmes parts. À droite, je recoupe un seul morceau : les cases ont déjà la même taille.');
     c16_neuf(S, 0, 120); c16_ecrit(S, [[1, 4], '×', [1, 3]]);
     await quest(S, {q:'Faut-il d’abord recouper pour avoir les mêmes parts ?', opts:['Oui', 'Non'], bon:'Non', fixe:true, oui:`C’est un ×. Un quart d’un tiers : 4 rangées de 3, 12 cases. ${c16_eg(c16_x([1, 4], [1, 3]), frp(1, 12, '.'))}`, non:() => `Les mêmes parts, c’est pour + et −. Ici, c’est un ×. Un quart d’un tiers : 4 rangées de 3, 12 cases. Donc ${frp(1, 12, '.')}`});
     c16_neuf(S, 0, 120); c16_ecrit(S, [[1, 4], '+', [1, 3]]);
@@ -7595,7 +7625,7 @@ const CMU = [
   sc([], async S => { const sv = S.svg, O = ['Moins', 'Pareil', 'Plus'];
     for(const [t, f, bon, dit, aide] of [['12 × 3', 3, 'Plus', '3 fois 12 : plus d’une fois. C’est plus que 12.', 'L’ordre ne change rien : 12 × 3, c’est aussi 3 fois 12.'], ['12 × 0,3', .3, 'Moins', '0,3, c’est moins que 1. Je prends moins d’une fois 12 : moins que 12.', '12 × 0,3, c’est aussi 0,3 fois 12.'], ['12 × 1', 1, 'Pareil', '1 fois 12 : 12, tout simplement.'], ['12 × 1,5', 1.5, 'Plus', '1,5, c’est une fois 12, et encore la moitié. Plus que 12.'], ['12 × 0,9', .9, 'Moins', '0,9, c’est presque 1, mais pas tout à fait. Un peu moins que 12.']]){
       c16_neuf(S, 0, 140); c16_ecrit(S, [t]); cadre(S, 0, 120);
-      await quest(S, {q:aide ? `${aide} Sans calculer : par rapport à 12, c’est…` : `Sans calculer. ${t} : par rapport à 12, c’est…`, opts:O, bon, fixe:true, apres:() => { sv.textContent = ''; cadre(S, 0, 160); const u = 280/Math.max(1, f); c16_bande(S, 30, 32, u, '12', '', 40); c16_bande(S, 30, 108, u*f, '', 'x', 40); sv.append(tx(30, 24, '1 fois 12', 'etiq g', 16), tx(30, 100, t, 'etiq g fh', 16)); }, oui:dit,
+      await quest(S, {q:aide ? `${aide} Sans calculer : moins que 12, pareil, ou plus ?` : `Sans calculer. ${t} : moins que 12, pareil, ou plus ?`, opts:O, bon, fixe:true, apres:() => { sv.textContent = ''; cadre(S, 0, 160); const u = 280/Math.max(1, f); c16_bande(S, 30, 32, u, '12', '', 40); c16_bande(S, 30, 108, u*f, '', 'x', 40); sv.append(tx(30, 24, '1 fois 12', 'etiq g', 16), tx(30, 100, t, 'etiq g fh', 16)); }, oui:dit,
         non:() => `${t}, c’est aussi ${t.slice(5)} fois 12. ${f === 1 ? '' : `Compare ${t.slice(5)} à 1. `}${dit}`}); }
     c16_neuf(S, 0, 120); c16_ecrit(S, ['10 × 0,4 = 40']);
     await quest(S, {q:'Tom a écrit ça. Est-ce possible ?', opts:['Possible', 'Impossible'], bon:'Impossible', fixe:true, oui:'0,4, c’est moins que 1. Le résultat doit être plus petit que 10. 10 fois 4 dixièmes : 40 dixièmes, c’est 4.', non:() => '10 × 0,4, c’est aussi 0,4 fois 10 : moins d’une fois 10. Le résultat doit être plus petit que 10. 40 est trop grand. 10 fois 4 dixièmes : 40 dixièmes, c’est 4.'}); }, undefined, 'taille'),
@@ -7641,7 +7671,7 @@ const DMU = [
     return qcm(S, {q:c16_eg(c16_x(f, g), ''), opts:[fr(t, m), fr(a + c, b + d), fr(...x2)], avant:() => { c16_pose(S, 0, 160); c16_ecrit(S, [f, '×', g], [d]); }, apres:() => c16_corrige(S, f, g),
       non:r => (r === 'x1' ? 'Tu as ajouté. Ici, on multiplie. ' : 'Le haut est bon. Pas le bas : il compte toutes les cases. ') + `Haut : ${a} × ${c} = ${t}. Bas : ${b} rangées de ${d}. ${c16_li(d, b)}.`}); }),
   QD('Multiplier peut rendre plus petit', 'taille', S => { const [n, t, bon] = pick([[15, '0,6', 'Moins'], [15, '1,4', 'Plus'], [30, '0,8', 'Moins'], [7, '1,1', 'Plus'], [50, '0,1', 'Moins']]), f = +t.replace(',', '.');
-    return qcm(S, {q:`Sans calculer. ${n} × ${t} : par rapport à ${n}, c’est…`, opts:['Moins', 'Pareil', 'Plus'], bon, fixe:true, avant:() => { c16_pose(S, 0, 120); c16_ecrit(S, [`${n} × ${t}`]); }, apres:() => { S.svg.textContent = ''; c16_pose(S, 0, 160); const u = 280/Math.max(1, f); c16_bande(S, 30, 32, u, String(n), '', 40); c16_bande(S, 30, 108, u*f, '', 'x', 40); S.svg.append(tx(30, 24, `1 fois ${n}`, 'etiq g', 16), tx(30, 100, `${n} × ${t}`, 'etiq g fh', 16)); },
+    return qcm(S, {q:`Sans calculer. ${n} × ${t} : moins que ${n}, pareil, ou plus ?`, opts:['Moins', 'Pareil', 'Plus'], bon, fixe:true, avant:() => { c16_pose(S, 0, 120); c16_ecrit(S, [`${n} × ${t}`]); }, apres:() => { S.svg.textContent = ''; c16_pose(S, 0, 160); const u = 280/Math.max(1, f); c16_bande(S, 30, 32, u, String(n), '', 40); c16_bande(S, 30, 108, u*f, '', 'x', 40); S.svg.append(tx(30, 24, `1 fois ${n}`, 'etiq g', 16), tx(30, 100, `${n} × ${t}`, 'etiq g fh', 16)); },
       pq:`${n} × ${t}, c’est aussi ${t} fois ${n}. Compare ${t} à 1 : ${f < 1 ? 'je prends moins d’une fois' : 'je prends plus d’une fois'} ${n}.`}); }),
   QD('Des dixièmes de dixièmes', 'cent', S => { const [a, b, x] = pick([[2, 4, '0,008'], [3, 3, '0,009'], [2, 2, '0,004'], [3, 5, '0,015'], [4, 4, '0,016']]), t = a*b, e = n => '0,' + String(n).padStart(2, '0');
     return qcm(S, {q:`0,${a} × 0,${b} =`, opts:[e(t), t < 10 ? '0,' + t : `${Math.floor(t/10)},${t % 10}`, x], avant:() => { c16_pose(S, 0, 160); c16_ecrit(S, [`0,${a} × 0,${b}`], [b]); }, apres:() => { S.svg.textContent = ''; c16_pose(S, 0, 244); c16_tab(S, {x:78, y:36, w:200, h:200, blanc:true, b:10, a:b, d:10, haut:'0,' + b, gauche:'0,' + a, pris:Array.from({length:a}, (_, i) => i), cumul:Array.from({length:a}, (_, i) => b*(i + 1))}); },
@@ -7872,7 +7902,7 @@ const CDI = [
   /* 4. L'inverse de 2/3 : combien de fois 2/3 rentre dans UNE tablette ? Une fois et demie. */
   sc([], async S => { c17_seul(S); cadre(S, 18, 128); let R = c17_rang(S, {U:1, n:3, large:4/3}); R.numerote(); R.paq(0, 2); const c = S.compteur({min:0, max:1, val:0, mot:'morceau entier', on:v => R.paq(v, 2)});
     await c17_geste(S, {ok:() => R.k === 1, gagne(){ c.set(1); }, rate(){ c.set(0); }, hasard(){ c.set(1); }, fige(){ c.bloque(true); }}, {but:`Maintenant, 1 seule tablette. Fais des morceaux entiers de ${frp(2, 3, '.')}`, nomme:() => 'Tu n’as encore fait aucun morceau. Prends 2 tiers.', indice:'Appuie sur + : un morceau prend 2 tiers.', montre:'Un morceau : les tiers 1 et 2.'});
-    await quest(S, {q:'Il reste 1 tiers. Un morceau entier, c’est 2 tiers. Ce reste, c’est…', opts:['la moitié d’un morceau', 'un morceau entier', 'un tiers de morceau'], apres:() => { R.paq(2, 2); }, oui:'Il en faut 2, on en a 1 : la moitié. Le tiers en pointillés n’existe pas.', non:r => r === 'x1' ? 'Il manque un tiers : la case en pointillés. On en a 1 sur 2 : la moitié d’un morceau.' : 'C’est un tiers de la tablette. Mais un morceau, c’est 2 tiers. On en a 1 sur 2 : la moitié d’un morceau.'});
+    await quest(S, {q:'Il reste 1 tiers. Un morceau entier, c’est 2 tiers. Ce reste, c’est quelle part d’un morceau ?', opts:['la moitié d’un morceau', 'un morceau entier', 'un tiers de morceau'], apres:() => { R.paq(2, 2); }, oui:'Il en faut 2, on en a 1 : la moitié. Le tiers en pointillés, c’est celui qui manque.', non:r => r === 'x1' ? 'Il manque un tiers : la case en pointillés. On en a 1 sur 2 : la moitié d’un morceau.' : 'C’est un tiers de la tablette. Mais un morceau, c’est 2 tiers. On en a 1 sur 2 : la moitié d’un morceau.'});
     await quest(S, {q:`${fr(2, 3)} rentre 1 fois et demie dans 1 tablette. 1 et demi, en fraction, c’est…`, opts:[fr(3, 2), fr(1, 2), fr(1, 3)], oui:`1 entier, c’est 2 demis. Et encore 1 demi : 3 demis. ${c17_eg('1 et demi', frp(3, 2, '.'))}`, non:r => r === 'x1' ? `${fr(1, 2)}, c’est seulement le demi. Il y a aussi le 1 : 2 demis. En tout, 3 demis : ${frp(3, 2, '.')}` : `Des demis, donc 2 en bas. 1 entier : 2 demis. Et encore 1 : 3 demis. Donc ${frp(3, 2, '.')}`});
     await quest(S, {q:'Le trait de la fraction veut dire « divisé par ». 3 parts, prises 2 par 2 : 3 ÷ 2. Ça s’écrit…', opts:[fr(3, 2), fr(2, 3)], oui:`3 parts : 3 en haut. Prises 2 par 2 : 2 en bas. ${c17_eg('3 ÷ 2', frp(3, 2, '.'))}`, non:() => `${fr(2, 3)}, c’est 2 ÷ 3. Ici : 3 parts en haut, paquets de 2 en bas. ${c17_eg('3 ÷ 2', frp(3, 2, '.'))}`});
     c17_gros(S, `${fr(2, 3)} → ${fr(3, 2)}`); await c17_dit(S, `L’inverse de ${frp(2, 3, ',')} c’est ${frp(3, 2, '.')} La fraction est retournée.`, 'Pourquoi ? On coupe en 3 : c’est × 3, en haut. On prend 2 par 2 : c’est ÷ 2, en bas.');
@@ -8242,9 +8272,9 @@ const CPR = [
   /* L'autre chemin : ajouter un morceau de la même recette. Quand a-t-on le droit d'ajouter ? */
   sc([], async S => { c18_seul(S); cadre(S, 4, 230); const T = c18_tab(S, {noms:['personnes', 'riz (g)'], cols:[[4, 300], [2, null], [6, null]]});
     await c18_dis(S, 'Pour 4 personnes : 300 g de riz. Vous êtes 6.', '300 en 4, c’est difficile. Il y a un autre chemin : passer par 2 personnes.');
-    T.met({on:1}); await c18_q(S, {q:'2 personnes, c’est la moitié de 4. Il faut combien de riz ?', opts:['150 g', '298 g', '100 g'], anime:() => T.met({cols:[[4, 300], [2, 150], [6, null]], fl:[[0, 1, '÷ 2', '÷ 2']], bas:'150 + 150 = 300'}), oui:'La moitié de 200 : 100. La moitié de 100 : 50. En tout : 150.', non:r => (r === 'x1' ? '298, c’est 300 − 2. 2 personnes en moins, ce n’est pas 2 g en moins.' : '100, c’est la moitié de 200. Il reste encore 100 à partager.') + ' La moitié de 200 : 100. La moitié de 100 : 50. En tout : 150.'});
+    T.met({on:1}); await c18_q(S, {q:'2 personnes, c’est la moitié de 4. Il faut combien de riz ?', opts:['150 g', '298 g', '100 g'], anime:() => T.met({cols:[[4, 300], [2, 150], [6, null]], fl:[[0, 1, '÷ 2', '÷ 2']], bas:'150 + 150 = 300'}), oui:'300, c’est 200 et 100. La moitié de 200 : 100. La moitié de 100 : 50. En tout : 150.', non:r => (r === 'x1' ? '298, c’est 300 − 2. 2 personnes en moins, ce n’est pas 2 g en moins.' : '100, c’est la moitié de 200. Il reste encore 100 à partager.') + ' 300, c’est 200 et 100. La moitié de 200 : 100. La moitié de 100 : 50. En tout : 150.'});
     T.met({on:2, bas:''}); await c18_q(S, {q:'6 personnes : les 4 premières, et encore 2. Il faut combien de riz ?', opts:['450 g', '302 g', '600 g'], anime:() => T.met({cols:[[4, 300], [2, 150], [6, 450]], fl:[], som:[2, '4 + 2', '300 + 150']}), oui:'Le riz des 4 premières, et le riz des 2 autres : 300 + 150 = 450.', non:r => (r === 'x1' ? '302, c’est 300 + 2 : des grammes et des personnes mélangés.' : '600 g, c’est pour 8 personnes.') + ' Les 2 nouvelles personnes viennent avec leur riz : 150 g. 300 + 150 = 450.'});
-    await c18_dis(S, 'Cette fois, on a ajouté. Et c’est juste !', 'On ajoute un morceau de la recette : 2 personnes <b>avec leur riz</b>. Jamais les personnes sans leur riz.'); }, undefined, 'morceaux'),
+    await c18_dis(S, 'Cette fois, on a ajouté. Et c’est juste !', 'On ajoute un morceau de la recette : 2 personnes <b>avec leur riz</b>. Quand j’ajoute des personnes, j’ajoute aussi leur riz.'); }, undefined, 'morceaux'),
 
   /* 4. Tout n'est pas proportionnel : la géante. */
   sc([], async S => { c18_seul(S); cadre(S, -6, 236); c18_lea(S);
@@ -8618,7 +8648,7 @@ const CRE = [
     await c20_q(S, {q:'Alors, le plus grand nombre : −5 ou −2 ?', opts:['−2', '−5'], oui:'−2 est plus haut que −5. Donc −2 est plus grand.', non:() => 'Tu as peut-être pensé : 5 est plus grand que 2. C’est vrai pour 5 et 2. Mais −5, c’est 5 <b>sous</b> zéro : plus bas que −2. Donc −2 est plus grand.'});
     c20_vide(S, 80, 220); const M = c20_ligneVide(S, {min:-6, max:6, y:150}); M.met({pts:[[-5], [-2]]}); $('vif').className = 'gros'; S.vif(`<span class="c20sg">−5${sg('<')}−2</span>`);
     await c20_dis(S, 'Sur la ligne couchée : plus à droite, c’est plus grand.', 'On écrit −5 < −2. On lit : −5 est plus petit que −2.'.replace('<', sg('<')));
-    M.met({pts:[[-5], [-2], [3]]}); S.vif(''); await c20_q(S, {q:'J’ajoute 3 sur la ligne. Le plus petit des trois nombres ?', opts:['−5', '−2', '3'], bon:'−5', fixe:true, oui:'−5 est le plus à gauche : le plus petit des trois.', non:r => (r === '3' ? '3 a l’air petit. Mais 3 est au-dessus de zéro.' : 'Il y a encore un nombre plus à gauche que −2.') + ' Le plus à gauche, c’est −5 : le plus petit.'}); }),
+    M.met({pts:[[-5], [-2], [3]]}); S.vif(''); await c20_q(S, {q:'Je place 3 sur la ligne. Le plus petit des trois nombres ?', opts:['−5', '−2', '3'], bon:'−5', fixe:true, oui:'−5 est le plus à gauche : le plus petit des trois.', non:r => (r === '3' ? '3 a l’air petit. Mais 3 est au-dessus de zéro.' : 'Il y a encore un nombre plus à gauche que −2.') + ' Le plus à gauche, c’est −5 : le plus petit.'}); }),
 
   /* Quatre duels : l'idée fausse marche une fois, puis rate. */
   sc([], async S => { const page = () => { c20_vide(S, 60, 200); return c20_ligneVide(S, {min:-9, max:9, y:126}); }; let M;
@@ -8712,7 +8742,7 @@ const CRE = [
     poche(4, 3, '1 − (−3)'); await c20_dis(S, 'Un autre : 1 − (−3). Être à 1, c’est par exemple 4 €, et une dette de 3 €.', 'La dette de 3 va partir. Que va faire ton pion ?');
     M = neuf(1, '1 − (−3)'); await c20_trajet(S, M, 4, {but:'Seul, maintenant : 1 − (−3).', indice:'On enlève une dette de 3 : on avance de 3, depuis 1.', montre:'3 pas à droite, depuis 1.'}); c20_vif(S, '1 − (−3) = 4', '1 + 3 = 4'); await c20_dis(S, '1 − (−3), c’est comme 1 + 3.');
     c20_vide(S, 0, 200); S.svg.append(s('rect', {x:14, y:8, width:312, height:184, rx:14, class:'c20cadre'})); c20_lignes(S, 44, 42, 24).met([['−3 − (−5)  =  −3 + 5'], ['−2 − (−6)  =  −2 + 6'], ['1 − (−3)  =  1 + 3'], ['2 − 6  =  2 + (−6)']]);
-    await c20_q(S, {q:'Regarde ces lignes. Le − du milieu devient +. Et le nombre qu’on enlevait ?', opts:['Il devient son opposé', 'Il ne change pas', 'Il devient zéro'], oui:'−5 devient 5. −6 devient 6. Et 6 devient −6. Chaque fois, l’opposé.', non:() => 'Compare la gauche et la droite : −5 devient 5, −6 devient 6, et 6 devient −6. Chaque fois, l’opposé.'});
+    await c20_q(S, {q:'Regarde ces calculs. Le − du milieu devient +. Et le nombre qu’on enlevait ?', opts:['Il devient son opposé', 'Il ne change pas', 'Il devient zéro'], oui:'−5 devient 5. −6 devient 6. Et 6 devient −6. Chaque fois, l’opposé.', non:() => 'Compare la gauche et la droite : −5 devient 5, −6 devient 6, et 6 devient −6. Chaque fois, l’opposé.'});
     await c20_dis(S, 'Tu viens de trouver la règle.', 'Enlever un nombre, c’est ajouter son <b>opposé</b>. Enlever −5, c’est ajouter 5.');
     await c20_q(S, {q:'4 − (−2), c’est pareil que…', opts:['4 + 2', '4 − 2', '−4 + 2'], oui:'L’opposé de −2, c’est 2. On ajoute 2 : 4 + 2 = 6.', non:r => (r === 'x1' ? '4 − 2 enlève 2 € de ta poche. Ici, on enlève une dette.' : 'Le premier nombre ne change pas : tu pars de 4.') + ' L’opposé de −2, c’est 2 : 4 + 2 = 6.'}); }, undefined, 'regle'),
 
@@ -10259,7 +10289,7 @@ const CEV = [
   sc([], async S => { const B = (p, m) => { c19_vide(S, 34, 206); return c19_bande(S, {haut:'Le prix : 100 % = 1 fois', base:p ? 215 : 300, n:10, plus:p || 0, moins:m || 0}); }; let D = B(0, 0);
     for(const [t, mt, p, m] of [['1,3', 'Il monte', 3, 0], ['0,7', 'Il baisse', 0, 3]]){ D = B(0, 0); await c19_q(S, {q:`Un prix × ${t}. Que fait-il ?`, opts:['Il monte', 'Il baisse', 'Il ne change pas'].map(x => ({h:x, v:x === mt ? 'b' : 'x' + x.length})), fixe:true, anime:() => D.met({base:p ? 215 : 300, plus:p, moins:m, labs:[`${p ? '+' : '−'}30 %`], tot:`${t} fois le prix`}),
       oui:p ? '1,3 : 1 fois le prix, et encore 3 parts sur 10. Plus que 1 fois : ça monte.' : '0,7 : seulement 7 parts sur 10. Moins que 1 fois : ça baisse.', non:() => p ? '1,3, c’est plus que 1. On garde tout le prix, et on ajoute 3 parts : il monte.' : '0,7, c’est moins que 1. On n’a plus tout le prix, il manque 3 parts : il baisse.'}); }
-    await c19_dis(S, 'Plus que 1 : le prix monte. Moins que 1 : il baisse.', 'Le prix de départ, c’est 1 fois. Pour une hausse, j’ajoute à 100 %. Pour une baisse, j’enlève à 100 %.');
+    await c19_dis(S, 'Plus que 1 : le prix monte. Moins que 1 : il baisse.', 'Le prix de départ, c’est 1 fois. Pour une hausse, j’ajoute aux 100 %. Pour une baisse, j’enlève des 100 %.');
     for(const [q, o, p, m, oui, n1, n2] of [['+40 %. Tu multiplies par…', ['1,4', '0,4', '40'], 4, 0, '100 % + 40 % = 140 % = 1,4.', '× 0,4, c’est seulement le morceau ajouté.', '× 40, ce serait 40 fois le prix.'], ['−10 %. Tu multiplies par…', ['0,9', '0,1', '1,1'], 0, 1, '100 % − 10 % = 90 % = 0,9.', '× 0,1, c’est le morceau enlevé.', '× 1,1, c’est une hausse de 10 %.'],
       ['× 1,2. Le prix…', ['monte de 20 %', 'monte de 120 %', 'baisse de 20 %'], 2, 0, '1,2 = 120 %. Il a 20 % de plus.', '120 %, c’est tout le nouveau prix. La hausse, c’est ce qui dépasse 100 %.', '1,2, c’est plus que 1 : le prix monte.'], ['× 0,6. Le prix…', ['baisse de 40 %', 'baisse de 60 %', 'monte de 60 %'], 0, 4, '0,6 = 60 % : c’est ce qui reste. On a enlevé 40 %.', '60 %, c’est ce qui reste, pas ce qu’on enlève.', '0,6, c’est moins que 1 : le prix baisse.']]){
       D = B(0, 0); await c19_q(S, {q, opts:o, anime:() => D.met({base:p ? 208 : 300, plus:p, moins:m, labs:[`${p ? '+' : '−'}${10*(p || m)} %`], tot:`${100 + 10*(p - m)} %`}), oui, non:x => `${x === 'x1' ? n1 : n2} ${oui}`}); } }, undefined, 'fois'),
@@ -10348,7 +10378,7 @@ const CEV = [
     D.met({tot:'il faut 60 €'}); await c19_vaut(S, D, 3, 60, 5, '3 parts font 60 €. Combien dans chaque part ?'); S.vif('');
     await c19_regle(S, {max:2, mot:'part reposée', mots:'parts reposées', on:x => { D.met({trou:x ? 0 : 1, plus:Math.max(0, x - 1), cumul:x ? 3 + x : 3, tot:null}); }}, {bon:1, faux:0, but:'Une part : 20 €. Repose la part qu’on avait enlevée.', nomme:x => x ? 'Tu as reposé 2 parts. On n’en avait enlevé qu’une.' : 'Il manque encore une part.', indice:'Touche + une fois. La bande doit être entière.', montre:'La 4e part revient : 20, 40, 60, 80.'});
     const ok = await c19_q(S, {q:'Le prix d’avant est de nouveau entier. Il était de…', opts:['80 €', '75 €', '60 €'], anime:() => D.met({haut:'Le prix d’avant : 80 €'}), oui:'4 parts de 20 € : 20, 40, 60, 80.', non:x => (x === 'x1' ? '75 €, c’est 60 + 15. Mais chaque part vaut 20 €.' : '60 €, c’est après la baisse.') + ' Compte les 4 parts : 20, 40, 60, 80.'});
-    await c19_dis(S, 'Vérifie : 25 % de 80 €, c’est 20 €. Et 80 − 20 = 60.', P === 'b' ? 'Oui. Ton pari était bon. On ne calcule jamais 25 % de 60 €.' : c19_perdu(P === 'x1' ? '75 €' : '85 €', ok, '80 €', P === 'x1' ? '75 €, c’est 60 € et un quart de 60 €. Il faut un quart du prix d’avant, plus gros.' : '85 €, c’est 60 + 25. Mais 25 %, ce n’est pas 25 €.'), P !== 'b'); }),
+    await c19_dis(S, 'Vérifie : 25 % de 80 €, c’est 20 €. Et 80 − 20 = 60.', P === 'b' ? 'Oui. Ton pari était bon. Les 25 % se comptent sur le prix d’avant : 80 €.' : c19_perdu(P === 'x1' ? '75 €' : '85 €', ok, '80 €', P === 'x1' ? '75 €, c’est 60 € et un quart de 60 €. Il faut un quart du prix d’avant, plus gros.' : '85 €, c’est 60 + 25. Mais 25 %, ce n’est pas 25 €.'), P !== 'b'); }),
 
   /* Encore le prix d'avant : après −20 % (8 parts), après −50 %, après −25 %. */
   sc([], async S => { c19_vide(S, 34, 206); let D = c19_bande(S, {haut:'Le prix d’avant : ? €', base:300, n:10, trou:2, tot:'40 €'});
@@ -10659,7 +10689,7 @@ const CFN = [
     const E = c => { $('vif').className = 'gros'; S.vif(c21_c(`−${fr(1, 4)} <span class="${c ? 'c21ps' : ''}">−</span> ${fr(1, 4)}`)); }; E(0);
     await c21_quest(S, {q:'Il y a deux signes « − ». Lequel dit : « recule » ?', opts:['Celui du milieu', 'Le premier'], anime:() => E(1), oui:'Le premier dit d’où on part : sous zéro. Compter les « − », c’est seulement pour « × » et « ÷ ».', non:() => 'Le premier dit d’où on part : sous zéro. Celui du milieu dit : recule. Compter les « − », c’est seulement pour « × » et « ÷ ».'});
     c21_vide(S, 48, 204); M = c21_mob(S, {min:-2, max:2, n:4, k:-1}); c21_vif(S, `−${fr(1, 4)} + ${fr(1, 4)}`);
-    await c21_quest(S, {q:`Attention au signe du milieu. ${c21_n(1, 4)} + ${c21_f(1, 4)}, ça fait…`, opts:['0', c21_n(2, 4), c21_f(2, 4)], anime:() => M.va(0), oui:'Avec un « + », on avance. Là, oui : on tombe sur 0.', non:() => 'Au milieu, un « + » : on avance d’un pas. On tombe sur 0.'});
+    await c21_quest(S, {q:`Attention au signe du milieu. ${c21_n(1, 4)} + ${c21_f(1, 4)}, ça fait…`, opts:['0', c21_n(2, 4), c21_f(2, 4)], anime:() => M.va(0), oui:'Avec un « + », on avance. On tombe sur 0.', non:() => 'Au milieu, un « + » : on avance d’un pas. On tombe sur 0.'});
     c21_vide(S, 48, 204); M = c21_mob(S, {min:-2, max:2, n:2, k:1}); c21_vif(S, `${fr(1, 2)} − ${fr(3, 2)}`);
     await c21_trajet(S, M, -2, {but:`À toi. Pars de ${c21_f(1, 2, '.')} Recule de 3 demis.`, indice:'1 pas jusqu’à 0. Il en reste 2.', montre:'1 pas jusqu’à 0, puis 2 pas sous zéro.'});
     c21_vif(S, `${fr(1, 2)} − ${fr(3, 2)} = −1`); await c21_dis(S, 'On arrive à −1.', '1 pas pour arriver à zéro. Encore 2 demis en dessous : 1 entier.');
@@ -11063,7 +11093,7 @@ const CCA = [
   /* La même histoire, écrite avec des signes. Les cases montrent pourquoi on enlève d'abord le bout. */
   sc([], async S => { c23_vide(S); let M = c23_modele(S, {n:2, b:1, plus:true, fin:7});
     await c23_q(S, {q:'Je double un nombre. J’ajoute 1. Je trouve 7. Quel calcul dit la même chose ?', opts:['2 × ? + 1 = 7', '2 × 7 + 1 = ?', '2 + ? + 1 = 7'], anime:() => c23_vif(S, '2 × ? + 1 = 7'), oui:'2 fois le nombre caché, puis encore 1. En tout : 7. Regarde les cases.', non:r => r === 'x1' ? '7, c’est le résultat, à la fin. Le nombre caché est au début : 2 × ? + 1 = 7.' : 'Doubler, c’est « 2 fois », pas « + 2 ». Donc 2 × ? + 1 = 7.'});
-    M.met({paq:true}); await c23_dis(S, 'Les 2 cases pareilles forment un paquet. Le 1 est à part.', 'Voilà pourquoi on fait\u00a0×\u00a0avant + et −. Le + 1 vient en dernier : on le défait en premier.'); M.met({paq:false});
+    M.met({paq:true}); await c23_dis(S, 'Les 2 cases pareilles forment un paquet. Le 1 est à part.', 'Le + 1 vient après le paquet. Il vient en dernier : on le défait en premier.'); M.met({paq:false});
     await c23_q(S, {q:'Enlève le 1. Il reste 2 cases pour 6. Une case vaut…', opts:['3', '6', '4'], anime:async () => { M.met({bout:false}); await S.wait(450); M.met({v:'3'}); c23_vif(S, '2 × 3 + 1 = 7'); }, oui:'6 partagé en 2 : 3. On vérifie : 2 × 3 = 6, et 6 + 1 = 7.', non:r => r === 'x1' ? '6, ce sont les 2 cases ensemble. Une seule : 3.' : 'Essaie 4 : 2 × 4 = 8, et 8 + 1 = 9. Ce n’est pas 7. 6 partagé en 2 : 3.'});
     c23_vide(S); M = c23_modele(S, {n:3, b:2, plus:false, fin:10}); c23_vif(S, '3 × ? − 2 = 10');
     await c23_q(S, {q:'Ici, 3 fois le nombre caché, puis on enlève 2. Tu défais quoi en premier ?', opts:[{h:'− 2 : je remets 2', v:'b'}, {h:'× 3 : je partage en 3', v:'x1'}], anime:async () => { await S.wait(300); M.met({bout:false}); }, oui:'Le − 2 était le dernier. On remet 2 : 10 + 2 = 12.', non:() => '× 3 était le premier geste. On défait d’abord le dernier : − 2. On remet 2 : 10 + 2 = 12.'});
@@ -11152,7 +11182,7 @@ const c23_pont = () => Object.assign(async S => { await c23_pont1(S); c23_vide(S
 /* ───────── le Coup d'œil : seulement des formes vues dans la leçon. La raison remet toujours le bon nombre dans le calcul. ───────── */
 { const avant = oeilPourquoi; oeilPourquoi = p => p.d && p.d.c23 ? (p.pareil ? `Si : ${p.d.c23n} était le bon nombre. ` : 'Non : ') + p.d.c23 : avant(p); }
 const c23_oeil = () => { const h1 = t => String(t).replace(/(\d+)\/(\d+)/g, (_, a, b) => fr(a, b)), J = t => String(t).split(' ').reduce((L, m) => { const f = m.split('/'); if(f.length === 2) L.push([f[0], f[1]]); else if(L.length && typeof L[L.length - 1] === 'string') L[L.length - 1] += ' ' + m; else L.push(m); return L; }, []);
-  const L = [['? × 3 = 9', '3', '6', '6 × 3 = 18, c’est trop.'], ['4 × ? = 8', '2', '4', '4 × 4 = 16, c’est trop.'], ['? ÷ 4 = 2', '8', '6', '8 partagé en 4 fait 2, mais pas 6.'], ['? ÷ 2 = 5', '10', '7', '7 partagé en 2, ça ne fait pas 5.'], ['? + 1,5 = 3', '1,5', '4,5', '4,5 + 1,5 = 6, c’est trop.'], ['? + 4 = 9', '5', '13', '13 + 4 = 17, c’est trop.'],
+  const L = [['? × 3 = 9', '3', '6', '6 × 3 = 18, c’est trop.'], ['4 × ? = 8', '2', '4', '4 × 4 = 16, c’est trop.'], ['? ÷ 4 = 2', '8', '6', '6 partagé en 4, ça ne fait pas 2.'], ['? ÷ 2 = 5', '10', '7', '7 partagé en 2, ça ne fait pas 5.'], ['? + 1,5 = 3', '1,5', '4,5', '4,5 + 1,5 = 6, c’est trop.'], ['? + 4 = 9', '5', '13', '13 + 4 = 17, c’est trop.'],
     ['? − 4 = 5', '9', '1', '1 est plus petit que 4 : on ne peut pas en enlever 4.'], ['? − 0,5 = 3', '3,5', '2,5', '2,5 − 0,5 = 2, ce n’est pas assez.'], ['? × 0,5 = 3', '6', '1,5', 'La moitié de 1,5 est plus petite que 3.'], ['2 × ? + 1 = 9', '4', '5', '2 × 5 + 1 = 11, c’est trop.'], ['3 × ? − 1 = 5', '2', '3', '3 × 3 − 1 = 8, c’est trop.'],
     ['5 × ? = 3', '3/5', '5/3', '5/3 est plus grand que 1. Or 5 × 1 = 5 : déjà trop.'], ['4 × ? = 1', '1/4', '4', '4 × 4 = 16, c’est trop.'], ['2 × ? = 5', '5/2', '2/5', '2/5 est plus petit que 1. Or 2 × 1 = 2 : pas assez.']];
   const o = {q:'Le bon nombre caché ?', intro:'Un calcul, un nombre. Essaie le nombre dans le calcul. Ça marche ? C’est le bon. Prends ton temps.', oui:'Le bon', non:'Pas le bon', paires:L.flatMap(([c, bon, faux, err]) => { const juste = c.replace('?', bon), E = (t, pq) => Object.assign({type:'ecrit', txt:J(t)}, pq ? {c23:pq, c23n:h1(t)} : {});
@@ -11439,7 +11469,7 @@ const C25 = [
     await c25_regle(S, {min:0, max:300, pas:50, mot:'pour 1 cahier', aff:E, on:x => { B.met({dans:() => x ? E(x) : '?', bas:i => x ? E(x*(i + 1)) : '', b:'il faut 4,50 €'}); }}, {bon:150, faux:200, but:'D’abord, le prix d’un seul cahier. Avance avec +, jusqu’à 4,50 € pour les trois.', nomme:x => x ? `3 cahiers à ${E(x)} : ${E(3*x)}. Il faut 4,50 €. ${3*x < 450 ? 'Mets plus.' : 'Mets moins.'}` : 'C’est encore à 0. Touche +.', indice:'Regarde le nombre orange sous le dernier cahier. Il doit être 4,50 €.', montre:'1,50 €, puis 3 €, puis 4,50 €.'});
     c25_vide(S, 10, 190); B = c25_boites(S, {y:50, n:5, max:5, k:3, dans:() => '1,50 €', bas:i => i < 3 ? E(150*(i + 1)) : '?'});
     await c25_q(S, {q:'Un cahier : 1,50 €. Continue de compter. 5 cahiers coûtent…', opts:['7,50 €', '6 €', '9 €'], anime:async () => { B.met({k:4, bas:i => i < 4 ? E(150*(i + 1)) : '?'}); await S.wait(500); B.met({k:5, bas:i => E(150*(i + 1))}); }, oui:'5 fois 1 €, ça fait 5 €. 5 fois 50 centimes, ça fait 2,50 €. En tout : 7,50 €.', non:['6 €, c’est pour 4 cahiers.', '9 €, c’est pour 6 cahiers.']});
-    await c25_dis(S, 'Le prix d’un seul ouvre toutes les portes.', P === 'b' ? 'Oui. Ton pari était bon : 7,50 €.' : P === 'x1' ? 'Regarde. Ton pari : 6,50 €. Tu as ajouté 2. Mais ce sont 2 cahiers de plus, pas 2 €.' : 'Regarde. Ton pari : 22,50 €. C’est 5 fois 4,50 €. Mais 4,50 €, c’est déjà pour 3 cahiers.', P !== 'b'); }, undefined, 'pour1'),
+    await c25_dis(S, 'Avec le prix d’un seul, tu trouves tous les autres prix.', P === 'b' ? 'Oui. Ton pari était bon : 7,50 €.' : P === 'x1' ? 'Regarde. Ton pari : 6,50 €. Tu as ajouté 2. Mais ce sont 2 cahiers de plus, pas 2 €.' : 'Regarde. Ton pari : 22,50 €. C’est 5 fois 4,50 €. Mais 4,50 €, c’est déjà pour 3 cahiers.', P !== 'b'); }, undefined, 'pour1'),
 
   /* une pause, après la première partie */
   sc([], async S => { c25_vide(S, 30, 180); c25_lignes(S, ['je lis toute l’histoire', 'je relis la question', 'est-ce possible ?'], 74);
@@ -11458,7 +11488,7 @@ const C25 = [
     const P = await c25_pari(S, 'Un trajet dure 1,5 heure. C’est… Parie !', ['1 h 30', '1 h 50', '1 h 05']);
     await c25_regle(S, {max:60, pas:5, mot:'minutes', on:m => H(m, m === 60 ? '1 heure entière' : '')}, {bon:30, faux:50, but:'1,5 heure : 1 heure entière, et encore 0,5 heure. 0,5, c’est la moitié. Remplis la moitié du tour.', nomme:m => m === 0 ? 'L’horloge est vide. Touche +.' : m < 30 ? `${m} minutes : moins que la moitié du tour.` : `${m} minutes : plus que la moitié du tour.`, indice:'La moitié du tour : l’aiguille est tout en bas, sur le 6.', montre:'La moitié de 60 minutes : 30 minutes.'});
     H(30, '0,5 heure : 30 minutes'); await c25_dis(S, '1,5 heure, c’est 1 h 30.', P === 'b' ? 'Oui. Ton pari était bon.' : P === 'x1' ? 'Regarde. Ton pari : 1 h 50. Le 5 après la virgule, ce ne sont pas 50 minutes. C’est la moitié d’une heure.' : 'Regarde. Ton pari : 1 h 05. Le 5 après la virgule, ce ne sont pas 5 minutes. C’est la moitié d’une heure.', P !== 'b');
-    await c25_dis(S, 'Pourquoi ça ne marche pas de lire les minutes après la virgule ?', 'Après la virgule, on compte des parts sur 10 ou sur 100. Mais une heure est coupée en 60 minutes, pas en 100.');
+    await c25_dis(S, 'Après la virgule, ce ne sont pas des minutes. Pourquoi ?', 'Après la virgule, on compte des parts sur 10 ou sur 100. Mais une heure est coupée en 60 minutes, pas en 100.');
     c25_vide(S, 0, 240); c25_quarts(S, 0, 1);
     await c25_q(S, {q:'0,25 heure, c’est un quart d’heure. Combien de minutes ?', opts:['15 minutes', '25 minutes', '4 minutes'], anime:() => { c25_page(S, 0, 240); c25_quarts(S, 1); }, oui:'L’heure coupée en 4 : 15, 30, 45, 60. Un quart : 15 minutes.', non:['25, c’est sur 100. L’heure a 60 minutes.', 'En 4 parts, oui. Mais chaque part dure 15 minutes.']});
     await c25_q(S, {q:'Le GPS annonce 2,25 heures de route. C’est…', opts:['2 h 15', '2 h 25', '2 h 45'], anime:() => { c25_page(S, 30, 190); c25_quarts(S, 9); }, oui:'2 heures entières, et 0,25 heure : un quart d’heure. 2 h 15.', non:['25, c’est sur 100. 0,25 heure, c’est un quart de 60 minutes : 15.', '45 minutes, c’est 3 quarts : 0,75.']});
@@ -11493,7 +11523,7 @@ const C25 = [
     await c25_regle(S, {max:5, mot:'pizza', mots:'pizzas', on:PZ}, {bon:q + 1, faux:q, but:`Vous voulez ${a} parts. Chaque pizza a ${b} parts. Combien de pizzas commander ?`, nomme:n => n ? n*b < a ? `${plu(n, 'pizza')} : ${n*b} parts. Il en manque ${a - n*b}.` : `${n} pizzas : ${n*b} parts. Une pizza ne sert à rien.` : 'Aucune pizza. Touche +.', indice:`Compte de ${b} en ${b}. Arrête-toi quand il y a assez de parts pour tout le monde.`, montre:`${c25_l(b, q + 1)} : ${q + 1} pizzas.`});
     PZ(q + 1); await c25_q(S, {q:`${plu(q, 'pizza')} ne ${q > 1 ? 'suffisent' : 'suffit'} pas. Pourquoi ?`, opts:[`Il manque ${plu(r, 'part')}`, `${b} parts, c’est trop`, 'Il faut toujours une pizza de plus'], oui:`${plu(q, 'pizza')} : ${q*b} parts. Vous en voulez ${a}. On n’achète pas un morceau de pizza. Il en faut ${q + 1}.`, non:['Le nombre de parts est bon. Compte-les.', 'Pas toujours : parfois, le compte tombe juste.']});
     c25_vide(S, 0, 190); c25_rang(S.svg, '11 perles', 11, 0, 60);
-    await c25_q(S, {q:'Attention, l’inverse. Tu as 11 perles. Il en faut 4 pour un bracelet. Combien de bracelets entiers ?', opts:['2', '3', '4'], anime:() => { c25_page(S, 0, 170); c25_tas(S, [[4, '', '1 bracelet'], [4, '', '2 bracelets'], [3, 'off', 'pas assez']], 40); }, oui:'4, 8 : 2 bracelets. Il reste 3 perles : pas assez pour un autre.', non:['Pour 3 bracelets, il faudrait 12 perles.', '4, ce sont les perles d’un bracelet.']});
+    await c25_q(S, {q:'Attention, c’est le contraire. Tu as 11 perles. Il en faut 4 pour un bracelet. Combien de bracelets entiers ?', opts:['2', '3', '4'], anime:() => { c25_page(S, 0, 170); c25_tas(S, [[4, '', '1 bracelet'], [4, '', '2 bracelets'], [3, 'off', 'pas assez']], 40); }, oui:'4, 8 : 2 bracelets. Il reste 3 perles : pas assez pour un autre.', non:['Pour 3 bracelets, il faudrait 12 perles.', '4, ce sont les perles d’un bracelet.']});
     await c25_dis(S, 'Au-dessus, ou en dessous ?', 'Le compte tombe juste ? Je prends ce nombre. Sinon : pour acheter assez, l’entier du dessus. Pour fabriquer avec ce que j’ai, l’entier du dessous.');
     const MUR = (p, one) => { c25_page(S, 0, 182); for(let i = 0; i < 25; i++) S.svg.append(s('rect', {x:102 + (i % 5)*27, y:10 + Math.floor(i/5)*27, width:27, height:27, class:'c25mur' + (i < 10*p ? ' p' + Math.floor(i/10) : one && i === 0 ? ' p0' : '')})); S.svg.append(tx(170, 167, p ? c25_l(10, p) + ' carrés peints' : one ? '1 carré orange : 1 mètre carré' : '25 mètres carrés', 'etiq fh', 17)); }; c25_vide(S, 0, 182); MUR(0, true);
     await c25_dis(S, 'Un mur à peindre. Chaque carré fait 1 mètre de côté.', 'Un carré comme ça, on l’appelle 1 <b>mètre carré</b>. Sur les pots, on écrit : m².'); MUR(0);
@@ -12530,7 +12560,7 @@ const lie = {D:[], L:[], recoit:null, libre:null, pari:false, moi:false, reduit:
   recadre(){ const dessous = !lieCache.hidden || (!lieEl.hidden && !lieEl.classList.contains('cote') && lieEl.classList.contains('ouvert'));
     if(!dessous){ if(lie.crop){ lie.crop = null; sceneEl.setAttribute('viewBox', '0 0 340 300'); } return false; }
     try { const b = sceneEl.getBBox(); if(b.height > 0){ let y0 = Math.max(0, Math.floor(b.y - 12)), y1 = Math.min(300, Math.ceil(b.y + b.height + 12));
-        if(lie.crop){ y0 = Math.min(y0, lie.crop[0]); y1 = Math.max(y1, lie.crop[1]); } if(y1 - y0 < 110){ const m = (110 - (y1 - y0))/2; y0 = Math.max(0, Math.floor(y0 - m)); y1 = Math.min(300, y0 + 110); }
+        let au = false; { const P4 = q => (q || '').trim().split(/\s+/).map(Number), dv = P4(sceneEl.dataset.vb), v = P4(sceneEl.getAttribute('viewBox')); if(dv.length === 4 && dv[0] === 0 && dv[2] === 340 && dv[3] > 0){ y0 = dv[1]; y1 = dv[1] + dv[3]; lie.crop = null; au = true; }          /* la page a choisi son cadre : on le garde tel quel */ else if(v.length === 4 && v[0] === 0 && v[2] === 340 && v[3] < 300 && v[3] >= 110) lie.crop = lie.crop ? [Math.min(lie.crop[0], v[1]), Math.max(lie.crop[1], v[1] + v[3])] : [v[1], v[1] + v[3]]; } if(lie.crop){ y0 = Math.min(y0, lie.crop[0]); y1 = Math.max(y1, lie.crop[1]); } if(!au && y1 - y0 < 110){ const m = (110 - (y1 - y0))/2; y0 = Math.max(0, Math.floor(y0 - m)); y1 = Math.min(300, y0 + 110); }
         lie.crop = [y0, y1]; sceneEl.setAttribute('viewBox', `0 ${y0} 340 ${y1 - y0}`); } } catch(e){}
     return true; },
   /* si la page déborde : les vues se tassent (plus petites, sans leur nom) */
@@ -12628,7 +12658,7 @@ const lie = {D:[], L:[], recoit:null, libre:null, pari:false, moi:false, reduit:
     def.onclick = () => { delete save.lie.c[c.id]; garde(); lie.maj(); P.remove(); removeEventListener('pointerdown', dehors, true); lie.choix(); }; ok.onclick = ferme; pied.append(def, ok); P.append(pied);
     $('play').append(P); addEventListener('pointerdown', dehors, true); ok.focus(); }
 };
-new MutationObserver(() => lie.sale()).observe(sceneEl, {childList:true, subtree:true, attributes:true, attributeFilter:['class', 'transform', 'width', 'height', 'data-q', 'data-u']});
+new MutationObserver(L => { if(L.some(m => !(m.target === sceneEl && m.type === 'attributes'))) lie.sale(); }).observe(sceneEl, {childList:true, subtree:true, attributes:true, attributeFilter:['class', 'transform', 'width', 'height', 'data-q', 'data-u']});
 addEventListener('resize', () => lie.sale());
 new MutationObserver(() => lie.sale()).observe($('note'), {childList:true, characterData:true, subtree:true});
 addEventListener('keydown', e => { if(e.key !== 'Escape') return; if(lie.grand){ lie.fermeGrand(); e.stopPropagation(); } else if($('lieChoix')) $('lieChoix').remove(); });
@@ -12986,7 +13016,7 @@ function pCible(S, c, B, deux){ const sv = S.svg; let libre = true;
 function pAide(p, C, sol, niv){ const a = p.ex.a, b = p.ex.b, t = p.cible.type, n = C.n(), k = C.k();
   if(niv === 1){
     if(t !== 'tableau' && t !== 'carre' && k === 0 && p.ex.type !== 'ecrit') return 'Rien n’est pris. Regarde l’orange de l’exemple.';
-    if(t === 'droite' && n === sol.n && Math.abs(k - sol.k) === 1 && sol.k > 1 && !p.cible.labs && !p.cible.zero && (p.cible.U || 1) < 8) return 'Presque. Compte les pas, pas les traits : de 0 au premier trait, ça fait 1 pas.';
+    if(t === 'droite' && n === sol.n && Math.abs(k - sol.k) === 1 && sol.k > 1 && !p.cible.labs && !p.cible.zero && (p.cible.U || 1) < 8) return 'Presque. Compte les pas, et non les traits : de 0 au premier trait, ça fait 1 pas.';
     if(p.cible.libre && n === a && k === b && a !== b && !p.ex.txt && !p.ex.lignes) return 'Tu as inversé. Le bas dit en combien on coupe. Le haut dit combien on prend.';
     if(t === 'tableau' && (k === sol.k*10 || k*10 === sol.k)) return 'Presque. Regarde dans quelle colonne tu as mis le chiffre.';
     return p.aide1 || (p.cible.libre ? 'Pas encore. Dans l’exemple, compte : combien de parts en tout ? Combien en orange ?' : 'Pas encore. Regarde l’exemple : quelle place prend l’orange ?'); }
@@ -13123,22 +13153,22 @@ function oeil(o){ const f = async S => { const C = CH[ici.ci], neuf = () => { S.
         {q:'1 part sur 6, ça s’écrit', opts:[F(1, 6), F(6, 1), F(1, 5)], non:{1:'C’est inversé. En bas : en combien on coupe, 6. En haut : combien on prend, 1.', 2:'En bas, il faut toutes les parts, même l’orange : 6. Pas seulement les 5 autres.'}}], fin:`Tablette ou pizza : c’est ${F(1, 6)}. En bas : coupé en 6. En haut : 1 part prise.`}]),
     oeil({q:'La même fraction ?', intro:'Deux cartes. La même fraction, ou pas ? Compte toutes les parts, puis les parts orange.', paires:c01_paires()})],
   parts:[c02_pont([
-    {ex:{type:'barre', a:3, b:5, c02:'seule'}, cible:{type:'droite', libre:true, c02:true}, exact:true, dis:'Place la même quantité sur la droite. D’abord, coupe le chemin avec +. Puis touche l’endroit où tu t’arrêtes.',
+    {ex:{type:'barre', a:3, b:5, c02:'seule'}, cible:{type:'droite', libre:true, c02:true}, exact:true, dis:'Place la même quantité que la tablette, sur la droite. D’abord, coupe le chemin avec +. Puis touche l’endroit où tu t’arrêtes.',
       phrases:[{q:'Les 3 parts orange, sur la droite, ce sont', opts:['3 pas depuis 0', '5 pas depuis 0', '3 pas depuis 1'], non:{1:'5, ce sont toutes les parts : ça mène à 1. L’orange, c’est 3 parts : 3 pas.', 2:'On part toujours de 0. 3 parts : 3 pas depuis 0.'}},
         {q:'La tablette entière, sur la droite, c’est', opts:['de 0 à 1', 'de 0 à 5', 'de 0 à 3'], non:{1:'Il y a 5 pas, oui. Mais au bout, on est à 1 : 1 tablette entière.', 2:'De 0 à la fin de l’orange, ce n’est pas toute la tablette. La tablette entière va jusqu’à 1.'}}], fin:`Tablette ou droite : c’est ${F(3, 5)}.`},
     {ex:{type:'barre', a:5, b:3, c02:'pont'}, cible:{type:'droite', libre:true, U:2, c02:true}, exact:true, dis:'Plus qu’une tablette ! Place la quantité sur la droite. D’abord, coupe avec +. Puis touche l’endroit où tu t’arrêtes.', 
       phrases:[{q:'5 parts, quand une tablette en a 3, ça mène', opts:['après 1', 'avant 1', 'pile sur 1'], non:'3 parts font 1 tablette entière. Il y en a 5 : on dépasse 1.'},
         {q:'Sur la droite, de 0 à 1, il y a', opts:['3 pas', '6 pas', '5 pas'], non:{1:'6, c’est pour les 2 tablettes. De 0 à 1, il y a une seule tablette, coupée en 3 : 3 pas.', 2:'5, ce sont les parts orange. De 0 à 1, il y a une seule tablette, coupée en 3 : 3 pas.'}}], fin:`${F(5, 3)} : 1 tablette entière, et encore ${F(2, 3)}.`}]),
-    oeil({q:'La même quantité ?', intro:'Deux cartes. Imagine que tous les entiers ont la même taille : la tablette, la pizza, la droite de 0 à 1. La même quantité, ou pas ?', paires:c02_paires()})],
+    oeil({q:'La même quantité ?', intro:'Deux cartes. Tablette, pizza, droite de 0 à 1 : chaque entier compte pour 1, même si son dessin est plus petit. La même quantité, ou pas ?', paires:c02_paires()})],
   egal:[c03_pont([
-    {ex:{type:'barre', a:1, b:2, c03:true}, cible:{type:'droite', n:10, c03:'De 0 à 1 : 10 pas. 1, c’est la tablette entière.'}, dis:'La droite est coupée en 10. Place la même quantité.', aide1:'Pas encore. La moitié de la tablette est orange. Il y a 10 pas de 0 à 1. La moitié de 10 pas ?', aide2:'10 pas en tout. 5 d’un côté, 5 de l’autre. La moitié : 5 pas depuis 0.',
+    {ex:{type:'barre', a:1, b:2, c03:true}, cible:{type:'droite', n:10, c03:'De 0 à 1 : 10 pas. 1, c’est la tablette entière.'}, dis:'La droite est coupée en 10. Place la même quantité que la tablette.', aide1:'Pas encore. La moitié de la tablette est orange. Il y a 10 pas de 0 à 1. La moitié de 10 pas ?', aide2:'10 pas en tout. 5 d’un côté, 5 de l’autre. La moitié : 5 pas depuis 0.',
       trait:'\u00a0',
       phrases:[{q:`${F(5, 10)} sur la droite, c’est`, mot:'la moitié', opts:['pile la moitié du chemin', 'plus que la moitié', 'moins que la moitié'], non:'De 0 à 1, il y a 10 pas. Tu en as fait 5 : la moitié du chemin. Regarde le trait : la tablette s’arrête au même endroit.'},
         {q:'Dans 1 demi, il y a', opts:['5 dixièmes', '2 dixièmes', '10 dixièmes'], recoupe:5, non:{1:'Regarde la tablette : je l’ai recoupée en 10. 2, c’est le nombre de demis. Dans un demi, compte l’orange : 5 parts.', 2:'Regarde la tablette : je l’ai recoupée en 10. 10, c’est toute la tablette. Dans un demi, compte l’orange : 5 parts.'}}], fin:`${F(1, 2)} = ${F(5, 10)}. Deux noms, un seul endroit.`},
     {ex:{type:'pizza', a:3, b:4, c03:true}, cible:{type:'barre', n:8, c03q:2}, dis:'La pizza : trois quarts en orange. Prends aussi trois quarts de la tablette. Elle est coupée en 8.', aide1:'Pas encore. J’ai entouré les 4 quarts de la tablette : 2 petites parts dans chacun. Il faut 3 quarts.', aide2:'1 quart : 2 parts. 3 quarts : 2, 4, 6. Prends 6 parts.',
       phrases:[{q:'Dans 1 quart, il y a', opts:['2 huitièmes', '4 huitièmes', '1 huitième'], recoupe:2, non:{1:'Regarde la pizza : j’ai recoupé chaque quart en 2. 4 huitièmes, c’est la moitié. Dans un quart, il y en a 2.', 2:'Regarde la pizza : j’ai recoupé chaque quart en 2. Dans un quart, il y a 2 huitièmes.'}},
         {q:`${F(3, 4)}, en huitièmes, ça fait`, opts:[F(6, 8), F(3, 8), F(4, 8)], non:'3 quarts, avec 2 huitièmes dans chacun : 2, 4, 6. Ça fait 6 huitièmes.'}], fin:`${F(3, 4)} = ${F(6, 8)}. Trois quarts de la pizza, trois quarts de la tablette : la même part de l’entier.`}]),
-    oeil({intro:'Deux cartes. Imagine que tous les entiers ont la même taille : la tablette, la pizza, la droite de 0 à 1. La même quantité, ou pas ?', paires:c03_paires()})],
+    oeil({intro:'Deux cartes. Tablette, pizza, droite de 0 à 1 : chaque entier compte pour 1, même si son dessin est plus petit. La même quantité, ou pas ?', paires:c03_paires()})],
   comparer:[pont([
     {paires:[{ex:{type:'barre', a:2, b:3}, cible:{type:'droite', n:3}, dis:'Place la tablette 1 sur la droite 1.'}, {ex:{type:'barre', a:3, b:4}, cible:{type:'droite', n:4}, dis:'Place la tablette 2 sur la droite 2.'}],
       phrases:[{q:'Sur une droite, le plus grand est', opts:['le plus à droite', 'le plus à gauche', 'celui du haut'], non:'On avance depuis 0. Celui qui va le plus loin est le plus grand : le plus à droite.'},
@@ -13149,7 +13179,7 @@ function oeil(o){ const f = async S => { const C = CH[ici.ci], neuf = () => { S.
     oeil({grand:true, pool:[[1, 2], [1, 3], [2, 3], [1, 4], [3, 4], [2, 5], [3, 5], [4, 5], [3, 8], [5, 8], [7, 8], [5, 6]], types:['barre', 'pizza', 'droite'], lisse:true, equiv:true, min:.08, max:.3,
       pieges:[{g:{type:'barre', a:3, b:4, n:4}, d:{type:'barre', a:3, b:5, n:5}}, {g:{type:'pizza', a:2, b:4, n:4}, d:{type:'droite', a:1, b:2, n:2}, pareil:true}]})],
   virgule:[pont([
-    {ex:{type:'barre', a:17, b:10}, cible:{type:'droite', n:10, U:2, labs:['0', '1', '2'], c05:[10, 17]}, dis:'Place la même quantité sur la ligne.', nom:'1,7',
+    {ex:{type:'barre', a:17, b:10}, cible:{type:'droite', n:10, U:2, labs:['0', '1', '2'], c05:[10, 17]}, dis:'Place la même quantité que les tablettes, sur la ligne.', nom:'1,7',
       aide1:'Pas encore. La première tablette est toute orange : va d’abord au 1. Puis compte les parts orange de l’autre.', aide2:'Va au 1 : c’est 10 petits pas. Puis avance encore de 7 : 17.',
       phrases:[{q:'Ce point s’appelle 1,7. Il est', opts:['entre 1 et 2', 'entre 0 et 1', 'entre 7 et 8'], non:{1:'Entre 0 et 1, il n’y a aucune unité entière. Ici, 1 tablette est toute orange : on a dépassé 1.', 2:'Le 7 est après la virgule : ce sont 7 dixièmes, de petites parts. L’unité entière, c’est le 1. Donc entre 1 et 2.'}},
         {q:'Le 7 de 1,7, ce sont', opts:['7 dixièmes', '7 unités entières', '7 dizaines'], non:{1:'7 unités, ce serait 7 tablettes entières. Ici, il n’y en a qu’une. Et 7 dixièmes.', 2:'Une dizaine : 10 tablettes entières. Un dixième : une petite part. Ici, 7 petites parts.'}}], fin:'1,7 : 1 unité entière, et encore 7 dixièmes.'},
@@ -13296,7 +13326,7 @@ function oeil(o){ const f = async S => { const C = CH[ici.ci], neuf = () => { S.
   brevet:[c24_pont(C24_PONT), c24_oeil()],
   /* ───────── les 4 chapitres ajoutés ───────── */
   mixte:[c11_pont(pont([
-    {ex:{type:'barre', a:10, b:3}, cible:{type:'droite', n:3, U:4}, sol:{n:3, k:10}, nom:'10/3', dis:'Place la même quantité sur la droite. Un petit pas, c’est un tiers.', aide1:'Il faut autant de petits pas que de tiers orange. Compte-les dans l’exemple.', aide2:'10 tiers orange : 10 petits pas depuis 0.',
+    {ex:{type:'barre', a:10, b:3}, cible:{type:'droite', n:3, U:4}, sol:{n:3, k:10}, nom:'10/3', dis:'Place la même quantité que les tablettes, sur la droite. Un petit pas, c’est un tiers.', aide1:'Il faut autant de petits pas que de tiers orange. Compte-les dans l’exemple.', aide2:'10 tiers orange : 10 petits pas depuis 0.',
       phrases:[{q:'Dans 10 tiers, il y a', opts:['3 entiers et 1 tiers', '10 entiers', '1 entier et 3 tiers'], non:{1:'Un tiers n’est pas un entier : il en faut 3 pour faire 1 entier. 3, 6, 9 : 3 entiers. Il reste 1 tiers.', 2:'Tu as échangé les deux. 3, 6, 9 : ça fait 3 entiers. Il reste 1 tiers.'}},
         {q:`${F(10, 3)} est entre les gros nombres`, opts:['3 et 4', '10 et 11', '2 et 3'], non:{1:'10, ce sont des tiers. Regarde le point : juste après 3.', 2:'Il y a 3 entiers, et encore un morceau. Regarde le point : juste après 3.'}}], fin:`<span class="nw">${F(10, 3)} = 3 + ${F(1, 3)}.</span>`},
     {tag:'L’écriture', ex:V(E(['3 +', [1, 4]], 13, 4), Bv(1, 1), Bv(1, 1), Bv(1, 1), Bv(1, 4)), cible:{type:'droite', n:4, U:4}, sol:{n:4, k:13}, nom:'13/4', dis:'Place ce nombre sur la droite. Un petit pas, c’est un quart.', aide1:'3 entiers : va d’abord au 3. Puis 1 quart de plus.', aide2:'3 entiers : 12 petits pas. Et encore 1 : 13.',
@@ -13414,7 +13444,7 @@ function aideBouton(cls){ const b = h('button', {class:'aideB' + (cls ? ' ' + cl
     /* ── la leçon : les vues liées ── */
     ['#lieLien', el => el.classList.contains('seules') ? 'Libre' : 'Lié', el => el.classList.contains('seules') ? 'Libre : sur cette page, la leçon ne donne pas de nombre à suivre. Les vues bougent seules. Touche-les pour essayer.' : 'Lié : les vues suivent le dessin de la leçon. Touche pour couper le lien, et régler les vues toi-même.'],
     ['#liePlus', 'Vues', 'Choisis les vues proposées dans ce chapitre : pizza, tablette, droite, tableau…'],
-    ['.finbas', 'La suite', 'La liste continue plus bas. Touche : elle descend.'], ['.arv[data-p]', 'Une idée à revoir', 'Touche la ligne : tu retournes à la page de cette idée.'], ['[data-tout]', 'Voir les autres idées', 'Montre toutes les idées à revoir, chacune avec sa page.'], ['.bilanP', 'Autres paires', 'Montre les autres paires ratées, 3 par 3.'], ['#lieCache', el => mot(el), 'Montre le même nombre avec un autre dessin. Tu n’es pas obligé.'],
+    ['.finbas', 'La suite', 'La liste continue plus bas. Touche : elle descend.'], ['.arv[data-p]', 'Une idée à revoir', 'Touche la ligne : tu retournes à la page de cette idée.'], ['[data-tout]', 'Voir les autres idées', 'Montre toutes les idées à revoir, chacune avec sa page.'], ['.bilanP', 'Autres paires', 'Montre les autres paires ratées, 3 par 3.'], ['#revoir', 'Revoir', 'Rejoue ce que le dessin vient de faire. Touche l’écran pour l’arrêter.'], ['#lieCache', el => mot(el), 'Montre le même nombre avec un autre dessin. Tu n’es pas obligé.'],
     ['#lieDock .dv', el => 'La vue « ' + mot(el) + ' »', 'Ouvre ou referme cette vue. Une vue montre le même nombre que la leçon, d’une autre façon.'],
     ['#lieChoix .tout', el => 'La vue « ' + (mot(el.querySelector('.tnom') || el)) + ' »', 'Coche-la pour la proposer dans ce chapitre. Décoche-la pour l’enlever.'],
     ['#lieChoix button', el => lab(el), 'Ferme cette liste. Tes choix sont gardés.'],
@@ -14010,6 +14040,53 @@ function bilNom(p, nom){ const E = [p.g, p.d].filter(sp => sp.type === 'ecrit');
     new MutationObserver(demande).observe(document.documentElement, {attributes:true, attributeFilter:['class']}); } }
 /* « stop » est le signal interne « cette page a été quittée » : ce n'est pas une erreur, il ne doit pas s'afficher comme telle dans la console. */
 addEventListener('unhandledrejection', e => { if(e.reason === 'stop') e.preventDefault(); });
+/* 30/12 — à « Continuer », le dessin s'affichait d'abord dans un grand cadre vide, puis le cadre se resserrait 80 ms plus tard (un saut à chaque page).
+   Cause : la puce « Voir un autre dessin » se mettait à jour 20 ms après le rangement, et le rangement ne repassait qu'à l'écho suivant.
+   Maintenant : si cette mise à jour change ce qui est affiché, la page est rangée tout de suite, dans le même geste. (Le rangement, lui, fait d'abord la mise à jour en attente : voir ch91.py.) */
+{ const maj1 = lie.maj, rc = e => { const q = e.getBoundingClientRect(); return Math.round(q.top) + ':' + Math.round(q.height); },
+    vu = () => { try { const c = document.getElementById('lieCache'); return [document.getElementById('lie').hidden, c.hidden, c.dataset.t, c.className, rc($('scene')), rc($('ask')), rc($('note')), rc($('ans')), $('play').className, $('milieu').className, $('ans').className].join('|'); } catch(e){ return ''; } };
+  /* si la mise à jour des vues a déplacé quoi que ce soit, le rangement complet repasse tout de suite : un seul résultat possible, celui du rangement */
+  lie.maj = function(){ const jouer = ici.ecran === 'play', a = jouer ? vu() : '', r = maj1.apply(lie, arguments); /* vues ouvertes dans la leçon : cette mise à jour fait elle-même tout le rangement, on n'y touche pas */ try { if(jouer && lie.serre && document.getElementById('lie').hidden && vu() !== a) lie.serre(); } catch(e){} return r; }; }
+/* 30/12 — « Revoir » : rejouer ce que le dessin vient de faire tout seul, sans refaire la page. Vaut pour toutes les pages des 25 chapitres.
+   Comment : après chaque geste, on garde une copie du dessin, puis la liste de tout ce qui y change (avec l'heure). Si le dessin a bougé un moment,
+   une puce « Revoir » se pose dans un coin libre du cadre. Elle rejoue la liste dans le vrai dessin (mêmes couleurs, mêmes glissements), puis remet le dessin d'aujourd'hui.
+   La puce est posée par-dessus le cadre : elle ne pousse rien, la page ne bouge pas quand elle arrive. */
+{ const sv = $('scene'), K = $('cadre'), ID = new WeakMap(); let nid = 0, rec = null, pret = null, jeu = null, tCalme = 0;
+  const idDe = n => { let i = ID.get(n); if(!i){ i = ++nid; ID.set(n, i); } return i; };
+  const marche = r => { const w = document.createTreeWalker(r, 5), L = [r]; let n; while((n = w.nextNode())) L.push(n); return L; };          // 5 : les balises et les textes
+  const copie = n => ({c:n.cloneNode(true), ids:marche(n).map(idDe)});
+  const bt = h('button', {id:'revoir', type:'button', 'aria-label':'Revoir ce que le dessin vient de faire'}, s('svg', {viewBox:'0 0 24 24', 'aria-hidden':'true'}, s('path', {d:'M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5'})), h('b', null, 'Revoir')); bt.hidden = true; K.append(bt);
+  const cache = () => { pret = null; bt.hidden = true; };
+  /* le coin où la puce recouvre le moins le dessin : bas-gauche, haut-gauche, haut-droite, bas-droite (un fond qui prend presque tout le cadre ne compte pas) */
+  const pose = () => { const R = sv.getBoundingClientRect(), fond = R.width*R.height*.85, c = $('lieCache'), F = [...sv.querySelectorAll('text,rect,circle,path,line,ellipse,polygon,polyline,image,use')].map(e => e.getBoundingClientRect()).filter(r => r.width*r.height > 0 && r.width*r.height < fond); if(c && !c.hidden) F.push(c.getBoundingClientRect());
+    let mieux = '', min = Infinity; for(const coin of ['', 'hg', 'hd', 'bd']){ bt.className = coin; const b = bt.getBoundingClientRect(); let a = 0; for(const r of F){ const w = Math.min(r.right, b.right + 2) - Math.max(r.left, b.left - 2), hh = Math.min(r.bottom, b.bottom + 2) - Math.max(r.top, b.top - 2); if(w > 0 && hh > 0) a += w*hh; } if(a < min){ min = a; mieux = coin; } if(!a) break; } bt.className = mieux; };
+  const montre = () => { bt.hidden = false; try { pose(); } catch(e){ bt.className = ''; } };
+  const debut = () => { if(jeu) return; clearTimeout(tCalme); rec = ici.ecran === 'play' ? {t0:performance.now(), base:copie(sv), ops:[], plein:false} : null; if(ici.ecran !== 'play') cache(); };
+  /* le dessin s'est calmé : s'il a vraiment bougé (au moins 5 temps, sur plus de 0,6 s), on propose de le revoir */
+  const calme = () => { if(!rec || jeu || ici.ecran !== 'play') return; const O = rec.ops; if(O.length < 4) return; const temps = new Set(O.map(o => Math.round(o.t/40))); if(temps.size < 5 || O[O.length - 1].t - O[0].t < 600) return; pret = {base:rec.base, ops:O.slice()}; montre(); };
+  const obs = new MutationObserver(L => { if(jeu || !rec || rec.plein) return; const t = performance.now() - rec.t0, neufs = new Set();
+    for(const m of L){ if(m.type === 'attributes'){ if(m.target === sv && m.attributeName !== 'viewBox') continue; rec.ops.push({t, k:'a', id:idDe(m.target), n:m.attributeName, v:m.target.getAttribute(m.attributeName)}); }
+      else if(m.type === 'characterData') rec.ops.push({t, k:'c', id:idDe(m.target), v:m.target.data});
+      else { m.removedNodes.forEach(n => rec.ops.push({t, k:'-', id:idDe(n)})); m.addedNodes.forEach(n => { if(n.nodeType !== 1 && n.nodeType !== 3 || neufs.has(n)) return; marche(n).forEach(x => neufs.add(x)); const c = copie(n); rec.ops.push({t, k:'+', id:idDe(m.target), av:m.nextSibling ? idDe(m.nextSibling) : 0, c:c.c, ids:c.ids}); }); } }
+    if(rec.ops.length > 6000) rec.plein = true; /* un simple recadrage (la page se range, l'aide s'ouvre) ne périme pas la redite ; un vrai changement du dessin, si */ if(pret && L.some(m => !(m.target === sv && m.type === 'attributes'))) cache(); clearTimeout(tCalme); tCalme = setTimeout(calme, 600); });
+  obs.observe(sv, {subtree:true, childList:true, attributes:true, characterData:true});
+  const stop = () => { if(!jeu) return; const J = jeu; cancelAnimationFrame(J.raf); clearTimeout(J.fin); sv.textContent = ''; sv.append(J.vivants); J.vb === null ? sv.removeAttribute('viewBox') : sv.setAttribute('viewBox', J.vb); J.st === null ? sv.removeAttribute('style') : sv.setAttribute('style', J.st); K.classList.remove('rejoue'); obs.takeRecords(); jeu = null; if(lie.revoir.du){ lie.revoir.du = false; try { lie.serre(); } catch(e){} obs.takeRecords(); } };
+  const joue = () => { if(!pret || jeu) return; const P = pret, r = sv.getBoundingClientRect(), J = jeu = {vivants:document.createDocumentFragment(), vb:sv.getAttribute('viewBox'), st:sv.getAttribute('style'), raf:0, fin:0}, M = new Map();
+    try { speechSynthesis.cancel(); } catch(e){}
+    K.classList.add('rejoue'); sv.style.width = r.width + 'px'; sv.style.height = r.height + 'px'; sv.style.maxHeight = 'none'; while(sv.firstChild) J.vivants.append(sv.firstChild);
+    const B = P.base.c.cloneNode(true), LB = marche(B); P.base.ids.forEach((id, k) => M.set(id, k ? LB[k] : sv)); const vb = B.getAttribute('viewBox'); if(vb) sv.setAttribute('viewBox', vb); while(B.firstChild) sv.append(B.firstChild);
+    const fais = o => { const n = M.get(o.id); if(!n) return; try {
+        if(o.k === 'a'){ o.v === null ? n.removeAttribute(o.n) : n.setAttribute(o.n, o.v); } else if(o.k === 'c') n.data = o.v; else if(o.k === '-'){ if(n !== sv) n.remove(); }
+        else { const c = o.c.cloneNode(true), Lc = marche(c); o.ids.forEach((id, i) => M.set(id, Lc[i])); const av = o.av && M.get(o.av); n.insertBefore(c, av && av.parentNode === n ? av : null); } } catch(e){} };
+    /* les heures : comme en vrai, mais un silence de plus de 1,2 s est ramené à 1,2 s */
+    const T = []; let d = 450; P.ops.forEach((o, i) => { if(i) d += Math.min(1200, o.t - P.ops[i - 1].t); T.push(d); }); let k = 0; const t0 = performance.now();
+    const pas = () => { if(jeu !== J) return; const t = performance.now() - t0; while(k < T.length && T[k] <= t) fais(P.ops[k++]); if(k < T.length) J.raf = requestAnimationFrame(pas); else J.fin = setTimeout(stop, 900); }; J.raf = requestAnimationFrame(pas); };
+  bt.onclick = () => { if(bt.dataset.stop){ delete bt.dataset.stop; return; } joue(); };
+  /* un geste, n'importe où : s'il y a une redite en cours, elle s'arrête. Sur le dessin ou sur la puce, ce geste ne fait que l'arrêter. */
+  addEventListener('pointerdown', e => { if(!jeu) return; const sur = e.target.closest && (e.target.closest('#revoir') ? 1 : e.target.closest('#scene') ? 2 : 0); stop(); if(sur === 1) bt.dataset.stop = '1'; if(sur){ e.stopPropagation(); if(sur === 2) e.preventDefault(); } }, true);
+  let tDeb = 0; const geste = e => { if(e.target.closest && e.target.closest('#revoir')) return; const m = performance.now(); if(m - tDeb < 60) return; tDeb = m; debut(); };
+  addEventListener('pointerup', geste, true); addEventListener('click', geste, true); addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' ') geste(e); }, true);
+  lie.revoir = {joue, stop, pret:() => !!pret, enJeu:() => !!jeu, debut}; }
 
 if(TEST) Object.assign(window.__P, {OUTILS, fenOutil, fermeOutil, ouverts, range, etats, FE, suis, modeF, POUR, vue:t => { vueTable = !!t; range(); }});
 try { window.claude?.hot?.snapshot?.(() => ({ecran:ici.ecran, ci:ici.ci, i:ici.i, cid:CH[ici.ci] && CH[ici.ci].id, pid:CH[ici.ci] && CH[ici.ci].scenes[ici.i] ? CH[ici.ci].scenes[ici.i].id : 'defi', table:vueTable, outils:ouverts.map(o => ({id:o.id, lieu:o.lieu})), etats, feuille:{etat:FE.etat, h:FE.h, actif:FE.actif}})); } catch(e){}

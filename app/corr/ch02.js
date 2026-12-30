@@ -1,6 +1,7 @@
 /* ───────── outils du chapitre 2 (les gestes et les mots viennent du chapitre 1 : c01_…) ───────── */
 const c02_css = () => { c01_css(); if($('c02css')) return; document.head.append(h('style', {id:'c02css'}, `
 .c02rond{fill:#fff;stroke-width:2;pointer-events:none} .c02rond.b{stroke:var(--bas)} .c02rond.h{stroke:var(--haut)} .c02n{font-family:var(--corps);font-weight:700;text-anchor:middle;pointer-events:none} .c02n.b{fill:var(--bas)} .c02n.h{fill:var(--haut)}
+.c02bon{pointer-events:none} .c02bon path{fill:none;stroke:var(--encre);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round} .c02bon circle{fill:var(--encre)} .c02bon path.halo{stroke:#fff;stroke-width:7.5} .c02bon circle.halo{fill:#fff;stroke:#fff;stroke-width:4} .c02tr{stroke:var(--bas);stroke-width:7;stroke-linecap:round;opacity:.45;pointer-events:none}
 .c02fil{stroke:var(--doux);stroke-width:2;stroke-dasharray:3 4} .c02vol{pointer-events:none;transition:transform .8s ease-in-out} .c02vol .corps{fill:var(--pris)}
 .c02pose .bouteille .part:not(.pris) .corps{fill:var(--papier,#fff);fill-opacity:.01} .c02mi{stroke:var(--doux);stroke-width:2;stroke-dasharray:5 4;pointer-events:none}
 .c02paire{display:flex;align-items:center;gap:12px;margin-top:6px} .c02paire svg{flex:none} .c02cas{display:block;font-weight:700}`)); };
@@ -9,6 +10,16 @@ const c02_neuf = S => { S.vide(); c02_pose(S); };
 /* poser la question ; ratée, la même idée revient avec d'autres nombres : il la refait seul */
 const c02_encore = async (S, cas, f) => { for(let i = 0; i < cas.length; i++){ if(i) c02_neuf(S); if(await f(cas[i], i)) return true; } return false; };
 /* compter des parts sur le dessin : rond bleu = le bas, rond orange = le haut */
+/* le bonhomme qui marche sur la droite. Un pas du bonhomme = une tranche de la droite : le pied de devant part d'un trait et se pose sur le trait suivant,
+   le corps suit, le pied de derrière le rejoint. Les jambes s'allongent pendant l'enjambée (c'est un dessin, pas un vrai squelette). Pieds en (x, y). */
+const c02_marcheur = (x, y) => { const mk = c => [s('path', {class:c}), s('circle', {class:c, r:6})], [ph, ch] = mk('halo'), [pt, ct] = mk(''), g = s('g', {class:'c02bon'}, ph, ch, pt, ct), r1 = v => Math.round(v*10)/10;
+  const pose = (dev, yd, der, yr) => { const hx = (dev + der)/2, e = Math.abs(dev - der)/2, hy = y - Math.max(10, Math.min(22, Math.sqrt(Math.max(0, 676 - e*e)))),
+      ec = Math.max(0, 4 - e), d = `M${r1(hx)} ${r1(hy)}L${r1(dev + ec)} ${r1(yd)}M${r1(hx)} ${r1(hy)}L${r1(der - ec)} ${r1(yr)}M${r1(hx)} ${r1(hy)}V${r1(hy - 16)}M${r1(hx - 7)} ${r1(hy - 10)}H${r1(hx + 7)}`;
+    [ph, pt].forEach(q => q.setAttribute('d', d)); [ch, ct].forEach(q => { q.setAttribute('cx', r1(hx)); q.setAttribute('cy', r1(hy - 22)); }); };
+  pose(x, y, x, y);
+  return {g, async pas(S, a, b){ const N = 8, leve = v => y - 9*Math.sin(Math.PI*v);
+      for(let k = 1; k <= N; k++){ await S.wait(34); const v = k/N; pose(a + (b - a)*v, leve(v), a, y); }          // le pied de devant va se poser sur le trait suivant
+      for(let k = 1; k <= N; k++){ await S.wait(34); const v = k/N; pose(b, y, a + (b - a)*v, leve(v)); } }}; };          // le pied de derrière le rejoint
 const c02_num = (S, L, sorte) => { const g = s('g'); L.forEach((q, i) => g.append(s('circle', {cx:q.cx, cy:q.cy, r:13, class:'c02rond ' + sorte}), s('text', {x:q.cx, y:q.cy + 6, 'font-size':17, class:'c02n ' + sorte}, String(i + 1)))); S.svg.append(g); return g; };
 /* les parts qu'il n'a pas prises, avec leur couleur : « jaunes » pour une pizza, « marron » pour une tablette, « vides » pour une bouteille */
 const c02_reste = o => /pizza/.test(o) ? 'jaunes' : /tablette/.test(o) ? 'marron' : 'vides';
@@ -176,7 +187,7 @@ const C2 = [
     await quest(S, {q:`${a} ${PL(b)}, c’est 1 pizza entière et…`, opts:trois(Maj(nom(r, b)), Maj(nom(a, b)), Maj(nom(b, b)), Maj(nom(1, b))).map((x, i) => ({h:x, v:i ? 'x' + i : 'b'})), apres:() => { c02_num(S, M.F[1].parts.filter(q => q.classList.contains('pris')), 'h'); },
       oui:`${b} ${PL(b)} font la pizza 1. Il en reste ${r} dans la pizza 2.`, non:() => `La pizza 1 prend déjà ${b} ${PL(b)}. Compte l’orange de la pizza 2 : ${r}.`});
     c02_neuf(S); const T = unites({forme:'barre', U:2, n:b2, box:{x:20, y:10, w:300, h:200}}); cadre(S, 4, 216); S.svg.append(T.g); T.colorie(a2); const A = c02_ecris(S, a2, b2, {quoi:'une tablette', U:2});
-    await c02_ecrisEssai(S, A, 'Deux tablettes. Quelle fraction d’<b>une</b> tablette est orange ? Écris-la.'); c01_outils(); S.vif(c01_leg(a2, b2, nom(a2, b2))); c02_num(S, c02_pris(T), 'h');
+    await c02_ecrisEssai(S, A, 'Compte tout l’orange des deux tablettes. C’est quelle fraction d’<b>une</b> tablette ? Écris-la.'); c01_outils(); S.vif(c01_leg(a2, b2, nom(a2, b2))); c02_num(S, c02_pris(T), 'h');
     S.ask(`${Maj(nom(a2, b2))}.`); S.note(`Oui. Chaque tablette est coupée en ${b2} : le bas reste ${b2}. En haut : ${a2} parts orange en tout.`); await S.suite(); c01_net(); S.vif('');
     await quest(S, {q:`${Maj(nom(a2, b2))} de tablette, c’est…`, opts:[{h:`1 tablette et ${nom(r2, b2)}`, v:'b'}, {h:`${a2} tablettes`, v:'x'}, {h:'Moins qu’une tablette', v:'y'}],
       oui:`${b2} ${PL(b2)} font la tablette 1. Et ${nom(r2, b2)} de plus.`, non:q => q === 'x' ? `${a2}, ce sont des parts. ${b2} ${PL(b2)} font 1 tablette. Il reste ${nom(r2, b2)}.` : `La tablette 1 est toute orange : ça fait déjà 1. Et il y a encore ${nom(r2, b2)}.`});
@@ -226,7 +237,10 @@ const C2 = [
     S.svg.append(L); for(const [i, t] of [[0, '0'], [n, '1']]){ L.append(s('line', {x1:px(i, n), y1:188, x2:px(i, n), y2:212, class:'tmaj'}), tx(px(i, n), 234, t, 'etiq', 20), s('line', {x1:px(i, n), y1:130, x2:px(i, n), y2:184, class:'c02fil'})); await S.wait(450); }
     S.ask('Au début de la tablette : 0. Au bout : 1.'); S.note('0, c’est rien du tout. 1, c’est 1 tablette entière. Cette ligne avec des nombres s’appelle <b>la droite</b>.'); await S.suite(); c01_net();
     for(let i = 1; i < n; i++){ L.append(s('line', {x1:px(i, n), y1:130, x2:px(i, n), y2:184, class:'c02fil'}), s('line', {x1:px(i, n), y1:194, x2:px(i, n), y2:206, class:'tmin'})); await S.wait(450); }
-    c02_num(S, F.parts.map((q, i) => ({cx:px(i + .5, n), cy:182})), 'b'); S.ask('Chaque part de la tablette devient un pas sur la droite.'); S.note(`${n} parts dans la tablette : ${n} pas de 0 à 1.`); await S.suite();
+    /* un bonhomme part de 0 et marche : un pas par part. Chaque pas couvre une tranche de la droite (elle se colore), d'un trait au suivant, et reçoit son numéro. */
+    S.ask('Chaque part de la tablette devient un pas sur la droite.'); const B = c02_marcheur(px(0, n), 198), T = s('g'), rr = Math.min(13, 139/n - 7); L.append(T, B.g); await S.wait(600);
+    for(let i = 1; i <= n; i++){ await B.pas(S, px(i - 1, n), px(i, n)); T.append(s('line', {x1:px(i - 1, n) + 3, y1:200, x2:px(i, n) - 3, y2:200, class:'c02tr'}), s('circle', {cx:px(i - .5, n), cy:226, r:rr, class:'c02rond b'}), s('text', {x:px(i - .5, n), y:rr > 11 ? 232 : 231, 'font-size':rr > 11 ? 17 : 14, class:'c02n b'}, String(i))); await S.wait(320); }
+    S.note(`${n} parts dans la tablette : ${n} pas de 0 à 1.`); await S.suite();
     c02_neuf(S); cadre(S, 50, 246); $('vif').className = 'gros'; const A = ligne(S, {max:1, n, barre:true, but:k, lire:pas}); A.pont = true;
     await essaie(S, A, {but:`À toi. Prends ${k} parts : glisse la flèche de ${k} pas.`, ...c02_aide(S, A, n, 200, () => `Tu as avancé de ${A.i()} pas. Il en faut ${k}. Compte les pas bleus depuis 0.`), montre:`${k} pas depuis 0 : ${k} parts orange.`});
     await quest(S, {q:'Où es-tu sur la droite ?', opts:[{h:'À ' + fr(k, n), v:'b'}, {h:'À ' + fr(n, k), v:'x'}, {h:'À ' + k, v:'y'}], oui:`De 0 à 1 : ${n} pas. Tu en as fait ${k}. Tu es à ${frp(k, n, '.')}`, non:r => r === 'x' ? `C’est inversé. En bas : le nombre de pas de 0 à 1, ${n}. En haut : les pas que tu as faits, ${k}.` : `À ${k}, il y aurait ${k} tablettes entières. Ici, tu n’es pas encore à 1. Tu as fait ${k} pas sur ${n}.`});
@@ -258,7 +272,7 @@ const D2 = [
     return qcm(S, {avant(){}, garde:true, q:`Le ${haut ? 'numérateur' : 'dénominateur'} de ${frp(a, b, ',')} c’est…`, opts:[String(a), String(b), String(a + b)], bon:String(haut ? a : b), fixe:true, apres:() => { S.svg.textContent = ''; cadre(S, 10, 246); B1(S, a, b, 150); S.svg.append(fsvg(170, 52, a, b, 40)); },
       pq:haut ? `Le <b>num</b>érateur : le nombre de parts prises. Il est en haut : ${a}.` : `Le dé<b>nom</b>inateur donne le nom des parts : des ${PL(b)}. Il est en bas : ${b}.`}); }),
   c01_QD('Plus qu’une tablette', 5, async S => { c02_css(); const [a, b] = pick([[8, 5], [9, 5], [7, 6], [8, 6]]), M = unites({forme:'barre', U:2, n:b, box:{x:20, y:10, w:300, h:200}}); cadre(S, 4, 216); S.svg.append(M.g); M.colorie(a);
-    return qcm(S, {avant(){}, garde:true, q:'Deux tablettes. Quelle fraction d’une tablette est orange ?', opts:[{h:fr(a, b), v:'b'}, {h:fr(a, 2*b), v:'x'}, {h:fr(a - b, b), v:'y'}], apres:() => { c02_num(S, c02_pris(M), 'h'); },
+    return qcm(S, {avant(){}, garde:true, q:'Tout l’orange des deux tablettes : c’est quelle fraction d’une tablette ?', opts:[{h:fr(a, b), v:'b'}, {h:fr(a, 2*b), v:'x'}, {h:fr(a - b, b), v:'y'}], apres:() => { c02_num(S, c02_pris(M), 'h'); },
       non:r => r === 'x' ? `${2*b}, c’est toutes les parts des 2 tablettes. Mais chaque tablette est coupée en ${b} : le bas reste ${b}.` : `Tu as compté seulement la tablette 2. La tablette 1 est orange aussi : ${b} et ${a - b}, ça fait ${a} parts.`}); }),
   c01_QD('Placer sur la droite', 'droite2', async S => { c02_css(); const [a, n] = pick([[6, 4], [10, 6], [11, 6], [2, 4]]), A = ligne(S, {max:2, n, but:a}); A.pont = true; cadre(S, 96, 206);
     return uneFois(S, A, `Glisse la flèche jusqu’à ${frp(a, n, '.')}`, () => { if(n > 4) cadre(S, 96, 226); c02_pas(S, 2*n, 160); return `${A.i() ? `Tu étais à ${frp(A.i(), n, '.')}` : 'La flèche était restée à 0.'} De 0 à 1, il y a ${n} pas. Pour ${fr(a, n)}, avance de ${a} pas depuis 0.`; }); })

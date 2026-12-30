@@ -197,7 +197,7 @@ const C1 = [
       oui:'On peut toujours couper plus : 20, 50, 100… Plus le nombre du bas est grand, plus la part est petite.', non:() => 'Regarde : en 20, la part est toute mince. Plus le nombre du bas est grand, plus la part est petite.'});
     F.coupe(9); prendre(F.parts[0]); liste(0);
     await quest(S, {q:'Regarde les noms. Après 4, on ajoute « ième » au nombre. Coupé en 9, une part s’appelle…', opts:[{h:'un neuvième', v:'b'}, {h:'un neuf', v:'x1'}, {h:'un quart', v:'x2'}], apres:() => liste(9),
-      oui:'Un neuvième, c’est 1 part sur 9. N’importe laquelle, pas « la neuvième ».', non:r => r === 'x1' ? 'Il manque la fin du mot : un neuvième. C’est 1 part sur 9. N’importe laquelle, pas « la neuvième ».' : 'Un quart, c’est quand on coupe en 4. Un neuvième, c’est 1 part sur 9. N’importe laquelle, pas « la neuvième ».'});
+      oui:'Un neuvième, c’est 1 part sur 9. Chacune des 9 parts est un neuvième.', non:r => r === 'x1' ? 'Il manque la fin du mot : un neuvième. C’est 1 part sur 9. Chacune des 9 parts est un neuvième.' : 'Un quart, c’est quand on coupe en 4. Un neuvième, c’est 1 part sur 9. Chacune des 9 parts est un neuvième.'});
   }),
   /* Il écrit lui-même la fraction d'un dessin : le bas, le haut. Une fois avec 2 parts : le haut n'est pas toujours 1. Le mot « fraction » arrive ici. */
   sc([p('b1', 'Pizza coupée en', 2, 10, 5), p('b2', 'Tablette coupée en', 3, 8, 3), p('a2', 'Tablette : parts orange', 1, v => v.b2 - 1, 2)], async (S, v) => {
