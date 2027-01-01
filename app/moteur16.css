@@ -135,6 +135,8 @@
 html.lectFacile body #revoir{letter-spacing:.02em}
 /* 30/12 — rappel d'avant chapitre : quand la page est pleine, les réponses se réduisent, mais le bouton « Revoir » (et « Passer ») reste toujours là */
 #ans.court.vu button.second{display:block!important;grid-column:1/-1;min-height:42px}
+/* 01/01 — même chose quand les réponses sont longues (l'une sous l'autre) et pas réduites : le bouton « Revoir » du rappel ne doit jamais disparaître */
+#ans.long.vu #vaRevoir{display:block!important;min-height:42px}
 /* 30/12 — page pleine pendant l'explication : les grandes fractions rapetissent d'abord, le dessin garde plus de place */
 #milieu.tasse #vif.gros{font-size:18px}
 #milieu.tasse #vif.gros .fr{font-size:1.35em}
